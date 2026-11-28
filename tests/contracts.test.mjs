@@ -417,11 +417,20 @@ test('runtime message values agree between senders and listeners', () => {
 	assert.match(contentCode, new RegExp(`request: '${MESSAGE_PROTOCOL.insertThirdParty}'`));
 	assert.match(background, new RegExp(`message\\.request === '${MESSAGE_PROTOCOL.insertThirdParty}' \\|\\| message\\.request === '${LEGACY_MESSAGE_PROTOCOL.insertThirdParty}'`));
 	assert.match(contentCode, new RegExp(`requestText: '${MESSAGE_PROTOCOL.raid}'`));
+	assert.match(contentCode, new RegExp(`requestText: '${MESSAGE_PROTOCOL.chatChannel}'`));
 	assert.match(playerCode, new RegExp(`isRaidRequest = message\\.requestText === '${LEGACY_MESSAGE_PROTOCOL.raid}' \\|\\| message\\.requestText === '${MESSAGE_PROTOCOL.raid}'`));
+	assert.match(playerCode, new RegExp(`isChatChannelRequest = message\\.requestText === '${MESSAGE_PROTOCOL.chatChannel}'`));
 	assert.match(playerCode, new RegExp(`message\\.requestText === '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}' \\|\\| message\\.requestText === '${MESSAGE_PROTOCOL.alreadyOpen}'`));
 	assert.ok(playerCode.split(MESSAGE_PROTOCOL.alreadyOpen).length >= 2, 'already-open request is sent and handled');
 	assert.doesNotMatch(contentCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.raid}'`));
 	assert.doesNotMatch(playerCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}'`));
+});
+
+test('raid message listener stays registered while chat is closed', () => {
+	const twitchSource = read('src/player/twitch.js');
+	assert.match(twitchSource, /chrome\.runtime\.onMessage\.addListener\(handleChatMessage\);/);
+	assert.doesNotMatch(twitchSource, /function openChat\(\) \{\s*chrome\.runtime\.onMessage\.addListener/);
+	assert.doesNotMatch(twitchSource, /onMessage\.removeListener\(handleChatMessage\)/);
 });
 
 test('dynamic scroll indicator id matches player.html', () => {

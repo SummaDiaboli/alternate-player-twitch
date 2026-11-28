@@ -755,14 +755,15 @@
 			// console.log('[player.js] Message received:', message, 'Sender:', senderObject);
 			const isInsertRequest = message.requestText === 'ВставитьСторонниеРасширения' || message.requestText === 'InsertThirdPartyExtensions';
 			const isRaidRequest = message.requestText === 'Рейд' || message.requestText === 'Raid';
-			if (!isInsertRequest && !isRaidRequest) {
+			const isChatChannelRequest = message.requestText === 'ChatChannel';
+			if (!isInsertRequest && !isRaidRequest && !isChatChannelRequest) {
 				return false;
 			}
 			if ((senderObject.tab ? senderObject.tab.id : chrome.tabs.TAB_ID_NONE) !== getCurrentTab.tabId) {
 				// console.log('[player.js] Tab ID mismatch, ignoring');
 				return false;
 			}
-			if (isRaidRequest) {
+			if (isRaidRequest || isChatChannelRequest) {
 				goToRaidChannel(message.channelCode);
 				return false;
 			}
@@ -813,12 +814,12 @@
 			}));
 			return true;
 		});
+		chrome.runtime.onMessage.addListener(handleChatMessage);
 		function openChat() {
-			chrome.runtime.onMessage.addListener(handleChatMessage);
 			return getChatPanelUrl();
 		}
 		function closeChat() {
-			chrome.runtime.onMessage.removeListener(handleChatMessage);
+			// Keep the listener registered so raids are followed while the chat panel is closed.
 		}
 		return {
 			isAdSegment,
