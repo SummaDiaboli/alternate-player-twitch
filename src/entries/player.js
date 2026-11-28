@@ -626,9 +626,15 @@ wrapErrors(() => {
 		assert(!globalIsWorkFinished);
 		log.logInfo(`[Launcher] Start of work ${performance.now().toFixed()}ms`);
 		window.addEventListener('unload', handlePageUnload);
+		const shouldStartPaused = TW5.state.takeRaidPausePending();
 		control.start();
 		if (player.start()) {
-			listModule.start();
+			if (shouldStartPaused) {
+				log.logOk('[Launcher] Restoring paused playback after raid');
+				control.stopWatchingStream();
+			} else {
+				listModule.start();
+			}
 		} else {
 			control.stopWatchingStream();
 		}

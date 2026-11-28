@@ -22,11 +22,17 @@
 		let _watchTrackingTimerId = 0;
 		let _isRaidHandled = false;
 		let _isSiteDarkTheme = false;
+		function isPlaybackPaused() {
+			const state = control.getState();
+			const mediaElement = document.getElementById('eye');
+			return state === stoppedState || state === repeatState && !!mediaElement && mediaElement.paused;
+		}
 		function goToRaidChannel(channelCode) {
 			if (_isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
 				return;
 			}
 			_isRaidHandled = true;
+			TW5.state.setRaidPausePending(isPlaybackPaused());
 			log.logOk(`[Twitch] Raid on channel ${channelCode}, switching player`);
 			location.replace(getPlayerUrl(channelCode));
 		}

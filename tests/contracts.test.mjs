@@ -46,6 +46,18 @@ test('shared modules expose their APIs on TW5', () => {
 	}
 });
 
+test('raid pause handoff is stored per tab and consumed once', () => {
+	const { context } = loadCommon();
+	const state = vm.runInContext('TW5.state', context);
+	assert.deepEqual(Object.keys(state).sort(), [ 'setRaidPausePending', 'takeRaidPausePending' ]);
+	assert.equal(state.takeRaidPausePending(), false);
+	state.setRaidPausePending(false);
+	assert.equal(state.takeRaidPausePending(), false);
+	state.setRaidPausePending(true);
+	assert.equal(state.takeRaidPausePending(), true);
+	assert.equal(state.takeRaidPausePending(), false);
+});
+
 test('every literal element lookup targets an element declared in markup', () => {
 	const ids = htmlIds(html);
 	for (const match of contentCode.matchAll(/\bid=(?:"([^"]+)"|'([^"]+)'|([^\s>]+))/g)) {
@@ -431,6 +443,14 @@ test('raid message listener stays registered while chat is closed', () => {
 	assert.match(twitchSource, /chrome\.runtime\.onMessage\.addListener\(handleChatMessage\);/);
 	assert.doesNotMatch(twitchSource, /function openChat\(\) \{\s*chrome\.runtime\.onMessage\.addListener/);
 	assert.doesNotMatch(twitchSource, /onMessage\.removeListener\(handleChatMessage\)/);
+});
+
+test('paused playback carries through raid navigation', () => {
+	const twitchSource = read('src/player/twitch.js');
+	assert.match(twitchSource, /state === stoppedState \|\| state === repeatState && !!mediaElement && mediaElement\.paused/);
+	assert.match(twitchSource, /TW5\.state\.setRaidPausePending\(isPlaybackPaused\(\)\);/);
+	assert.match(player, /const shouldStartPaused = TW5\.state\.takeRaidPausePending\(\);/);
+	assert.match(player, /if \(shouldStartPaused\) \{[\s\S]*?control\.stopWatchingStream\(\);/);
 });
 
 test('dynamic scroll indicator id matches player.html', () => {

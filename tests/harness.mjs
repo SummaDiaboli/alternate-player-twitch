@@ -69,6 +69,7 @@ function makeChrome(messages, storageData, calls) {
 export function loadCommon({ locale = 'en', storage = {} } = {}) {
 	const messages = readJson(`_locales/${locale}/messages.json`);
 	const storageData = { ...storage };
+	const sessionData = {};
 	const calls = { writes: [], logs: [], timers: [] };
 	let nextTimer = 1;
 
@@ -103,6 +104,17 @@ export function loadCommon({ locale = 'en', storage = {} } = {}) {
 				mobile: false
 			}
 		},
+		sessionStorage: {
+			getItem(key) {
+				return Object.prototype.hasOwnProperty.call(sessionData, key) ? sessionData[key] : null;
+			},
+			setItem(key, value) {
+				sessionData[key] = String(value);
+			},
+			removeItem(key) {
+				delete sessionData[key];
+			}
+		},
 		NodeList: class NodeList {},
 		HTMLCollection: class HTMLCollection {},
 		window: {
@@ -130,5 +142,5 @@ export function loadCommon({ locale = 'en', storage = {} } = {}) {
 		getPlayerUrl
 	})`, context, { filename: 'test-probe.js' });
 
-	return { ...api, calls, storageData, messages, context };
+	return { ...api, calls, storageData, sessionData, messages, context };
 }
