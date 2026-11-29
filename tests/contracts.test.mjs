@@ -42,7 +42,13 @@ function runGqlTokenScript({ cookie = '', search = '' } = {}) {
 		}
 	}
 	const windowObject = {
+		__twilightBuildID: 'build-id',
 		location: { search },
+		localStorage: {
+			getItem(name) {
+				return name === 'local_storage_app_session_id' ? JSON.stringify('session-id') : null;
+			}
+		},
 		fetch(input, init) {
 			calls.push({ input, init });
 			return Promise.resolve({
@@ -123,6 +129,8 @@ test('GQL token frame requests and stores an integrity token', async () => {
 	assert.equal(calls[0].init.method, 'POST');
 	assert.equal(calls[0].init.headers.Authorization, 'OAuth oauth-token');
 	assert.equal(calls[0].init.headers['X-Device-Id'], 'device-id');
+	assert.equal(calls[0].init.headers['Client-Session-Id'], 'session-id');
+	assert.equal(calls[0].init.headers['Client-Version'], 'build-id');
 	const stored = JSON.parse(decodeURIComponent(cookieStore.get('tw5~gqltoken')));
 	assert.equal(stored.token, 'site-token');
 	assert.ok(stored.expiresAfterMs > Date.now());

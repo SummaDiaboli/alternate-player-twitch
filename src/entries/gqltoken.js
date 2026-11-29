@@ -30,6 +30,24 @@
 		return '';
 	}
 
+	function readStorageValue(name) {
+		try {
+			const stored = window.localStorage.getItem(name);
+			if (stored === null) {
+				return '';
+			}
+			const value = JSON.parse(stored);
+			return typeof value == 'string' ? value : '';
+		} catch (_) {
+			return '';
+		}
+	}
+
+	function readBuildId() {
+		const page = /** @type {{ __twilightBuildID?: unknown }} */ (window);
+		return typeof page.__twilightBuildID == 'string' ? page.__twilightBuildID : '';
+	}
+
 	/** @param {number} lengthCount */
 	function createId(lengthCount) {
 		const allowedChars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -108,8 +126,8 @@
 			'Authorization': `OAuth ${authToken}`,
 			'Client-Id': CLIENT_ID,
 			'Client-Request-Id': createId(32),
-			'Client-Session-Id': createId(32),
-			'Client-Version': readCookie('tw5~clientversion'),
+			'Client-Session-Id': readStorageValue('local_storage_app_session_id') || createId(16),
+			'Client-Version': readBuildId() || readCookie('tw5~clientversion'),
 			'X-Device-Id': readCookie('unique_id') || createId(16)
 		};
 		wrappedFetch(INTEGRITY_URL, { method: 'POST', headers }).catch(() => {});
