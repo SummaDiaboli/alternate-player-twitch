@@ -135,7 +135,6 @@
 			if (shouldSendViewerToken && _viewerToken) {
 				requestHeaders.Authorization = `OAuth ${_viewerToken}`;
 			}
-			let isFreshToken = false;
 			let promise;
 			if (shouldSendGqlToken) {
 				if (_gqlToken !== '' && _gqlTokenExpiresAt > Date.now()) {
@@ -143,7 +142,6 @@
 					requestHeaders['Client-Integrity'] = _gqlToken;
 					promise = Promise.resolve();
 				} else {
-					isFreshToken = true;
 					promise = getGqlToken().then(token => {
 						requestHeaders['Client-Integrity'] = token;
 					});
@@ -161,7 +159,7 @@
 					if (requestHeaders['Client-Integrity'] === _gqlToken && _gqlToken !== '') {
 						clearGqlToken();
 					}
-					if (!shouldSendGqlToken || isFreshToken) {
+					if (!shouldSendGqlToken) {
 						throw 'ОТКАЗАНО_В_ДОСТУПЕ';
 					}
 					if (requestHeaders['Client-Integrity'] !== _gqlToken && _gqlToken !== '') {
@@ -230,11 +228,10 @@
 				});
 			}).catch(reasonValue => {
 				if (typeof reasonValue == 'string') {
+					console.error(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 					log.logError(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 					notification.showButt();
-					events.sendEvent('twitch-viewer-metadata-received', {
-						subscriptionCount: subscriptionUnavailable
-					});
+					updateViewerAndChannelMetadata();
 				} else {
 					debug.exceptionCaught(reasonValue);
 				}
@@ -266,11 +263,10 @@
 				});
 			}).catch(reasonValue => {
 				if (typeof reasonValue == 'string') {
+					console.error(`[Twitch] Failed to follow channel. ${reasonValue}`);
 					log.logError(`[Twitch] Failed to follow channel. ${reasonValue}`);
 					notification.showButt();
-					events.sendEvent('twitch-viewer-metadata-received', {
-						subscriptionCount: subscriptionUnavailable
-					});
+					updateViewerAndChannelMetadata();
 				} else {
 					debug.exceptionCaught(reasonValue);
 				}

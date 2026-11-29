@@ -32,8 +32,9 @@ test('shared scripts load before their consumers', () => {
 	assert.deepEqual(contentEntry.js, [...CONTENT_RUNTIME_JS, CONTENT_ENTRY_JS]);
 });
 
-function runGqlTokenScript({ cookie = '', search = '' } = {}) {
+function runGqlTokenScript({ cookie = '', search = '', buildId = 'build-id', sessionId = 'session-id' } = {}) {
 	const calls = [];
+	const timers = [];
 	const cookieStore = new Map();
 	for (const part of cookie.split(';')) {
 		const separator = part.indexOf('=');
@@ -41,12 +42,15 @@ function runGqlTokenScript({ cookie = '', search = '' } = {}) {
 			cookieStore.set(part.slice(0, separator).trim(), part.slice(separator + 1));
 		}
 	}
+	const metadata = { buildId, sessionId };
 	const windowObject = {
-		__twilightBuildID: 'build-id',
+		get __twilightBuildID() {
+			return metadata.buildId;
+		},
 		location: { search },
 		localStorage: {
 			getItem(name) {
-				return name === 'local_storage_app_session_id' ? JSON.stringify('session-id') : null;
+				return name === 'local_storage_app_session_id' && metadata.sessionId !== '' ? JSON.stringify(metadata.sessionId) : null;
 			}
 		},
 		fetch(input, init) {
@@ -82,12 +86,16 @@ function runGqlTokenScript({ cookie = '', search = '' } = {}) {
 		Math,
 		Number,
 		Promise,
+		setTimeout(callback, delay) {
+			timers.push({ callback, delay });
+			return timers.length;
+		},
 		decodeURIComponent,
 		encodeURIComponent,
 		String
 	});
 	vm.runInContext(read(GQLTOKEN_ENTRY_JS), context);
-	return { calls, cookieStore, windowObject };
+	return { calls, cookieStore, windowObject, metadata, timers };
 }
 
 async function flushPromises() {
@@ -145,6 +153,34 @@ test('GQL token script captures Twitch-initiated integrity responses', async () 
 	});
 	await flushPromises();
 	assert.ok(cookieStore.has('tw5~gqltoken'));
+});
+
+test('GQL token frame waits for Twitch build and session metadata', async () => {
+	const authCookie = encodeURIComponent(JSON.stringify({ authToken: 'oauth-token' }));
+	const { calls, metadata, timers } = runGqlTokenScript({
+		cookie: `twilight-user=${authCookie}; unique_id=device-id`,
+		search: '?tw5gqltoken=1',
+		buildId: '',
+		sessionId: ''
+	});
+	assert.equal(calls.length, 0);
+	assert.equal(timers.length, 1);
+	metadata.buildId = 'late-build-id';
+	metadata.sessionId = 'late-session-id';
+	timers.shift().callback();
+	await flushPromises();
+	assert.equal(calls.length, 1);
+	assert.equal(calls[0].init.headers['Client-Version'], 'late-build-id');
+	assert.equal(calls[0].init.headers['Client-Session-Id'], 'late-session-id');
+});
+
+test('follow failures retry once with a fresh GQL token and refresh metadata', () => {
+	const twitchCode = read('src/player/twitch.js');
+	assert.ok(!twitchCode.includes('isFreshToken'));
+	assert.ok(twitchCode.includes('if (!shouldSendGqlToken) {'));
+	assert.equal((twitchCode.match(/getGqlToken\(\)\.then\(token =>/g) || []).length, 2);
+	assert.equal((twitchCode.match(/updateViewerAndChannelMetadata\(\);/g) || []).length, 2);
+	assert.ok(twitchCode.includes('console.error(`[Twitch] Failed to follow channel. ${reasonValue}`)'));
 });
 
 test('raid pause handoff is stored per tab and consumed once', () => {

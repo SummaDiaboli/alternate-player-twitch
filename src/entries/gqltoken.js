@@ -7,6 +7,8 @@
 	const TOKEN_COOKIE = 'tw5~gqltoken';
 	const TOKEN_PATH = '/tw5~storage/';
 	const TOKEN_REQUEST_PARAM = 'tw5gqltoken';
+	const METADATA_POLL_DELAY = 100;
+	const METADATA_POLL_ATTEMPTS = 50;
 
 	/** @param {string} name */
 	function readCookie(name) {
@@ -117,7 +119,8 @@
 		window.fetch = wrappedFetch;
 	}
 
-	function requestIntegrityToken() {
+	/** @param {string} buildId @param {string} sessionId */
+	function requestIntegrityToken(buildId, sessionId) {
 		const authToken = readAuthToken();
 		if (authToken === '') {
 			return;
@@ -126,15 +129,30 @@
 			'Authorization': `OAuth ${authToken}`,
 			'Client-Id': CLIENT_ID,
 			'Client-Request-Id': createId(32),
-			'Client-Session-Id': readStorageValue('local_storage_app_session_id') || createId(16),
-			'Client-Version': readBuildId() || readCookie('tw5~clientversion'),
+			'Client-Session-Id': sessionId || createId(16),
+			'Client-Version': buildId || readCookie('tw5~clientversion'),
 			'X-Device-Id': readCookie('unique_id') || createId(16)
 		};
 		wrappedFetch(INTEGRITY_URL, { method: 'POST', headers }).catch(() => {});
 	}
 
+	/** @param {number} [attemptCount] */
+	function requestIntegrityTokenWhenReady(attemptCount = 0) {
+		const buildId = readBuildId();
+		const sessionId = readStorageValue('local_storage_app_session_id');
+		if ((buildId !== '' && sessionId !== '') || attemptCount >= METADATA_POLL_ATTEMPTS) {
+			requestIntegrityToken(buildId, sessionId);
+			return;
+		}
+		setTimeout(() => requestIntegrityTokenWhenReady(attemptCount + 1), METADATA_POLL_DELAY);
+	}
+
 	interceptFunction();
 	if (new URLSearchParams(window.location.search).has(TOKEN_REQUEST_PARAM)) {
-		requestIntegrityToken();
+		if (document.readyState === 'loading' && typeof document.addEventListener == 'function') {
+			document.addEventListener('DOMContentLoaded', () => requestIntegrityTokenWhenReady(), { once: true });
+		} else {
+			requestIntegrityTokenWhenReady();
+		}
 	}
 }
