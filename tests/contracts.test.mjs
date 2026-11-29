@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, INTERFACE_LANGUAGE_VALUES, LEGACY_MESSAGE_PROTOCOL, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
+import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, INTERFACE_LANGUAGE_VALUES, LEGACY_MESSAGE_PROTOCOL, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
 import { loadCommon, read } from './harness.mjs';
 
 const html = read('player.html') + '\n' + read('report.html');
@@ -32,6 +32,62 @@ test('shared scripts load before their consumers', () => {
 	assert.deepEqual(contentEntry.js, [...CONTENT_RUNTIME_JS, CONTENT_ENTRY_JS]);
 });
 
+function runGqlTokenScript({ cookie = '', search = '' } = {}) {
+	const calls = [];
+	const cookieStore = new Map();
+	for (const part of cookie.split(';')) {
+		const separator = part.indexOf('=');
+		if (separator !== -1) {
+			cookieStore.set(part.slice(0, separator).trim(), part.slice(separator + 1));
+		}
+	}
+	const windowObject = {
+		location: { search },
+		fetch(input, init) {
+			calls.push({ input, init });
+			return Promise.resolve({
+				ok: true,
+				status: 200,
+				clone() {
+					return {
+						json: () => Promise.resolve({ token: 'site-token', expiration: Date.now() + 4 * 60 * 60 * 1e3 })
+					};
+				}
+			});
+		}
+	};
+	const documentObject = {
+		get cookie() {
+			return [...cookieStore].map(([name, value]) => `${name}=${value}`).join('; ');
+		},
+		set cookie(value) {
+			const assignment = value.split(';')[0];
+			const separator = assignment.indexOf('=');
+			cookieStore.set(assignment.slice(0, separator).trim(), assignment.slice(separator + 1));
+		}
+	};
+	const context = vm.createContext({
+		window: windowObject,
+		document: documentObject,
+		URLSearchParams,
+		URL,
+		Date,
+		JSON,
+		Math,
+		Number,
+		Promise,
+		decodeURIComponent,
+		encodeURIComponent,
+		String
+	});
+	vm.runInContext(read(GQLTOKEN_ENTRY_JS), context);
+	return { calls, cookieStore, windowObject };
+}
+
+async function flushPromises() {
+	await new Promise(resolve => setImmediate(resolve));
+}
+
 test('shared modules expose their APIs on TW5', () => {
 	const { context } = loadCommon();
 	const api = vm.runInContext(`({
@@ -44,6 +100,43 @@ test('shared modules expose their APIs on TW5', () => {
 	for (const [name, value] of Object.entries(api)) {
 		assert.ok(value, `TW5.${name} is not exposed`);
 	}
+});
+
+test('GQL token interceptor runs in the Twitch page world', () => {
+	const entry = manifest.content_scripts.find(scriptEntry => scriptEntry.js.includes(GQLTOKEN_ENTRY_JS));
+	assert.ok(entry, 'GQL token entry not found');
+	assert.equal(entry.world, 'MAIN');
+	assert.equal(entry.run_at, 'document_start');
+	assert.equal(entry.all_frames, true);
+	assert.ok(playerCode.includes('https://www.twitch.tv/popout/?tw5gqltoken=1'));
+});
+
+test('GQL token frame requests and stores an integrity token', async () => {
+	const authCookie = encodeURIComponent(JSON.stringify({ authToken: 'oauth-token' }));
+	const { calls, cookieStore } = runGqlTokenScript({
+		cookie: `twilight-user=${authCookie}; unique_id=device-id`,
+		search: '?tw5gqltoken=1'
+	});
+	await flushPromises();
+	assert.equal(calls.length, 1);
+	assert.equal(calls[0].input, 'https://gql.twitch.tv/integrity');
+	assert.equal(calls[0].init.method, 'POST');
+	assert.equal(calls[0].init.headers.Authorization, 'OAuth oauth-token');
+	assert.equal(calls[0].init.headers['X-Device-Id'], 'device-id');
+	const stored = JSON.parse(decodeURIComponent(cookieStore.get('tw5~gqltoken')));
+	assert.equal(stored.token, 'site-token');
+	assert.ok(stored.expiresAfterMs > Date.now());
+});
+
+test('GQL token script captures Twitch-initiated integrity responses', async () => {
+	const authCookie = encodeURIComponent(JSON.stringify({ authToken: 'oauth-token' }));
+	const { windowObject, cookieStore } = runGqlTokenScript({ cookie: `twilight-user=${authCookie}` });
+	await windowObject.fetch('https://gql.twitch.tv/integrity', {
+		method: 'POST',
+		headers: { Authorization: 'OAuth oauth-token' }
+	});
+	await flushPromises();
+	assert.ok(cookieStore.has('tw5~gqltoken'));
 });
 
 test('raid pause handoff is stored per tab and consumed once', () => {

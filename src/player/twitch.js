@@ -82,27 +82,36 @@
 		}
 		getGqlToken._promise = null;
 		getGqlToken.onGqlTokenChanged = null;
+		getGqlToken._generation = 0;
+		let gqlTokenFrame = null;
 		function getGqlToken() {
 			const WAIT_FOR_TOKEN = 3e4;
 			if (getGqlToken._promise === null) {
+				const generation = ++getGqlToken._generation;
 				getGqlToken._promise = new Promise((execute, reject) => {
-					log.logOk('[Twitch] Inserting frame to intercept GQL token');
+					log.logOk('[Twitch] Inserting frame to request GQL token');
 					const frame = document.createElement('iframe');
-					frame.src = 'https://www.twitch.tv/popout/';
+					frame.src = 'https://www.twitch.tv/popout/?tw5gqltoken=1';
 					frame.id = 'gql-token';
 					frame.hidden = true;
 					assert(!document.getElementById(frame.id));
 					document.body.appendChild(frame);
+					gqlTokenFrame = frame;
 					const timerId = setTimeout(wrapErrors(() => {
+						if (generation !== getGqlToken._generation) {
+							return;
+						}
 						log.logError('[Twitch] Timed out waiting for GQL token');
 						frame.remove();
+						gqlTokenFrame = null;
 						getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
 						reject('ОТКАЗАНО_В_ДОСТУПЕ');
 					}), WAIT_FOR_TOKEN);
 					getGqlToken.onGqlTokenChanged = (() => {
-						if (_gqlToken !== '') {
+						if (generation === getGqlToken._generation && _gqlToken !== '') {
 							clearTimeout(timerId);
 							frame.remove();
+							gqlTokenFrame = null;
 							getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
 							execute(_gqlToken);
 						}
@@ -406,6 +415,13 @@
 			});
 		}
 		function clearGqlToken() {
+			getGqlToken._generation++;
+			getGqlToken._promise = null;
+			getGqlToken.onGqlTokenChanged = null;
+			if (gqlTokenFrame) {
+				gqlTokenFrame.remove();
+				gqlTokenFrame = null;
+			}
 			_gqlToken = '';
 			removeCookie('tw5~gqltoken', 'https://www.twitch.tv/tw5~storage/').catch(debug.exceptionCaught);
 		}

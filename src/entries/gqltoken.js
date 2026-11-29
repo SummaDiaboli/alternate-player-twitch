@@ -2,30 +2,121 @@
 'use strict';
 
 {
-	function interceptFunction() {
-		const originalFunction = window.fetch;
-		window.fetch = function(addressValue, params2) {
-			const promise2 = originalFunction(addressValue, params2);
-			const requestHeaders = /** @type {{ Authorization?: unknown }} */ (params2?.headers);
-			if (addressValue === 'https://gql.twitch.tv/integrity' && params2 && params2.method && params2.method.toUpperCase() === 'POST' && params2.headers && requestHeaders.Authorization) {
-				promise2.then(reply => {
-					if (reply.ok && reply.status === 200) {
-						return reply.clone().json().then(({token: token, expiration: expiresAfterMs}) => {
-							if (typeof token == 'string' && token && Number.isSafeInteger(expiresAfterMs)) {
-								const currentTime2 = Date.now();
-								expiresAfterMs = Math.min(Math.max(expiresAfterMs - 3 * 60 * 1e3, currentTime2 + 1 * 60 * 60 * 1e3), currentTime2 + 24 * 60 * 60 * 1e3);
-								document.cookie = `tw5~gqltoken=${encodeURIComponent(JSON.stringify({
-									token,
-									expiresAfterMs
-								}))}; path=/tw5~storage/; samesite=none; secure; max-age=86400`;
-							}
-						});
-					}
-				}).catch(reason2 => {});
+	const INTEGRITY_URL = 'https://gql.twitch.tv/integrity';
+	const CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
+	const TOKEN_COOKIE = 'tw5~gqltoken';
+	const TOKEN_PATH = '/tw5~storage/';
+	const TOKEN_REQUEST_PARAM = 'tw5gqltoken';
+
+	/** @param {string} name */
+	function readCookie(name) {
+		const prefix = `${name}=`;
+		for (const part of document.cookie.split(';')) {
+			const cookie = part.trim();
+			if (cookie.startsWith(prefix)) {
+				return decodeURIComponent(cookie.slice(prefix.length));
 			}
-			return promise2;
-		};
+		}
+		return '';
 	}
-	// MV3 fix: Call function directly instead of injecting inline script (CSP violation)
+
+	function readAuthToken() {
+		try {
+			const user = JSON.parse(readCookie('twilight-user'));
+			if (user && typeof user.authToken == 'string' && user.authToken !== '') {
+				return user.authToken;
+			}
+		} catch (_) {}
+		return '';
+	}
+
+	/** @param {number} lengthCount */
+	function createId(lengthCount) {
+		const allowedChars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+		let resultText = '';
+		while (resultText.length !== lengthCount) {
+			resultText += allowedChars.charAt(Math.floor(Math.random() * allowedChars.length));
+		}
+		return resultText;
+	}
+
+	/** @param {unknown} headersValue @param {string} name */
+	function readHeader(headersValue, name) {
+		if (!headersValue) {
+			return '';
+		}
+		const headers = /** @type {{ get?: (name: string) => unknown, [key: string]: unknown }} */ (headersValue);
+		if (typeof headers.get == 'function') {
+			return String(headers.get(name) || '');
+		}
+		return String(headers[name] || headers[name.toLowerCase()] || '');
+	}
+
+	/** @param {unknown} input */
+	function getRequestUrl(input) {
+		if (typeof input == 'string') {
+			return input;
+		}
+		if (input instanceof URL) {
+			return input.href;
+		}
+		const request = /** @type {{ url?: unknown }} */ (input);
+		return typeof request.url == 'string' ? request.url : '';
+	}
+
+	/** @param {Response} response */
+	function storeIntegrityToken(response) {
+		if (!response.ok || response.status !== 200) {
+			return;
+		}
+		response.clone().json().then(result => {
+			const token = result && result.token;
+			const expiration = result && result.expiration;
+			if (typeof token != 'string' || token === '' || !Number.isSafeInteger(expiration)) {
+				return;
+			}
+			const currentTime = Date.now();
+			const expiresAfterMs = Math.min(Math.max(expiration - 3 * 60 * 1e3, currentTime + 60 * 60 * 1e3), currentTime + 24 * 60 * 60 * 1e3);
+			document.cookie = `${TOKEN_COOKIE}=${encodeURIComponent(JSON.stringify({ token, expiresAfterMs }))}; path=${TOKEN_PATH}; samesite=none; secure; max-age=86400`;
+		}).catch(() => {});
+	}
+
+	/** @type {typeof fetch} */
+	let wrappedFetch = window.fetch;
+
+	function interceptFunction() {
+		const originalFetch = window.fetch;
+		wrappedFetch = function (input, init) {
+			const promise = originalFetch(input, init);
+			const requestInit = /** @type {RequestInit | undefined} */ (init);
+			const method = requestInit && typeof requestInit.method == 'string' ? requestInit.method.toUpperCase() : '';
+			const authorization = readHeader(requestInit && requestInit.headers, 'Authorization');
+			if (getRequestUrl(input) === INTEGRITY_URL && method === 'POST' && authorization !== '') {
+				promise.then(storeIntegrityToken).catch(() => {});
+			}
+			return promise;
+		};
+		window.fetch = wrappedFetch;
+	}
+
+	function requestIntegrityToken() {
+		const authToken = readAuthToken();
+		if (authToken === '') {
+			return;
+		}
+		const headers = {
+			'Authorization': `OAuth ${authToken}`,
+			'Client-Id': CLIENT_ID,
+			'Client-Request-Id': createId(32),
+			'Client-Session-Id': createId(32),
+			'Client-Version': readCookie('tw5~clientversion'),
+			'X-Device-Id': readCookie('unique_id') || createId(16)
+		};
+		wrappedFetch(INTEGRITY_URL, { method: 'POST', headers }).catch(() => {});
+	}
+
 	interceptFunction();
+	if (new URLSearchParams(window.location.search).has(TOKEN_REQUEST_PARAM)) {
+		requestIntegrityToken();
+	}
 }
