@@ -9,6 +9,23 @@
 	const TOKEN_REQUEST_PARAM = 'tw5gqltoken';
 	const METADATA_POLL_DELAY = 100;
 	const METADATA_POLL_ATTEMPTS = 50;
+	const CREDENTIALS_PREFIX = 'tw5~';
+
+	const frameCredentials = (() => {
+		try {
+			const frameName = String(window.name || '');
+			if (!frameName.startsWith(CREDENTIALS_PREFIX)) {
+				return { authToken: '', deviceId: '' };
+			}
+			const parsed = JSON.parse(frameName.slice(CREDENTIALS_PREFIX.length));
+			return {
+				authToken: typeof parsed.authToken == 'string' ? parsed.authToken : '',
+				deviceId: typeof parsed.deviceId == 'string' ? parsed.deviceId : ''
+			};
+		} catch (_) {
+			return { authToken: '', deviceId: '' };
+		}
+	})();
 
 	/** @param {string} name */
 	function readCookie(name) {
@@ -23,6 +40,9 @@
 	}
 
 	function readAuthToken() {
+		if (frameCredentials.authToken !== '') {
+			return frameCredentials.authToken;
+		}
 		try {
 			const user = JSON.parse(readCookie('twilight-user'));
 			if (user && typeof user.authToken == 'string' && user.authToken !== '') {
@@ -87,6 +107,7 @@
 	/** @param {Response} response */
 	function storeIntegrityToken(response) {
 		if (!response.ok || response.status !== 200) {
+			console.warn(`[TW5] Integrity token request failed: HTTP ${response.status}`);
 			return;
 		}
 		response.clone().json().then(result => {
@@ -123,6 +144,7 @@
 	function requestIntegrityToken(buildId, sessionId) {
 		const authToken = readAuthToken();
 		if (authToken === '') {
+			console.warn('[TW5] Integrity token request skipped: no auth token');
 			return;
 		}
 		const headers = {
@@ -131,7 +153,7 @@
 			'Client-Request-Id': createId(32),
 			'Client-Session-Id': sessionId || createId(16),
 			'Client-Version': buildId || readCookie('tw5~clientversion'),
-			'X-Device-Id': readCookie('unique_id') || createId(16)
+			'X-Device-Id': frameCredentials.deviceId || readCookie('unique_id') || createId(16)
 		};
 		wrappedFetch(INTEGRITY_URL, { method: 'POST', headers }).catch(() => {});
 	}

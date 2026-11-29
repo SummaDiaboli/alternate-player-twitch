@@ -93,6 +93,7 @@
 					const frame = document.createElement('iframe');
 					frame.src = 'https://www.twitch.tv/popout/?tw5gqltoken=1';
 					frame.id = 'gql-token';
+					frame.name = `tw5~${JSON.stringify({ authToken: _viewerToken, deviceId: _deviceId })}`;
 					frame.hidden = true;
 					assert(!document.getElementById(frame.id));
 					document.body.appendChild(frame);
@@ -101,6 +102,7 @@
 						if (generation !== getGqlToken._generation) {
 							return;
 						}
+						console.error('[Twitch] Timed out waiting for GQL token');
 						log.logError('[Twitch] Timed out waiting for GQL token');
 						frame.remove();
 						gqlTokenFrame = null;
@@ -119,6 +121,10 @@
 				});
 			}
 			return getGqlToken._promise;
+		}
+		function reportIntegrityRejection(result) {
+			log.logError('[Twitch] Server rejected GQL token');
+			console.error('[Twitch] GQL integrity error', result.errors);
 		}
 		function sendGqlRequest(promiseCancellation, requestText, variables, shouldSendViewerToken, shouldSendGqlToken, shouldRetryRequest, downloadName, maxLoadDuration = metadataLoadMaxDuration) {
 			const retryRequestDelay = 5e3;
@@ -155,7 +161,7 @@
 				}
 				let promise;
 				if (result.errors.some(({message}) => message === 'failed integrity check')) {
-					log.logError('[Twitch] Server rejected GQL token');
+					reportIntegrityRejection(result);
 					if (requestHeaders['Client-Integrity'] === _gqlToken && _gqlToken !== '') {
 						clearGqlToken();
 					}
@@ -185,7 +191,7 @@
 				return promise.then(() => loader.load(promiseCancellation, 'POST', 'https://gql.twitch.tv/gql', maxLoadDuration, requestHeaders, requestText, downloadName, true, 'json')).then(result => {
 					if (result.errors) {
 						if (result.errors.some(({message}) => message === 'failed integrity check')) {
-							log.logError('[Twitch] Server rejected GQL token');
+							reportIntegrityRejection(result);
 							if (requestHeaders['Client-Integrity'] === _gqlToken && _gqlToken !== '') {
 								clearGqlToken();
 							}

@@ -32,7 +32,7 @@ test('shared scripts load before their consumers', () => {
 	assert.deepEqual(contentEntry.js, [...CONTENT_RUNTIME_JS, CONTENT_ENTRY_JS]);
 });
 
-function runGqlTokenScript({ cookie = '', search = '', buildId = 'build-id', sessionId = 'session-id' } = {}) {
+function runGqlTokenScript({ cookie = '', search = '', buildId = 'build-id', sessionId = 'session-id', frameName = '' } = {}) {
 	const calls = [];
 	const timers = [];
 	const cookieStore = new Map();
@@ -44,6 +44,7 @@ function runGqlTokenScript({ cookie = '', search = '', buildId = 'build-id', ses
 	}
 	const metadata = { buildId, sessionId };
 	const windowObject = {
+		name: frameName,
 		get __twilightBuildID() {
 			return metadata.buildId;
 		},
@@ -86,6 +87,7 @@ function runGqlTokenScript({ cookie = '', search = '', buildId = 'build-id', ses
 		Math,
 		Number,
 		Promise,
+		console: { warn() {}, error() {}, log() {} },
 		setTimeout(callback, delay) {
 			timers.push({ callback, delay });
 			return timers.length;
@@ -123,6 +125,7 @@ test('GQL token interceptor runs in the Twitch page world', () => {
 	assert.equal(entry.run_at, 'document_start');
 	assert.equal(entry.all_frames, true);
 	assert.ok(playerCode.includes('https://www.twitch.tv/popout/?tw5gqltoken=1'));
+	assert.ok(playerCode.includes("frame.name = `tw5~${JSON.stringify({ authToken: _viewerToken, deviceId: _deviceId })}`"));
 });
 
 test('GQL token frame requests and stores an integrity token', async () => {
@@ -142,6 +145,17 @@ test('GQL token frame requests and stores an integrity token', async () => {
 	const stored = JSON.parse(decodeURIComponent(cookieStore.get('tw5~gqltoken')));
 	assert.equal(stored.token, 'site-token');
 	assert.ok(stored.expiresAfterMs > Date.now());
+});
+
+test('GQL token frame uses credentials supplied by the player', async () => {
+	const { calls } = runGqlTokenScript({
+		search: '?tw5gqltoken=1',
+		frameName: `tw5~${JSON.stringify({ authToken: 'frame-token', deviceId: 'frame-device' })}`
+	});
+	await flushPromises();
+	assert.equal(calls.length, 1);
+	assert.equal(calls[0].init.headers.Authorization, 'OAuth frame-token');
+	assert.equal(calls[0].init.headers['X-Device-Id'], 'frame-device');
 });
 
 test('GQL token script captures Twitch-initiated integrity responses', async () => {
