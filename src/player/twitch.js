@@ -82,27 +82,38 @@
 		}
 		getGqlToken._promise = null;
 		getGqlToken.onGqlTokenChanged = null;
+		getGqlToken._generation = 0;
+		let gqlTokenFrame = null;
 		function getGqlToken() {
 			const WAIT_FOR_TOKEN = 3e4;
 			if (getGqlToken._promise === null) {
+				const generation = ++getGqlToken._generation;
 				getGqlToken._promise = new Promise((execute, reject) => {
-					log.logOk('[Twitch] Inserting frame to intercept GQL token');
+					log.logOk('[Twitch] Inserting frame to request GQL token');
 					const frame = document.createElement('iframe');
-					frame.src = 'https://www.twitch.tv/popout/';
+					frame.src = 'https://www.twitch.tv/popout/?tw5gqltoken=1';
 					frame.id = 'gql-token';
+					frame.name = `tw5~${JSON.stringify({ authToken: _viewerToken, deviceId: _deviceId })}`;
 					frame.hidden = true;
 					assert(!document.getElementById(frame.id));
 					document.body.appendChild(frame);
+					gqlTokenFrame = frame;
 					const timerId = setTimeout(wrapErrors(() => {
+						if (generation !== getGqlToken._generation) {
+							return;
+						}
+						console.error('[Twitch] Timed out waiting for GQL token');
 						log.logError('[Twitch] Timed out waiting for GQL token');
 						frame.remove();
+						gqlTokenFrame = null;
 						getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
 						reject('ОТКАЗАНО_В_ДОСТУПЕ');
 					}), WAIT_FOR_TOKEN);
 					getGqlToken.onGqlTokenChanged = (() => {
-						if (_gqlToken !== '') {
+						if (generation === getGqlToken._generation && _gqlToken !== '') {
 							clearTimeout(timerId);
 							frame.remove();
+							gqlTokenFrame = null;
 							getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
 							execute(_gqlToken);
 						}
@@ -110,6 +121,10 @@
 				});
 			}
 			return getGqlToken._promise;
+		}
+		function reportIntegrityRejection(result) {
+			log.logError('[Twitch] Server rejected GQL token');
+			console.error(`[Twitch] GQL integrity error: ${JSON.stringify(result.errors)}`);
 		}
 		function sendGqlRequest(promiseCancellation, requestText, variables, shouldSendViewerToken, shouldSendGqlToken, shouldRetryRequest, downloadName, maxLoadDuration = metadataLoadMaxDuration) {
 			const retryRequestDelay = 5e3;
@@ -126,7 +141,6 @@
 			if (shouldSendViewerToken && _viewerToken) {
 				requestHeaders.Authorization = `OAuth ${_viewerToken}`;
 			}
-			let isFreshToken = false;
 			let promise;
 			if (shouldSendGqlToken) {
 				if (_gqlToken !== '' && _gqlTokenExpiresAt > Date.now()) {
@@ -134,7 +148,6 @@
 					requestHeaders['Client-Integrity'] = _gqlToken;
 					promise = Promise.resolve();
 				} else {
-					isFreshToken = true;
 					promise = getGqlToken().then(token => {
 						requestHeaders['Client-Integrity'] = token;
 					});
@@ -148,11 +161,11 @@
 				}
 				let promise;
 				if (result.errors.some(({message}) => message === 'failed integrity check')) {
-					log.logError('[Twitch] Server rejected GQL token');
+					reportIntegrityRejection(result);
 					if (requestHeaders['Client-Integrity'] === _gqlToken && _gqlToken !== '') {
 						clearGqlToken();
 					}
-					if (!shouldSendGqlToken || isFreshToken) {
+					if (!shouldSendGqlToken) {
 						throw 'ОТКАЗАНО_В_ДОСТУПЕ';
 					}
 					if (requestHeaders['Client-Integrity'] !== _gqlToken && _gqlToken !== '') {
@@ -178,7 +191,7 @@
 				return promise.then(() => loader.load(promiseCancellation, 'POST', 'https://gql.twitch.tv/gql', maxLoadDuration, requestHeaders, requestText, downloadName, true, 'json')).then(result => {
 					if (result.errors) {
 						if (result.errors.some(({message}) => message === 'failed integrity check')) {
-							log.logError('[Twitch] Server rejected GQL token');
+							reportIntegrityRejection(result);
 							if (requestHeaders['Client-Integrity'] === _gqlToken && _gqlToken !== '') {
 								clearGqlToken();
 							}
@@ -221,11 +234,10 @@
 				});
 			}).catch(reasonValue => {
 				if (typeof reasonValue == 'string') {
+					console.error(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 					log.logError(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 					notification.showButt();
-					events.sendEvent('twitch-viewer-metadata-received', {
-						subscriptionCount: subscriptionUnavailable
-					});
+					updateViewerAndChannelMetadata();
 				} else {
 					debug.exceptionCaught(reasonValue);
 				}
@@ -257,11 +269,10 @@
 				});
 			}).catch(reasonValue => {
 				if (typeof reasonValue == 'string') {
+					console.error(`[Twitch] Failed to follow channel. ${reasonValue}`);
 					log.logError(`[Twitch] Failed to follow channel. ${reasonValue}`);
 					notification.showButt();
-					events.sendEvent('twitch-viewer-metadata-received', {
-						subscriptionCount: subscriptionUnavailable
-					});
+					updateViewerAndChannelMetadata();
 				} else {
 					debug.exceptionCaught(reasonValue);
 				}
@@ -406,6 +417,13 @@
 			});
 		}
 		function clearGqlToken() {
+			getGqlToken._generation++;
+			getGqlToken._promise = null;
+			getGqlToken.onGqlTokenChanged = null;
+			if (gqlTokenFrame) {
+				gqlTokenFrame.remove();
+				gqlTokenFrame = null;
+			}
 			_gqlToken = '';
 			removeCookie('tw5~gqltoken', 'https://www.twitch.tv/tw5~storage/').catch(debug.exceptionCaught);
 		}
