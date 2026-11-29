@@ -137,6 +137,7 @@ export const TEST_EVENT = 'tw5-raid';
 // accepting the version-2 values so mixed extension versions interoperate.
 export const MESSAGE_PROTOCOL = {
 	raid: 'Raid',
+	chatChannel: 'ChatChannel',
 	insertThirdParty: 'InsertThirdPartyExtensions',
 	alreadyOpen: 'ThisChannelIsAlreadyOpen'
 };

@@ -65,24 +65,46 @@
 			setTimeout(() => observer.disconnect(), 6e4);
 		}
 		
+		function notifyChatChannel(channelCode) {
+			if (!isNonEmptyString(channelCode)) {
+				return;
+			}
+			chrome.runtime.sendMessage({
+				requestText: 'ChatChannel',
+				channelCode
+			});
+		}
+
 		function watchRaidInChat() {
 			let previousUrl = location.href;
-			let previousChannelCode = parseAddress(location).channelCode;
-			setInterval(wrapErrors(() => {
-				if (location.href === previousUrl) {
-					return;
-				}
-				previousUrl = location.href;
+			let previousChannelCode = '';
+			const handleCurrentAddress = () => {
 				const addressObject = parseAddress(location);
-				if (addressObject.page !== 'CHANNEL_CHAT' || !isNonEmptyString(addressObject.channelCode) || addressObject.channelCode === previousChannelCode) {
+				if (addressObject.page !== 'CHANNEL_CHAT' || !isNonEmptyString(addressObject.channelCode)) {
 					return;
 				}
+				notifyChatChannel(addressObject.channelCode);
+				if (addressObject.channelCode === previousChannelCode) {
+					return;
+				}
+				const isRaid = previousChannelCode !== '';
 				previousChannelCode = addressObject.channelCode;
+				if (!isRaid) {
+					return;
+				}
 				log.logOk(`[content.js] Chat moved to channel ${previousChannelCode}, notifying about raid`);
 				chrome.runtime.sendMessage({
 					requestText: 'Raid',
 					channelCode: previousChannelCode
 				});
+			};
+			handleCurrentAddress();
+			setInterval(wrapErrors(() => {
+				if (location.href === previousUrl) {
+					return;
+				}
+				previousUrl = location.href;
+				handleCurrentAddress();
 			}), 500);
 		}
 
