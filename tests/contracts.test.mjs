@@ -126,6 +126,11 @@ test('GQL token interceptor runs in the Twitch page world', () => {
 	assert.equal(entry.all_frames, true);
 	assert.ok(playerCode.includes('https://www.twitch.tv/popout/?tw5gqltoken=1'));
 	assert.ok(playerCode.includes("frame.name = `tw5~${JSON.stringify({ authToken: _viewerToken, deviceId: _deviceId })}`"));
+	assert.ok(read(GQLTOKEN_ENTRY_JS).includes('https://k.twitchcdn.net/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/p.js'));
+	assert.ok(read(GQLTOKEN_ENTRY_JS).includes("document.addEventListener('kpsdk-ready'"));
+	for (const expected of ["protocol: 'https'", "method: 'POST'", "domain: 'gql.twitch.tv'", "path: '/integrity'"]) {
+		assert.ok(read(GQLTOKEN_ENTRY_JS).includes(expected), `${expected} missing from KPSDK endpoint`);
+	}
 });
 
 test('GQL token frame requests and stores an integrity token', async () => {

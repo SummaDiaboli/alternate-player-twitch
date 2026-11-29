@@ -10,6 +10,7 @@
 	const METADATA_POLL_DELAY = 100;
 	const METADATA_POLL_ATTEMPTS = 50;
 	const CREDENTIALS_PREFIX = 'tw5~';
+	const KPSDK_URL = 'https://k.twitchcdn.net/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/p.js';
 
 	const frameCredentials = (() => {
 		try {
@@ -122,12 +123,9 @@
 		}).catch(() => {});
 	}
 
-	/** @type {typeof fetch} */
-	let wrappedFetch = window.fetch;
-
 	function interceptFunction() {
 		const originalFetch = window.fetch;
-		wrappedFetch = function (input, init) {
+		window.fetch = function (input, init) {
 			const promise = originalFetch(input, init);
 			const requestInit = /** @type {RequestInit | undefined} */ (init);
 			const method = requestInit && typeof requestInit.method == 'string' ? requestInit.method.toUpperCase() : '';
@@ -137,7 +135,47 @@
 			}
 			return promise;
 		};
-		window.fetch = wrappedFetch;
+	}
+
+	function configureKpsdk() {
+		const page = /** @type {{ KPSDK?: { configure?: (endpoints: unknown[]) => void } }} */ (window);
+		if (page.KPSDK && typeof page.KPSDK.configure == 'function') {
+			page.KPSDK.configure([{
+				protocol: 'https',
+				method: 'POST',
+				domain: 'gql.twitch.tv',
+				path: '/integrity'
+			}]);
+		}
+	}
+
+	/** @param {() => void} onReady */
+	function startKpsdk(onReady) {
+		const page = /** @type {{ KPSDK?: unknown }} */ (window);
+		let isReady = false;
+		const ready = () => {
+			if (isReady) {
+				return;
+			}
+			isReady = true;
+			onReady();
+		};
+		if (page.KPSDK && typeof /** @type {{ configure?: unknown }} */ (page.KPSDK).configure == 'function') {
+			configureKpsdk();
+			ready();
+			return;
+		}
+		if (typeof document.createElement != 'function' || !document.body || typeof document.addEventListener != 'function') {
+			ready();
+			return;
+		}
+		document.addEventListener('kpsdk-load', configureKpsdk, { once: true });
+		document.addEventListener('kpsdk-ready', ready, { once: true });
+		const script = document.createElement('script');
+		script.src = KPSDK_URL;
+		script.addEventListener('error', ready);
+		document.body.appendChild(script);
+		setTimeout(ready, 5e3);
 	}
 
 	/** @param {string} buildId @param {string} sessionId */
@@ -155,7 +193,8 @@
 			'Client-Version': buildId || readCookie('tw5~clientversion'),
 			'X-Device-Id': frameCredentials.deviceId || readCookie('unique_id') || createId(16)
 		};
-		wrappedFetch(INTEGRITY_URL, { method: 'POST', headers }).catch(() => {});
+		const promise = window.fetch(INTEGRITY_URL, { method: 'POST', headers });
+		promise.then(storeIntegrityToken).catch(() => {});
 	}
 
 	/** @param {number} [attemptCount] */
@@ -171,10 +210,11 @@
 
 	interceptFunction();
 	if (new URLSearchParams(window.location.search).has(TOKEN_REQUEST_PARAM)) {
+		const start = () => startKpsdk(() => requestIntegrityTokenWhenReady());
 		if (document.readyState === 'loading' && typeof document.addEventListener == 'function') {
-			document.addEventListener('DOMContentLoaded', () => requestIntegrityTokenWhenReady(), { once: true });
+			document.addEventListener('DOMContentLoaded', start, { once: true });
 		} else {
-			requestIntegrityTokenWhenReady();
+			start();
 		}
 	}
 }

@@ -124,7 +124,7 @@
 		}
 		function reportIntegrityRejection(result) {
 			log.logError('[Twitch] Server rejected GQL token');
-			console.error('[Twitch] GQL integrity error', result.errors);
+			console.error(`[Twitch] GQL integrity error: ${JSON.stringify(result.errors)}`);
 		}
 		function sendGqlRequest(promiseCancellation, requestText, variables, shouldSendViewerToken, shouldSendGqlToken, shouldRetryRequest, downloadName, maxLoadDuration = metadataLoadMaxDuration) {
 			const retryRequestDelay = 5e3;
