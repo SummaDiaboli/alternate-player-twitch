@@ -125,6 +125,10 @@
 			if (document.body.classList.contains('no-sound')) {
 				return;
 			}
+			if (volume === void 0 && isMuted !== void 0 && TW5.player.splitState && TW5.player.splitState.isChild()) {
+				TW5.player.splitState.requestMute(isMuted);
+				return;
+			}
 			if (isMuted !== void 0) {
 				settings.set('isMuted', isMuted);
 			}

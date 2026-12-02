@@ -34,7 +34,8 @@
 		function apply(mediaElement) {
 			_oMediaElement = mediaElement;
 			const volume = getVolume();
-			const isMuted = settings.get('isMuted');
+			const splitAudio = TW5.player.splitAudio;
+			const isMuted = splitAudio && splitAudio.isChild ? splitAudio.isMuted : settings.get('isMuted');
 			const shouldAmplify = settings.get('volumeBoostEnabled') && volume > maxVolume;
 			if (shouldAmplify) {
 				create();

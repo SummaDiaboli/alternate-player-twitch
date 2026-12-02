@@ -389,6 +389,18 @@ test('chat module exposes the chat panel API through a factory', () => {
 	assert.match(player, /const chat = TW5\.player\.chat\.create\(\)/);
 });
 
+test('split module exposes the split-view API through a factory', () => {
+	const split = read('src/player/split.js');
+	const { context } = loadCommon();
+	vm.runInContext(split, context, { filename: 'src/player/split.js' });
+	const api = vm.runInContext('TW5.player.split.create()', context);
+	assert.deepEqual(Object.keys(api).sort(), [
+		'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
+	].sort());
+	assert.match(player, /const splitModule = TW5\.player\.split\.create\(\)/);
+	assert.match(player, /TW5\.player\.splitState = splitModule/);
+});
+
 test('stats module exposes the statistics API through a factory', () => {
 	const stats = read('src/player/stats.js');
 	const { context } = loadCommon();
@@ -537,7 +549,8 @@ test('Twitch site dark theme is bridged to the player chat', () => {
 	assert.match(read(CONTENT_ENTRY_JS), /chatTheme\.start\(\);/);
 	assert.match(twitch, /let _isSiteDarkTheme = false;/);
 	assert.match(twitch, /case 'tw5~chat-theme':/);
-	assert.match(twitch, /_isSiteDarkTheme \? '&darkpopout' : ''/);
+	assert.match(twitch, /getChatUrl\(_channelCode, settings\.get\('isFullChat'\), _isSiteDarkTheme, settings\.get\('shouldDimChat'\)\)/);
+	assert.match(read('src/shared/helpers.js'), /isDarkTheme \? '&darkpopout' : ''/);
 	assert.match(chat, /events\.addHandler\('twitch-chat-theme-changed', applyUrl\)/);
 });
 
@@ -605,8 +618,17 @@ test('paused playback carries through raid navigation', () => {
 	const twitchSource = read('src/player/twitch.js');
 	assert.match(twitchSource, /state === stoppedState \|\| state === repeatState && !!mediaElement && mediaElement\.paused/);
 	assert.match(twitchSource, /TW5\.state\.setRaidPausePending\(isPlaybackPaused\(\)\);/);
-	assert.match(player, /const shouldStartPaused = TW5\.state\.takeRaidPausePending\(\);/);
+	assert.match(player, /const shouldStartPaused = !isSplitChild && TW5\.state\.takeRaidPausePending\(\);/);
 	assert.match(player, /if \(shouldStartPaused\) \{[\s\S]*?control\.stopWatchingStream\(\);/);
+});
+
+test('split raids are handled once by the parent and scoped to the selected tile', () => {
+	const split = read('src/player/split.js');
+	const twitchSource = read('src/player/twitch.js');
+	assert.match(split, /function handleRaid\(channel\)/);
+	assert.match(split, /const tile = _tiles\[_selectedIndex\]/);
+	assert.match(twitchSource, /splitState\.isChild\(\)[\s\S]*?return;[\s\S]*?splitState\.handleRaid\(channelCode\)/);
+	assert.match(twitchSource, /if \(isRaidRequest \|\| isChatChannelRequest\) \{\s*goToRaidChannel\(message\.channelCode\);/);
 });
 
 test('dynamic scroll indicator id matches player.html', () => {

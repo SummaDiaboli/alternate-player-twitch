@@ -222,6 +222,9 @@
 			}
 		}
 		function restore() {
+			if (document.body.classList.contains('split-child')) {
+				return;
+			}
 			applyPanelState();
 			applyPanelPosition();
 			events.addHandler('drag-handle-drag-chat-size', handlePanelDrag);

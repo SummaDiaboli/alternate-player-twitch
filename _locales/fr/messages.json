@@ -1215,5 +1215,35 @@
 	"A1022": {
 		"message": "Choisissez la langue utilisée par l’interface du lecteur. Le lecteur se recharge lorsque vous la modifiez.",
 		"description": "Info-bulle du paramètre de langue de l’interface du lecteur."
+	},
+	"A1601": {
+		"message": "Écrans partagés.\nAjoutez une deuxième, troisième ou quatrième chaîne pour les regarder côte à côte."
+	},
+	"A1602": {
+		"message": "Ajouter une chaîne à l’affichage partagé."
+	},
+	"A1603": {
+		"message": "Chaîne affichée dans le panneau de discussion."
+	},
+	"A1607": {
+		"message": "Nom de la chaîne"
+	},
+	"F1604": {
+		"message": "Retirer"
+	},
+	"F1605": {
+		"message": "Ajouter une chaîne"
+	},
+	"F1606": {
+		"message": "Vous pouvez regarder jusqu’à quatre flux à la fois."
+	},
+	"F1608": {
+		"message": "Ajouter"
+	},
+	"F1609": {
+		"message": "Saisissez le nom d’une chaîne qui n’est pas déjà dans l’affichage partagé."
+	},
+	"F1610": {
+		"message": "Annuler"
 	}
 }

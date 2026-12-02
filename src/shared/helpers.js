@@ -164,12 +164,52 @@ function mergeGqlRequests(requestBodies) {
 	return `[${requestBodies.join(',')}]`;
 }
 
+const maxSplitChannels = 4;
+
+function parseChannelList(channelValue) {
+	const channelList = [];
+	if (typeof channelValue != 'string') {
+		return channelList;
+	}
+	for (const part of channelValue.split(',')) {
+		const channelCode = part.trim().replace(/^@/, '').toLowerCase();
+		if (channelCode === '' || channelList.includes(channelCode)) {
+			continue;
+		}
+		channelList.push(channelCode);
+		if (channelList.length === maxSplitChannels) {
+			break;
+		}
+	}
+	return channelList;
+}
+
 function getPlayerUrl(channelCode) {
 	const parameters = '?channel=' + encodeURIComponent(channelCode);
 	return chrome.runtime.getURL('player.html') + parameters;
 }
 
+function getSplitPlayerUrl(channelList) {
+	const channelCodes = Array.isArray(channelList) ? channelList : parseChannelList(channelList);
+	const parameters = '?channel=' + channelCodes.map(channelCode => encodeURIComponent(channelCode)).join(',');
+	return chrome.runtime.getURL('player.html') + parameters;
+}
 
+function getSplitChildUrl(channelCode) {
+	return getPlayerUrl(channelCode) + '&splitChild=1';
+}
+
+function isSplitChildSearch(searchText) {
+	return /(?:^|[?&])splitChild=1(?:&|$)/.test(String(searchText));
+}
+
+function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) {
+	const encodedChannel = encodeURIComponent(channelCode);
+	if (isFullChat) {
+		return `https://www.twitch.tv/popout/${encodedChannel}/chat?no-mobile-redirect=true&popout=${isDarkTheme ? '&darkpopout' : ''}`;
+	}
+	return `https://www.twitch.tv/embed/${encodedChannel}/chat?${shouldDimChat ? 'darkpopout&' : ''}parent=localhost`;
+}
 
 TW5.helpers = {
 	isContentScript, urlNoRedirect, leftButton, middleButton, RIGHT_BUTTON,
@@ -181,5 +221,7 @@ TW5.helpers = {
 	minBufferStretch, maxBufferStretch, bufferOverflow, placeholder, assert,
 	wrapErrors, convertExceptionToString, type, thisNumber, isObject,
 	isNonEmptyString, clampStringLength, getBrowserEngineVersion, isMobileDevice,
-	element, createGqlRequestBody, mergeGqlRequests, getPlayerUrl
+	element, createGqlRequestBody, mergeGqlRequests, getPlayerUrl,
+	parseChannelList, getSplitPlayerUrl, getSplitChildUrl, isSplitChildSearch,
+	getChatUrl, maxSplitChannels
 };

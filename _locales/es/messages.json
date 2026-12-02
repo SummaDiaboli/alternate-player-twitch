@@ -1215,5 +1215,35 @@
 	"A1022": {
 		"message": "Elige el idioma que usa la interfaz del reproductor. El reproductor se recarga al cambiarlo.",
 		"description": "Información sobre el ajuste de idioma de la interfaz del reproductor."
+	},
+	"A1601": {
+		"message": "Transmisiones divididas.\nAñade una segunda, tercera o cuarta cadena para verlas en paralelo."
+	},
+	"A1602": {
+		"message": "Añadir una cadena a la vista dividida."
+	},
+	"A1603": {
+		"message": "Cadena mostrada en el panel de chat."
+	},
+	"A1607": {
+		"message": "Nombre de la cadena"
+	},
+	"F1604": {
+		"message": "Quitar"
+	},
+	"F1605": {
+		"message": "Añadir una cadena"
+	},
+	"F1606": {
+		"message": "Puedes ver hasta cuatro transmisiones a la vez."
+	},
+	"F1608": {
+		"message": "Añadir"
+	},
+	"F1609": {
+		"message": "Introduce el nombre de una cadena que no esté ya en la vista dividida."
+	},
+	"F1610": {
+		"message": "Cancelar"
 	}
 }

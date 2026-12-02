@@ -31,6 +31,14 @@
 			if (_isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
 				return;
 			}
+			const splitState = TW5.player.splitState;
+			if (splitState && splitState.isChild()) {
+				return;
+			}
+			if (splitState && splitState.isParent()) {
+				splitState.handleRaid(channelCode);
+				return;
+			}
 			_isRaidHandled = true;
 			TW5.state.setRaidPausePending(isPlaybackPaused());
 			log.logOk(`[Twitch] Raid on channel ${channelCode}, switching player`);
@@ -46,10 +54,7 @@
 			return shouldNotRedirect ? `https://www.twitch.tv/${encodeURIComponent(_channelCode)}?${urlNoRedirect}` : `https://www.twitch.tv/${encodeURIComponent(_channelCode)}`;
 		}
 		function getChatPanelUrl() {
-			if (settings.get('isFullChat')) {
-				return `https://www.twitch.tv/popout/${encodeURIComponent(_channelCode)}/chat?no-mobile-redirect=true&popout=${_isSiteDarkTheme ? '&darkpopout' : ''}`;
-			}
-			return `https://www.twitch.tv/embed/${encodeURIComponent(_channelCode)}/chat?${settings.get('shouldDimChat') ? 'darkpopout&' : ''}parent=localhost`;
+			return getChatUrl(_channelCode, settings.get('isFullChat'), _isSiteDarkTheme, settings.get('shouldDimChat'));
 		}
 		function getRecordingUrl(recordId) {
 			assert(isNonEmptyString(recordId));

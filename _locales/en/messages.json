@@ -1215,5 +1215,45 @@
 	"A1022": {
 		"message": "Choose the language used by the player interface. The player reloads when you change it.",
 		"description": "Tooltip for the player interface language setting."
+	},
+	"A1601": {
+		"message": "Split streams.\nAdd a second, third or fourth channel to watch them side by side.",
+		"description": "Tooltip for the split streams button in the player toolbar."
+	},
+	"A1602": {
+		"message": "Add a channel to the split view.",
+		"description": "Tooltip for the add channel button in the split view header."
+	},
+	"A1603": {
+		"message": "Channel shown in the chat panel.",
+		"description": "Tooltip for the chat channel selector in the split view header."
+	},
+	"A1607": {
+		"message": "Channel name",
+		"description": "Tooltip for the channel name input in the split view dialog."
+	},
+	"F1604": {
+		"message": "Remove",
+		"description": "Button that removes a stream tile from the split view."
+	},
+	"F1605": {
+		"message": "Add a channel",
+		"description": "Title of the dialog that adds a channel to the split view."
+	},
+	"F1606": {
+		"message": "You can watch up to four streams at once.",
+		"description": "Shown when the split view already contains the maximum number of channels."
+	},
+	"F1608": {
+		"message": "Add",
+		"description": "Button that confirms adding a channel to the split view."
+	},
+	"F1609": {
+		"message": "Enter a channel name that is not already in the split view.",
+		"description": "Shown when the entered channel is empty or already present in the split view."
+	},
+	"F1610": {
+		"message": "Cancel",
+		"description": "Button that closes the add channel dialog without changes."
 	}
 }

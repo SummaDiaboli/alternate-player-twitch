@@ -1215,5 +1215,35 @@
 	"A1022": {
 		"message": "Wählen Sie die Sprache der Player-Oberfläche. Beim Ändern wird der Player neu geladen.",
 		"description": "Hinweis zur Einstellung für die Sprache der Player-Oberfläche."
+	},
+	"A1601": {
+		"message": "Geteilte Streams.\nFüge einen zweiten, dritten oder vierten Kanal hinzu, um sie nebeneinander anzusehen."
+	},
+	"A1602": {
+		"message": "Einen Kanal zur geteilten Ansicht hinzufügen."
+	},
+	"A1603": {
+		"message": "Kanal, der im Chatbereich angezeigt wird."
+	},
+	"A1607": {
+		"message": "Kanalname"
+	},
+	"F1604": {
+		"message": "Entfernen"
+	},
+	"F1605": {
+		"message": "Kanal hinzufügen"
+	},
+	"F1606": {
+		"message": "Du kannst höchstens vier Streams gleichzeitig ansehen."
+	},
+	"F1608": {
+		"message": "Hinzufügen"
+	},
+	"F1609": {
+		"message": "Gib einen Kanalnamen ein, der noch nicht in der geteilten Ansicht enthalten ist."
+	},
+	"F1610": {
+		"message": "Abbrechen"
 	}
 }

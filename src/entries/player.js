@@ -566,6 +566,10 @@ const scale = TW5.player.scale.create();
 
 const newsModule = TW5.player.news.create();
 
+const splitModule = TW5.player.split.create();
+
+TW5.player.splitState = splitModule;
+
 const control = TW5.player.controls.create();
 
 const chat = TW5.player.chat.create();
@@ -622,11 +626,15 @@ wrapErrors(() => {
 		log.logOk(`[Launcher] window.on${event.type}`);
 		finishWork(true);
 	}
+	const channelList = parseChannelList(new URLSearchParams(location.search.slice(1)).get('channel') || '');
+	const channelName = (channelList[0] || 'channel').toLowerCase();
+	const isSplitChild = isSplitChildSearch(location.search);
+	const isSplitParent = !isSplitChild && channelList.length > 1;
 	function startWork() {
 		assert(!globalIsWorkFinished);
 		log.logInfo(`[Launcher] Start of work ${performance.now().toFixed()}ms`);
 		window.addEventListener('unload', handlePageUnload);
-		const shouldStartPaused = TW5.state.takeRaidPausePending();
+		const shouldStartPaused = !isSplitChild && TW5.state.takeRaidPausePending();
 		control.start();
 		if (player.start()) {
 			if (shouldStartPaused) {
@@ -638,19 +646,33 @@ wrapErrors(() => {
 		} else {
 			control.stopWatchingStream();
 		}
+		if (!isSplitChild) {
+			splitModule.start();
+		}
 		stats.start();
 	}
-	if (window.top !== window) {
+	if (window.top !== window && !isSplitChild) {
 		return;
+	}
+	if (isSplitChild) {
+		splitModule.startChild(() => player.applyVolume());
 	}
 	if (navigator.userAgent.includes('Gecko/')) {
 		debug.finishAndShowMessage('J0204');
 	}
-	const channelName = (new URLSearchParams(location.search.slice(1)).get('channel') || 'channel').toLowerCase();
-	isChannelAlreadyOpen(channelName);
+	if (!isSplitParent && !isSplitChild) {
+		isChannelAlreadyOpen(channelName);
+	}
 	Promise.all([ assertExtensionPermissions(), settings.restore(), getCurrentTab() ])
 		.then(() => i18n.prepare(settings.get('interfaceLanguage')))
-		.then(() => Twitch.startInternal(channelName))
-		.then(startWork)
+		.then(() => {
+			if (isSplitParent) {
+				i18n.TranslateDocument(document);
+				showElement(document.body, true);
+				splitModule.startParent(channelList);
+				return;
+			}
+			return Twitch.startInternal(channelName).then(startWork);
+		})
 		.catch(debug.exceptionCaught);
 })();
