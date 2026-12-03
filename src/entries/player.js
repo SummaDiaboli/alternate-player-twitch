@@ -654,12 +654,6 @@ wrapErrors(() => {
 	if (window.top !== window && !isSplitChild) {
 		return;
 	}
-	if (isSplitChild) {
-		splitModule.startChild(() => {
-			player.applyVolume();
-			control.updateVolume();
-		});
-	}
 	if (navigator.userAgent.includes('Gecko/')) {
 		debug.finishAndShowMessage('J0204');
 	}
@@ -673,6 +667,12 @@ wrapErrors(() => {
 				themeModule.start();
 				splitModule.startParent(channelList);
 				return;
+			}
+			if (isSplitChild) {
+				splitModule.startChild(() => {
+					player.applyVolume();
+					control.updateVolume();
+				});
 			}
 			return Twitch.startInternal(channelName).then(startWork);
 		})

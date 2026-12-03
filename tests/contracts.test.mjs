@@ -403,6 +403,7 @@ test('split module exposes the split-view API through a factory', () => {
 	assert.match(read('src/player/controls.js'), /TW5\.player\.splitAudio\.isMuted = isMuted;[\s\S]*?splitState\.requestMute\(isMuted\)/);
 	assert.doesNotMatch(css, /\.split-child[^{}]*#toggle-mute/);
 	assert.match(player, /splitModule\.startChild\(\(\) => \{[\s\S]*?control\.updateVolume\(\);/);
+	assert.match(player, /i18n\.prepare\(settings\.get\('interfaceLanguage'\)\)[\s\S]*?splitModule\.startChild/);
 	assert.match(read('src/player/controls.js'), /function isTextEntryTarget\(target\)[\s\S]*?event\.keyCode !== 27 && isTextEntryTarget\(event\.target\)/);
 	assert.match(read('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
 	assert.match(read('player.html'), /<use xlink:href=#svg-split \/>/);
