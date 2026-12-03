@@ -326,7 +326,17 @@
 				copyStreamUrlToClipboard();
 			}
 		});
+		function isTextEntryTarget(target) {
+			if (!target || !target.tagName) {
+				return false;
+			}
+			const tagName = target.tagName.toLowerCase();
+			return tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target.isContentEditable;
+		}
 		const handleKeyPressAndRelease = wrapErrors(event => {
+			if (event.keyCode !== 27 && isTextEntryTarget(event.target)) {
+				return;
+			}
 			const SHIFT_KEY = 1 << 16;
 			const CTRL_KEY = 1 << 17;
 			const ALT_KEY = 1 << 18;

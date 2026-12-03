@@ -375,9 +375,11 @@
 			element('split-channel-input').addEventListener('keydown', event => {
 				if (event.key === 'Enter') {
 					event.preventDefault();
+					event.stopPropagation();
 					handleDialogConfirm();
 				} else if (event.key === 'Escape') {
 					event.preventDefault();
+					event.stopPropagation();
 					closeDialog();
 				}
 			});
