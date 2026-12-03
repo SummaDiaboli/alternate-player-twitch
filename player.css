@@ -10,7 +10,7 @@ body.split-mode{background:#000}
 .split-tile.tile-selected{border-color:rgb(var(--selection-color,145,71,255))}
 .split-frame{display:block;width:100%;height:100%;border:0;background:#000}
 .split-tile-header{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:.25rem;padding:.25rem .35rem;background:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(0,0,0,0));opacity:0;transition:opacity .15s}
-.split-tile:hover .split-tile-header,.split-tile.tile-selected .split-tile-header{opacity:1}
+.split-tile:hover .split-tile-header,.split-tile:focus-within .split-tile-header,.split-tile.tile-selected .split-tile-header{opacity:1}
 .split-tile-name{flex:1;overflow:hidden;text-overflow:ellipsis;color:#fff;text-shadow:0 .0625rem .125rem #000}
 .split-tile-button{flex:none;display:flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;padding:0 .35rem;border:0;border-radius:.125rem;color:#fff;background:rgba(24,24,27,.85)!important;cursor:pointer}
 .split-tile-button:hover{background:rgb(var(--selection-color,145,71,255))!important}
@@ -30,4 +30,4 @@ body.split-mode{background:#000}
 .split-dialog-actions{display:flex;justify-content:flex-end;gap:.5rem}
 #split-channel-input{width:100%}
 .split-child #toggle-chat,.split-child #toggle-split,.split-child #toggle-mute,.split-child #chat-size,.split-child #chat{display:none}
-@media (max-width:700px){#split-chat-panel{flex-basis:42%}}
+@media (max-width:700px){#split-chat-panel{flex-basis:42%!important}}

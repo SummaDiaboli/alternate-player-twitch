@@ -667,8 +667,7 @@ wrapErrors(() => {
 		.then(() => i18n.prepare(settings.get('interfaceLanguage')))
 		.then(() => {
 			if (isSplitParent) {
-				i18n.TranslateDocument(document);
-				showElement(document.body, true);
+				themeModule.start();
 				splitModule.startParent(channelList);
 				return;
 			}

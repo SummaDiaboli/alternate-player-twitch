@@ -399,6 +399,8 @@ test('split module exposes the split-view API through a factory', () => {
 	].sort());
 	assert.match(player, /const splitModule = TW5\.player\.split\.create\(\)/);
 	assert.match(player, /TW5\.player\.splitState = splitModule/);
+	assert.match(read('src/player/controls.js'), /function isCurrentlyMuted\(\)[\s\S]*?splitAudio\.isChild \? splitAudio\.isMuted : settings\.get\('isMuted'\)/);
+	assert.match(read('src/player/controls.js'), /splitState\.requestMute\(isMuted\)/);
 });
 
 test('stats module exposes the statistics API through a factory', () => {

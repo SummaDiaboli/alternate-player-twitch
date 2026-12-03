@@ -1,0 +1,331 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import vm from 'node:vm';
+import { read } from './harness.mjs';
+
+class ClassList {
+	constructor() { this.values = new Set(); }
+	add(...names) { for (const name of names) this.values.add(name); }
+	remove(...names) { for (const name of names) this.values.delete(name); }
+	contains(name) { return this.values.has(name); }
+	toggle(name, force) {
+		if (force === void 0) {
+			force = !this.values.has(name);
+		}
+		if (force) {
+			this.values.add(name);
+		} else {
+			this.values.delete(name);
+		}
+		return force;
+	}
+}
+
+class FakeElement {
+	constructor(tagName) {
+		this.tagName = tagName.toUpperCase();
+		this.nodeType = 1;
+		this.children = [];
+		this.parentNode = null;
+		this.dataset = {};
+		this.style = {};
+		this.attributes = {};
+		this.classList = new ClassList();
+		this.listeners = {};
+		this.text = '';
+		this.title = '';
+		this.value = '';
+		this.src = '';
+		this.hidden = false;
+	}
+	get className() { return [ ...this.classList.values ].join(' '); }
+	set className(value) { this.classList.values = new Set(String(value).split(/\s+/).filter(Boolean)); }
+	get textContent() { return this.text; }
+	set textContent(value) { this.text = String(value); }
+	appendChild(child) {
+		this.children.push(child);
+		child.parentNode = this;
+		return child;
+	}
+	remove() {
+		if (this.parentNode) {
+			const index = this.parentNode.children.indexOf(this);
+			if (index !== -1) {
+				this.parentNode.children.splice(index, 1);
+			}
+		}
+	}
+	setAttribute(name, value) {
+		this.attributes[name] = String(value);
+		if (name === 'hidden') {
+			this.hidden = true;
+		}
+	}
+	removeAttribute(name) {
+		delete this.attributes[name];
+		if (name === 'hidden') {
+			this.hidden = false;
+		}
+	}
+	addEventListener(type, handler) {
+		(this.listeners[type] ||= []).push(handler);
+	}
+	fire(type, event = {}) {
+		for (const handler of this.listeners[type] || []) {
+			handler(event);
+		}
+	}
+	focus() {}
+	querySelector(selector) {
+		if (selector === 'use') {
+			return this.useElement || (this.useElement = new FakeElement('use'));
+		}
+		return null;
+	}
+}
+
+class FakeOption {
+	constructor(text, value) {
+		this.text = text;
+		this.value = value;
+	}
+}
+
+function createSplitHarness(search = '?channel=alpha,beta,gamma') {
+	const registry = new Map();
+	const makeElement = (tagName, id) => {
+		const element = new FakeElement(tagName);
+		if (tagName === 'select') {
+			element.options = [];
+			element.add = option => element.options.push(option);
+			Object.defineProperty(element, 'textContent', {
+				get() { return ''; },
+				set(value) {
+					if (value === '') {
+						element.options = [];
+					}
+				}
+			});
+		}
+		if (id) {
+			element.id = id;
+			registry.set(id, element);
+		}
+		return element;
+	};
+	for (const [ tagName, id ] of [
+		[ 'div', 'split-view' ], [ 'div', 'split-grid' ], [ 'div', 'split-chat-panel' ],
+		[ 'select', 'split-chat-channel' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
+		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
+		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
+		[ 'button', 'toggle-split' ]
+	]) {
+		makeElement(tagName, id);
+	}
+	for (const id of [ 'split-view', 'split-dialog' ]) {
+		registry.get(id).hidden = true;
+	}
+	const body = new FakeElement('body');
+	const documentObject = {
+		currentScript: void 0,
+		body,
+		listeners: {},
+		createElement(tagName) {
+			const element = makeElement(tagName);
+			if (tagName === 'iframe') {
+				element.contentWindow = {
+					posted: [],
+					postMessage(message, origin) { this.posted.push({ message, origin }); }
+				};
+			}
+			return element;
+		},
+		createElementNS(namespace, tagName) { return this.createElement(tagName); },
+		getElementById(id) { return registry.get(id) || null; },
+		addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
+		fire(type, event) { for (const handler of this.listeners[type] || []) handler(event); }
+	};
+	const locationObject = {
+		origin: 'chrome-extension://test',
+		search,
+		href: `chrome-extension://test/player.html${search}`,
+		replaced: [],
+		replace(url) { this.replaced.push(url); }
+	};
+	let currentUrl = locationObject.href;
+	const historyObject = {
+		replaceState(state, title, url) { currentUrl = url; }
+	};
+	const settingsValues = {
+		chatPanelWidth: 340,
+		isFullChat: false,
+		shouldDimChat: false
+	};
+	const settingsObject = {
+		get(key) { return settingsValues[key]; },
+		set(key, value) { settingsValues[key] = value; }
+	};
+	const windowObject = {
+		listeners: {},
+		parent: { postMessage() {} },
+		addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
+		fire(type, event) { for (const handler of this.listeners[type] || []) handler(event); }
+	};
+	const context = vm.createContext({
+		console,
+		TW5: { player: {}, messages: { getMessageText: key => key } },
+		window: windowObject,
+		document: documentObject,
+		location: locationObject,
+		history: historyObject,
+		settings: settingsObject,
+		log: { logOk() {}, logInfo() {}, logError() {} },
+		Option: FakeOption,
+		URL,
+		URLSearchParams,
+		NodeList: class NodeList {},
+		HTMLCollection: class HTMLCollection {},
+		navigator: { userAgent: 'Chrome/120', userAgentData: { brands: [], mobile: false } },
+		globalIsWorkFinished: false,
+		showElement(id, shouldShow) {
+			const element = registry.get(id);
+			if (shouldShow) {
+				element.removeAttribute('hidden');
+			} else {
+				element.setAttribute('hidden', '');
+			}
+		},
+		chrome: { runtime: { getURL: resource => `chrome-extension://test/${resource}` } }
+	});
+	context.globalThis = context;
+	vm.runInContext(read('src/shared/helpers.js'), context, { filename: 'src/shared/helpers.js' });
+	vm.runInContext(read('src/player/split.js'), context, { filename: 'src/player/split.js' });
+	const split = vm.runInContext('TW5.player.split.create()', context);
+	const grid = registry.get('split-grid');
+	const chatSelect = registry.get('split-chat-channel');
+	const tiles = () => grid.children.filter(child => child.classList.contains('split-tile') && !child.classList.contains('split-empty'));
+	const emptyTiles = () => grid.children.filter(child => child.classList.contains('split-empty'));
+	const frameOf = tile => tile.children.find(child => child.tagName === 'IFRAME');
+	const audioMessagesFor = tile => frameOf(tile).contentWindow.posted.filter(entry => entry.message.type === 'tw5-split-audio');
+	const fireFrameLoad = tile => frameOf(tile).fire('load');
+	const sendChildMessage = (tile, data) => windowObject.fire('message', {
+		origin: locationObject.origin,
+		data,
+		source: frameOf(tile).contentWindow
+	});
+	const clickRemove = tile => tile.children
+		.find(child => child.tagName === 'DIV' && child.classList.contains('split-tile-header'))
+		.children[2].fire('click', { stopPropagation() {} });
+	const openAddDialog = () => registry.get('split-add').fire('click');
+	const confirmAdd = value => {
+		registry.get('split-channel-input').value = value;
+		registry.get('split-channel-add').fire('click');
+	};
+	return {
+		audioMessagesFor,
+		chatSelect,
+		clickRemove,
+		confirmAdd,
+		currentUrl: () => currentUrl,
+		emptyTiles,
+		fireFrameLoad,
+		grid,
+		locationObject,
+		openAddDialog,
+		registry,
+		sendChildMessage,
+		split,
+		tiles,
+		windowObject
+	};
+}
+
+test('split parent renders three streams with an empty cell and default audio', () => {
+	const harness = createSplitHarness();
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.equal(harness.tiles().length, 3);
+	assert.equal(harness.emptyTiles().length, 1);
+	assert.ok(harness.grid.classList.contains('split-count-3'));
+	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ]);
+	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'beta', 'gamma' ]);
+	assert.equal(harness.chatSelect.value, 'alpha');
+	assert.ok(harness.tiles()[0].classList.contains('tile-selected'));
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	assert.equal(harness.audioMessagesFor(harness.tiles()[0]).at(-1).message.muted, false);
+	assert.equal(harness.audioMessagesFor(harness.tiles()[1]).at(-1).message.muted, true);
+	assert.equal(harness.audioMessagesFor(harness.tiles()[2]).at(-1).message.muted, true);
+});
+
+test('split children select their tile and request per-tile mute changes', () => {
+	const harness = createSplitHarness();
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
+	assert.equal(harness.chatSelect.value, 'beta');
+	assert.ok(harness.tiles()[1].classList.contains('tile-selected'));
+	assert.ok(!harness.tiles()[0].classList.contains('tile-selected'));
+	assert.equal(harness.audioMessagesFor(harness.tiles()[1]).at(-1).message.muted, true, 'selection does not change audio');
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-mute', muted: false });
+	assert.equal(harness.audioMessagesFor(harness.tiles()[1]).at(-1).message.muted, false);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-mute', muted: true });
+	assert.equal(harness.audioMessagesFor(harness.tiles()[1]).at(-1).message.muted, true);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-mute' });
+	assert.equal(harness.audioMessagesFor(harness.tiles()[1]).at(-1).message.muted, false, 'toggle uses tile state');
+});
+
+test('split raids replace only the selected tile', () => {
+	const harness = createSplitHarness();
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
+	harness.split.handleRaid('alpha');
+	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ], 'existing channel is ignored');
+	harness.split.handleRaid('ALPHA');
+	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ], 'existing channel is matched case-insensitively');
+	harness.split.handleRaid('@Delta');
+	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'delta', 'gamma' ]);
+	assert.equal(harness.chatSelect.value, 'delta');
+	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'delta', 'gamma' ]);
+	assert.ok(harness.currentUrl().endsWith('alpha,delta,gamma'));
+});
+
+test('split tiles can be added and removed live', () => {
+	const harness = createSplitHarness();
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	harness.openAddDialog();
+	harness.confirmAdd('delta');
+	assert.equal(harness.tiles().length, 4);
+	assert.equal(harness.emptyTiles().length, 0);
+	assert.ok(harness.grid.classList.contains('split-count-4'));
+	assert.ok(harness.currentUrl().endsWith('alpha,beta,gamma,delta'));
+	harness.openAddDialog();
+	harness.confirmAdd('epsilon');
+	assert.equal(harness.tiles().length, 4, 'hard cap keeps four streams');
+	assert.equal(harness.registry.get('split-channel-error').textContent, 'F1606');
+	harness.clickRemove(harness.tiles()[3]);
+	assert.equal(harness.tiles().length, 3);
+	assert.equal(harness.emptyTiles().length, 1);
+	harness.clickRemove(harness.tiles()[2]);
+	assert.equal(harness.tiles().length, 2);
+	assert.ok(harness.grid.classList.contains('split-count-2'));
+	assert.ok(harness.currentUrl().endsWith('alpha,beta'));
+	harness.clickRemove(harness.tiles()[0]);
+	assert.equal(harness.locationObject.replaced.length, 1);
+	assert.ok(harness.locationObject.replaced[0].includes('player.html?channel=beta'));
+});
+
+test('split button opens the inline dialog and joins channels in single mode', () => {
+	const harness = createSplitHarness('?channel=alpha');
+	harness.split.start();
+	assert.ok(harness.registry.get('split-dialog').hidden);
+	harness.registry.get('toggle-split').fire('click');
+	assert.ok(!harness.registry.get('split-dialog').hidden);
+	harness.confirmAdd('');
+	assert.equal(harness.registry.get('split-channel-error').textContent, 'F1609');
+	assert.equal(harness.locationObject.href, 'chrome-extension://test/player.html?channel=alpha');
+	harness.confirmAdd('beta,gamma');
+	assert.equal(harness.locationObject.href, 'chrome-extension://test/player.html?channel=alpha,beta,gamma');
+});

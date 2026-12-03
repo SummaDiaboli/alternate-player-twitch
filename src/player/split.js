@@ -251,13 +251,14 @@
 		}
 
 		function handleRaid(channel) {
-			if (!_isParent || !isNonEmptyString(channel) || _channels.includes(channel)) {
+			const channelCode = isNonEmptyString(channel) ? channel.trim().replace(/^@/, '').toLowerCase() : '';
+			if (!_isParent || !isNonEmptyString(channelCode) || _channels.includes(channelCode)) {
 				return;
 			}
 			const tile = _tiles[_selectedIndex];
 			if (tile) {
-				log.logOk(`[Split] Raid on ${tile.channel}, following to ${channel}`);
-				replaceTileChannel(tile, channel);
+				log.logOk(`[Split] Raid on ${tile.channel}, following to ${channelCode}`);
+				replaceTileChannel(tile, channelCode);
 			}
 		}
 
