@@ -29,7 +29,7 @@
 			for (let news of _newsModule) {
 				const versionName = news[0];
 				if (versionName.startsWith('2000')) {
-					if (versionName === helpVersionToAdd || versionName === forTablet && isMobileDevice() || versionName === alwaysShow) {
+					if (versionName === helpVersionToAdd || versionName === forTablet && isMobileDevice()) {
 						addNews2(addToElement, news, 0);
 					}
 				} else {

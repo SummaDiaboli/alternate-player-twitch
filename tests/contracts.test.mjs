@@ -443,6 +443,8 @@ test('news module exposes the help API through a factory', () => {
 	const api = vm.runInContext('TW5.player.news.create()', context);
 	assert.deepEqual(Object.keys(api).sort(), [ 'openHelp', 'openNews', 'start' ]);
 	assert.match(player, /const newsModule = TW5\.player\.news\.create\(\)/);
+	assert.doesNotMatch(news, /^\s*const alwaysShow/m);
+	assert.doesNotMatch(news, /versionName === alwaysShow/);
 });
 
 test('support modules expose their APIs through factories', () => {
@@ -613,6 +615,7 @@ test('runtime message values agree between senders and listeners', () => {
 	assert.match(playerCode, new RegExp(`isChatChannelRequest = message\\.requestText === '${MESSAGE_PROTOCOL.chatChannel}'`));
 	assert.match(playerCode, new RegExp(`message\\.requestText === '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}' \\|\\| message\\.requestText === '${MESSAGE_PROTOCOL.alreadyOpen}'`));
 	assert.ok(playerCode.split(MESSAGE_PROTOCOL.alreadyOpen).length >= 2, 'already-open request is sent and handled');
+	assert.match(playerCode, /chrome\.runtime\.lastError[\s\S]*?response === true/);
 	assert.doesNotMatch(contentCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.raid}'`));
 	assert.doesNotMatch(playerCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}'`));
 });

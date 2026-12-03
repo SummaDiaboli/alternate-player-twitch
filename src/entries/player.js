@@ -609,6 +609,9 @@ wrapErrors(() => {
 			requestText: 'ThisChannelIsAlreadyOpen',
 			channelName
 		}, response => {
+			if (chrome.runtime.lastError) {
+				return;
+			}
 			if (response === true) {
 				debug.finishAndShowMessage('J0211');
 			}
