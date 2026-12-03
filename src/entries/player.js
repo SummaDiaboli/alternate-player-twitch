@@ -655,7 +655,10 @@ wrapErrors(() => {
 		return;
 	}
 	if (isSplitChild) {
-		splitModule.startChild(() => player.applyVolume());
+		splitModule.startChild(() => {
+			player.applyVolume();
+			control.updateVolume();
+		});
 	}
 	if (navigator.userAgent.includes('Gecko/')) {
 		debug.finishAndShowMessage('J0204');

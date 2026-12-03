@@ -71,13 +71,7 @@
 			return button;
 		}
 
-		function updateMuteButton(tile) {
-			tile.muteButton.title = TW5.messages.getMessageText(tile.isMuted ? 'J0109' : 'J0108');
-			tile.muteButton.setAttribute('aria-label', tile.muteButton.title);
-			const useElement = tile.muteButton.querySelector('use');
-			if (useElement) {
-				useElement.setAttribute('href', tile.isMuted ? '#svg-mute-true' : '#svg-mute-false');
-			}
+		function updateTileMutedState(tile) {
 			tile.element.classList.toggle('tile-muted', tile.isMuted);
 		}
 
@@ -90,7 +84,7 @@
 				return;
 			}
 			tile.isMuted = isMuted;
-			updateMuteButton(tile);
+			updateTileMutedState(tile);
 			sendAudioState(tile);
 		}
 
@@ -114,20 +108,6 @@
 			nameElement.textContent = channel;
 			header.appendChild(nameElement);
 
-			const muteButton = document.createElement('button');
-			muteButton.type = 'button';
-			muteButton.className = 'split-tile-button split-tile-mute';
-			const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-			const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-			use.setAttribute('href', '#svg-mute-false');
-			svg.appendChild(use);
-			muteButton.appendChild(svg);
-			muteButton.addEventListener('click', event => {
-				event.stopPropagation();
-				toggleTileMuted(tile);
-			});
-			header.appendChild(muteButton);
-
 			const removeButton = createButton('split-tile-button split-tile-remove', '\u00d7');
 			removeButton.title = TW5.messages.getMessageText('F1604');
 			removeButton.setAttribute('aria-label', removeButton.title);
@@ -144,12 +124,11 @@
 				frame,
 				header,
 				nameElement,
-				muteButton,
 				isMuted
 			};
 			tileElement.addEventListener('click', () => selectTile(_tiles.indexOf(tile)));
 			frame.addEventListener('load', () => sendAudioState(tile));
-			updateMuteButton(tile);
+			updateTileMutedState(tile);
 			return tile;
 		}
 

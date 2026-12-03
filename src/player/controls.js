@@ -131,6 +131,9 @@
 			}
 			const isSplitChild = !!(TW5.player.splitState && TW5.player.splitState.isChild());
 			if (volume === void 0 && isMuted !== void 0 && isSplitChild) {
+				TW5.player.splitAudio.isMuted = isMuted;
+				player.applyVolume();
+				updateVolume();
 				TW5.player.splitState.requestMute(isMuted);
 				return;
 			}
@@ -995,6 +998,7 @@
 			setState,
 			getReplaySpeed,
 			updateTrackCount,
+			updateVolume,
 			stopWatchingStream
 		};
 	})();

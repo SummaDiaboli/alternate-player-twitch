@@ -215,7 +215,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma') {
 	});
 	const clickRemove = tile => tile.children
 		.find(child => child.tagName === 'DIV' && child.classList.contains('split-tile-header'))
-		.children[2].fire('click', { stopPropagation() {} });
+		.children[1].fire('click', { stopPropagation() {} });
 	const openAddDialog = () => registry.get('split-add').fire('click');
 	const confirmAdd = value => {
 		registry.get('split-channel-input').value = value;
@@ -247,6 +247,8 @@ test('split parent renders three streams with an empty cell and default audio', 
 	assert.equal(harness.emptyTiles().length, 1);
 	assert.ok(harness.grid.classList.contains('split-count-3'));
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ]);
+	const firstHeader = harness.tiles()[0].children.find(child => child.classList.contains('split-tile-header'));
+	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-remove' ]);
 	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(harness.chatSelect.value, 'alpha');
 	assert.ok(harness.tiles()[0].classList.contains('tile-selected'));
