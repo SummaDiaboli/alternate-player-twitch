@@ -372,7 +372,7 @@ test('controls module exposes the player UI API through a factory', () => {
 	const exported = [...apiBlock.matchAll(/^\t\t\t([A-Za-z][A-Za-z0-9]*),?$/gm)].map(match => match[1]);
 	assert.deepEqual(exported.sort(), [
 		'getReplaySpeed', 'getState', 'setState', 'start',
-		'stopWatchingStream', 'updateTrackCount'
+		'stopWatchingStream', 'updateTrackCount', 'updateVolume'
 	].sort());
 	assert.match(player, /const control = TW5\.player\.controls\.create\(\)/);
 });
@@ -387,6 +387,28 @@ test('chat module exposes the chat panel API through a factory', () => {
 		'saveAndApplyClosedPanelState', 'togglePanelState', 'togglePanelPosition'
 	].sort());
 	assert.match(player, /const chat = TW5\.player\.chat\.create\(\)/);
+});
+
+test('split module exposes the split-view API through a factory', () => {
+	const split = read('src/player/split.js');
+	const { context } = loadCommon();
+	vm.runInContext(split, context, { filename: 'src/player/split.js' });
+	const api = vm.runInContext('TW5.player.split.create()', context);
+	assert.deepEqual(Object.keys(api).sort(), [
+		'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
+	].sort());
+	assert.match(player, /const splitModule = TW5\.player\.split\.create\(\)/);
+	assert.match(player, /TW5\.player\.splitState = splitModule/);
+	assert.match(read('src/player/controls.js'), /function isCurrentlyMuted\(\)[\s\S]*?splitAudio\.isChild \? splitAudio\.isMuted : settings\.get\('isMuted'\)/);
+	assert.match(read('src/player/controls.js'), /TW5\.player\.splitAudio\.isMuted = isMuted;[\s\S]*?splitState\.requestMute\(isMuted\)/);
+	assert.doesNotMatch(css, /\.split-child[^{}]*#toggle-mute/);
+	assert.match(player, /splitModule\.startChild\(\(\) => \{[\s\S]*?control\.updateVolume\(\);/);
+	assert.match(player, /i18n\.prepare\(settings\.get\('interfaceLanguage'\)\)[\s\S]*?splitModule\.startChild/);
+	assert.match(read('src/player/controls.js'), /function isTextEntryTarget\(target\)[\s\S]*?event\.keyCode !== 27 && isTextEntryTarget\(event\.target\)/);
+	assert.match(read('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
+	assert.match(read('player.html'), /<use xlink:href=#svg-split \/>/);
+	assert.match(read('src/player/mediaQuery.js'), /playerHeightPx <= 0[\s\S]*?split-mode[\s\S]*?return;/);
+	assert.match(background, /FFZ injection skipped:/);
 });
 
 test('stats module exposes the statistics API through a factory', () => {
@@ -421,6 +443,8 @@ test('news module exposes the help API through a factory', () => {
 	const api = vm.runInContext('TW5.player.news.create()', context);
 	assert.deepEqual(Object.keys(api).sort(), [ 'openHelp', 'openNews', 'start' ]);
 	assert.match(player, /const newsModule = TW5\.player\.news\.create\(\)/);
+	assert.doesNotMatch(news, /^\s*const alwaysShow/m);
+	assert.doesNotMatch(news, /versionName === alwaysShow/);
 });
 
 test('support modules expose their APIs through factories', () => {
@@ -537,7 +561,8 @@ test('Twitch site dark theme is bridged to the player chat', () => {
 	assert.match(read(CONTENT_ENTRY_JS), /chatTheme\.start\(\);/);
 	assert.match(twitch, /let _isSiteDarkTheme = false;/);
 	assert.match(twitch, /case 'tw5~chat-theme':/);
-	assert.match(twitch, /_isSiteDarkTheme \? '&darkpopout' : ''/);
+	assert.match(twitch, /getChatUrl\(_channelCode, settings\.get\('isFullChat'\), _isSiteDarkTheme, settings\.get\('shouldDimChat'\)\)/);
+	assert.match(read('src/shared/helpers.js'), /isDarkTheme \? '&darkpopout' : ''/);
 	assert.match(chat, /events\.addHandler\('twitch-chat-theme-changed', applyUrl\)/);
 });
 
@@ -590,6 +615,7 @@ test('runtime message values agree between senders and listeners', () => {
 	assert.match(playerCode, new RegExp(`isChatChannelRequest = message\\.requestText === '${MESSAGE_PROTOCOL.chatChannel}'`));
 	assert.match(playerCode, new RegExp(`message\\.requestText === '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}' \\|\\| message\\.requestText === '${MESSAGE_PROTOCOL.alreadyOpen}'`));
 	assert.ok(playerCode.split(MESSAGE_PROTOCOL.alreadyOpen).length >= 2, 'already-open request is sent and handled');
+	assert.match(playerCode, /chrome\.runtime\.lastError[\s\S]*?response === true/);
 	assert.doesNotMatch(contentCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.raid}'`));
 	assert.doesNotMatch(playerCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}'`));
 });
@@ -605,8 +631,17 @@ test('paused playback carries through raid navigation', () => {
 	const twitchSource = read('src/player/twitch.js');
 	assert.match(twitchSource, /state === stoppedState \|\| state === repeatState && !!mediaElement && mediaElement\.paused/);
 	assert.match(twitchSource, /TW5\.state\.setRaidPausePending\(isPlaybackPaused\(\)\);/);
-	assert.match(player, /const shouldStartPaused = TW5\.state\.takeRaidPausePending\(\);/);
+	assert.match(player, /const shouldStartPaused = !isSplitChild && TW5\.state\.takeRaidPausePending\(\);/);
 	assert.match(player, /if \(shouldStartPaused\) \{[\s\S]*?control\.stopWatchingStream\(\);/);
+});
+
+test('split raids are handled once by the parent and scoped to the selected tile', () => {
+	const split = read('src/player/split.js');
+	const twitchSource = read('src/player/twitch.js');
+	assert.match(split, /function handleRaid\(channel\)/);
+	assert.match(split, /const tile = _tiles\[_selectedIndex\]/);
+	assert.match(twitchSource, /splitState\.isChild\(\)[\s\S]*?return;[\s\S]*?splitState\.handleRaid\(channelCode\)/);
+	assert.match(twitchSource, /if \(isRaidRequest \|\| isChatChannelRequest\) \{\s*goToRaidChannel\(message\.channelCode\);/);
 });
 
 test('dynamic scroll indicator id matches player.html', () => {

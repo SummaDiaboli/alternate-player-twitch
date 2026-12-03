@@ -42,7 +42,8 @@ export const PLAYER_RUNTIME_JS = [
 	'src/player/volumeBoost.js',
 	'src/player/converter.js',
 	'src/player/loader.js',
-	'src/player/twitch.js'
+	'src/player/twitch.js',
+	'src/player/split.js'
 ];
 
 export const CONTENT_ENTRY_JS = 'src/entries/content.js';

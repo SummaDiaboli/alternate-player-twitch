@@ -21,10 +21,14 @@
 				}
 			}
 		}
+		function isCurrentlyMuted() {
+			const splitAudio = TW5.player.splitAudio;
+			return splitAudio && splitAudio.isChild ? splitAudio.isMuted : settings.get('isMuted');
+		}
 		const handleWheelPress = createElementEventHandler(event => {
 			if (!(event.button !== middleButton || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || isEventForLink(event))) {
 				event.preventDefault();
-				saveAndApplyVolume(!settings.get('isMuted'));
+				saveAndApplyVolume(!isCurrentlyMuted());
 			}
 		});
 		const handleWheelRotation = wrapErrors(event => {
@@ -125,7 +129,15 @@
 			if (document.body.classList.contains('no-sound')) {
 				return;
 			}
-			if (isMuted !== void 0) {
+			const isSplitChild = !!(TW5.player.splitState && TW5.player.splitState.isChild());
+			if (volume === void 0 && isMuted !== void 0 && isSplitChild) {
+				TW5.player.splitAudio.isMuted = isMuted;
+				player.applyVolume();
+				updateVolume();
+				TW5.player.splitState.requestMute(isMuted);
+				return;
+			}
+			if (isMuted !== void 0 && !isSplitChild) {
 				settings.set('isMuted', isMuted);
 			}
 			if (volume !== void 0) {
@@ -142,7 +154,7 @@
 			volumeElement.max = maxVolume2;
 			volumeElement.value = volume;
 			volumeElement.style.setProperty('--width', `${(volume - minVolume) / (maxVolume2 - minVolume) * 100}%`);
-			updateButton('toggle-mute', settings.get('isMuted'));
+			updateButton('toggle-mute', isCurrentlyMuted());
 		}
 		function updateTrackCount(hasVideo, hasAudio) {
 			document.body.classList.toggle('no-video', !hasVideo);
@@ -179,7 +191,7 @@
 				break;
 	
 			  case 'toggle-mute':
-				saveAndApplyVolume(!settings.get('isMuted'));
+				saveAndApplyVolume(!isCurrentlyMuted());
 				break;
 	
 			  case 'toggle-chat':
@@ -317,7 +329,17 @@
 				copyStreamUrlToClipboard();
 			}
 		});
+		function isTextEntryTarget(target) {
+			if (!target || !target.tagName) {
+				return false;
+			}
+			const tagName = target.tagName.toLowerCase();
+			return tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target.isContentEditable;
+		}
 		const handleKeyPressAndRelease = wrapErrors(event => {
+			if (event.keyCode !== 27 && isTextEntryTarget(event.target)) {
+				return;
+			}
 			const SHIFT_KEY = 1 << 16;
 			const CTRL_KEY = 1 << 17;
 			const ALT_KEY = 1 << 18;
@@ -509,7 +531,7 @@
 	
 			  case 77:
 				if (isPressed1) {
-					saveAndApplyVolume(!settings.get('isMuted'));
+					saveAndApplyVolume(!isCurrentlyMuted());
 				}
 				break;
 	
@@ -976,6 +998,7 @@
 			setState,
 			getReplaySpeed,
 			updateTrackCount,
+			updateVolume,
 			stopWatchingStream
 		};
 	})();

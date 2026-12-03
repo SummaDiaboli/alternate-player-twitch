@@ -139,7 +139,13 @@ export function loadCommon({ locale = 'en', storage = {} } = {}) {
 	const api = vm.runInContext(`({
 		settings,
 		i18n,
-		getPlayerUrl
+		getPlayerUrl,
+		parseChannelList,
+		getSplitPlayerUrl,
+		getSplitChildUrl,
+		isSplitChildSearch,
+		getChatUrl,
+		maxSplitChannels
 	})`, context, { filename: 'test-probe.js' });
 
 	return { ...api, calls, storageData, sessionData, messages, context };

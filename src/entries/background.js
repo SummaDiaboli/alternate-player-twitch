@@ -64,7 +64,9 @@ async function insertThirdPartyExtensions(tabId, frameId) {
                 target: { tabId: tabId, frameIds: [frameId] },
                 files: ['vendor/avalon.js'], // Inject local FFZ script
                 world: 'MAIN' // Inject into main world
-            }).then(() => console.log('FFZ injection initiated.'));
+            }).then(() => console.log('FFZ injection initiated.')).catch(error => {
+                console.warn('FFZ injection skipped:', error.message);
+            });
         }
 
     } catch (error) {

@@ -21,6 +21,12 @@ When you visit a Twitch channel page, the extension detects whether the channel 
 ## Features
 
 - **Custom HLS player**: direct stream fetching with configurable buffering presets, including start playback threshold, buffer size, and concurrent segment downloads
+- **Split streams**: watch 2–4 Twitch channels in one tab with a 2×2 grid
+- **Shared split chat**: one chat panel with a dropdown to choose which stream’s chat is displayed
+- **Per-stream audio**: select a tile without changing audio; each tile has its own mute control
+- **Live split management**: add channels or remove tiles without reloading; removing down to one stream returns to the normal player
+- **Tile-scoped raids**: a raid replaces only the affected stream instead of the whole split view
+- **Split URLs**: open multiple channels directly with `?channel=alpha,beta,gamma`
 - **Chat integration**: floating or panel chat with configurable position, size, and behaviour; links open in new tabs
 - **Raid following**: optional setting that switches the player to the raid destination; raids are detected from the loaded Twitch chat panel
 - **FFZ (FrankerFaceZ) support**: automatically injects FFZ into the chat frame when the FFZ extension is installed
@@ -31,6 +37,12 @@ When you visit a Twitch channel page, the extension detects whether the channel 
 - **Settings import/export**: save and restore your configuration
 - **Auto-redirect toggle**: right-click the HTML5 button in the Twitch nav bar to enable or disable auto-redirect per session
 - **Mobile Twitch support**: works on `m.twitch.tv` as well
+
+## Using split view
+
+Click the split button in the player toolbar, then enter one or more Twitch channel names separated by commas. Up to four streams are supported. Three streams use the 2×2 grid with one empty cell. Use the `+` button to add more channels and the `×` on a tile to remove it; removing down to one stream returns to the normal player.
+
+The chat dropdown selects which stream’s chat is shown. Selecting a tile changes the chat and active highlight but does not change audio. Initially the selected tile is unmuted and the others are muted; after that, each tile’s mute button is independent. A raid replaces only the affected tile.
 
 ## Installation (developer mode)
 
@@ -48,6 +60,7 @@ When you visit a Twitch channel page, the extension detects whether the channel 
 | `src/content/*.js` | Page state, Twitch chat theme sync, navigation, and raid detection split from the content script |
 | `src/shared/*.js` | Shared utilities: namespace, messages, logging, settings, i18n, GQL helpers |
 | `src/player/*.js` | Player features split from the main player script |
+| `src/player/split.js` | Split-view controller for multi-stream tiles, chat selection, audio, and raid routing |
 | `src/entries/player.js` | Custom HLS player entry point, UI, and buffering engine |
 | `player.html` | Player page shell |
 | `src/entries/gqltoken.js` | Intercepts Twitch GQL integrity tokens for authenticated stream requests |
@@ -60,7 +73,6 @@ When you visit a Twitch channel page, the extension detects whether the channel 
 | `worker/recycler.js` | Web worker that discards transferable buffers |
 | `worker/wasm.wasm` | WebAssembly module for stream processing |
 | `rules.json` | declarativeNetRequest rules for header spoofing and chat iframe CSP removal |
-| `docs/SPLIT_STREAM_GOALS.md` | Notes on the deferred split-stream feature |
 
 ## Notes
 
