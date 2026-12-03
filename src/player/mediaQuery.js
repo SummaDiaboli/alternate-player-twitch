@@ -9,7 +9,11 @@
 			_timer = 0;
 			const playerElement = element('player');
 			const playerHeightPx = playerElement.clientHeight * 100 / settings.get('uiSize');
-			assert(playerHeightPx > 0);
+			if (playerHeightPx <= 0) {
+				assert(document.body.classList.contains('split-mode'));
+				_timer = 0;
+				return;
+			}
 			playerElement.classList.toggle('collapse-main-menu', playerHeightPx <= 460);
 			playerElement.classList.toggle('collapse-settings', playerHeightPx <= 412);
 			const FONT_SIZE_MIN = 100;

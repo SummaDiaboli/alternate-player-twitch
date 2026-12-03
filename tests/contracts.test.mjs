@@ -404,6 +404,8 @@ test('split module exposes the split-view API through a factory', () => {
 	assert.match(read('src/player/controls.js'), /function isTextEntryTarget\(target\)[\s\S]*?event\.keyCode !== 27 && isTextEntryTarget\(event\.target\)/);
 	assert.match(read('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
 	assert.match(read('player.html'), /<use xlink:href=#svg-split \/>/);
+	assert.match(read('src/player/mediaQuery.js'), /playerHeightPx <= 0[\s\S]*?split-mode[\s\S]*?return;/);
+	assert.match(background, /FFZ injection skipped:/);
 });
 
 test('stats module exposes the statistics API through a factory', () => {
