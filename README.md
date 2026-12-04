@@ -22,6 +22,7 @@ When you visit a Twitch channel page, the extension detects whether the channel 
 
 - **Custom HLS player**: direct stream fetching with configurable buffering presets, including start playback threshold, buffer size, and concurrent segment downloads
 - **Split streams**: watch 2–4 Twitch channels in one tab with a 2×2 grid
+- **Resizable split layout**: drag the dividers to resize the video panes or the shared chat panel; sizes are remembered
 - **Shared split chat**: one chat panel with a dropdown to choose which stream’s chat is displayed
 - **Per-stream audio**: select a tile without changing audio; each tile has its own mute control
 - **Live split management**: add channels or remove tiles without reloading; removing down to one stream returns to the normal player
@@ -43,6 +44,8 @@ When you visit a Twitch channel page, the extension detects whether the channel 
 Click the split button in the player toolbar, then enter one or more Twitch channel names separated by commas. Up to four streams are supported. Three streams use the 2×2 grid with one empty cell. Use the `+` button to add more channels and the `×` on a tile to remove it; removing down to one stream returns to the normal player.
 
 The chat dropdown selects which stream’s chat is shown. Selecting a tile changes the chat and active highlight but does not change audio. Initially the selected tile is unmuted and the others are muted; after that, each tile’s mute button is independent. A raid replaces only the affected tile.
+
+Drag the divider between streams to change the column or row split, and drag the divider next to the chat panel to resize chat. Double-click a divider to reset it. The layout is saved for the next split view.
 
 ## Installation (developer mode)
 

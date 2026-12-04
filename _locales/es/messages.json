@@ -1228,6 +1228,9 @@
 	"A1607": {
 		"message": "Nombre de la cadena"
 	},
+	"A1611": {
+		"message": "Arrastra para cambiar el tamaño de las transmisiones."
+	},
 	"F1604": {
 		"message": "Quitar"
 	},

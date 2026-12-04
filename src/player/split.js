@@ -7,6 +7,13 @@
 		const splitAudioMessage = 'tw5-split-audio';
 		const splitSelectMessage = 'tw5-split-select';
 		const splitMuteMessage = 'tw5-split-mute';
+		const splitDividerColumnId = 'split-divider-column';
+		const splitDividerRowId = 'split-divider-row';
+		const splitDividerChatId = 'split-chat-divider';
+		const defaultSplitRatio = .5;
+		const defaultSplitChatWidth = 340;
+		const minSplitPaneSize = 100;
+		const minSplitChatWidth = 180;
 		let _isParent = false;
 		let _isChild = false;
 		let _channels = [];
@@ -17,6 +24,17 @@
 		let _emptyTile = null;
 		let _dialogIsOpen = false;
 		let _isDialogInitialized = false;
+		let _columnDivider = null;
+		let _rowDivider = null;
+		let _chatDivider = null;
+		let _columnRatio = defaultSplitRatio;
+		let _rowRatio = defaultSplitRatio;
+		let _chatWidth = defaultSplitChatWidth;
+		let _columnDragStartSize = 0;
+		let _columnDragStartRatio = defaultSplitRatio;
+		let _rowDragStartSize = 0;
+		let _rowDragStartRatio = defaultSplitRatio;
+		let _chatDragStartSize = 0;
 
 		function getLocationChannelList() {
 			return parseChannelList(new URLSearchParams(location.search).get('channel') || '');
@@ -69,6 +87,280 @@
 				button.title = title;
 			}
 			return button;
+		}
+
+		function getSplitViewElement() {
+			return element('split-view');
+		}
+
+		function getGridElement() {
+			return element('split-grid');
+		}
+
+		function getChatPanelElement() {
+			return element('split-chat-panel');
+		}
+
+		function roundSplitRatio(value) {
+			return Math.round(value * 1e4) / 1e4;
+		}
+
+		function getMinSplitRatio(size) {
+			return size > 0 ? Math.min(.45, minSplitPaneSize / size) : .05;
+		}
+
+		function clampSplitRatio(ratio, size) {
+			if (!Number.isFinite(ratio)) {
+				ratio = defaultSplitRatio;
+			}
+			const minRatio = getMinSplitRatio(size);
+			return roundSplitRatio(Math.min(Math.max(ratio, minRatio), 1 - minRatio));
+		}
+
+		function getMaxSplitChatWidth() {
+			const splitViewElement = getSplitViewElement();
+			const width = splitViewElement ? splitViewElement.getBoundingClientRect().width : 0;
+			if (!(width > 0)) {
+				return Number.MAX_SAFE_INTEGER;
+			}
+			return Math.max(minSplitChatWidth, Math.min(width * .7, width - 120));
+		}
+
+		function clampSplitChatWidth(width) {
+			if (!Number.isFinite(width)) {
+				width = defaultSplitChatWidth;
+			}
+			return Math.round(Math.min(Math.max(width, minSplitChatWidth), getMaxSplitChatWidth()));
+		}
+
+		function updateDividerAccessibility() {
+			if (_columnDivider) {
+				_columnDivider.setAttribute('aria-valuenow', String(Math.round(_columnRatio * 100)));
+			}
+			if (_rowDivider) {
+				_rowDivider.setAttribute('aria-valuenow', String(Math.round(_rowRatio * 100)));
+			}
+			if (_chatDivider) {
+				const maxWidth = getMaxSplitChatWidth();
+				_chatDivider.setAttribute('aria-valuenow', String(_chatWidth));
+				_chatDivider.setAttribute('aria-valuemin', String(minSplitChatWidth));
+				if (maxWidth === Number.MAX_SAFE_INTEGER) {
+					_chatDivider.removeAttribute('aria-valuemax');
+				} else {
+					_chatDivider.setAttribute('aria-valuemax', String(Math.round(maxWidth)));
+				}
+			}
+		}
+
+		function setSplitColumnRatio(ratio) {
+			_columnRatio = clampSplitRatio(ratio, getGridElement().getBoundingClientRect().width);
+			getGridElement().style.setProperty('--split-column', `${_columnRatio * 100}%`);
+			updateDividerAccessibility();
+		}
+
+		function setSplitRowRatio(ratio) {
+			_rowRatio = clampSplitRatio(ratio, getGridElement().getBoundingClientRect().height);
+			getGridElement().style.setProperty('--split-row', `${_rowRatio * 100}%`);
+			updateDividerAccessibility();
+		}
+
+		function setSplitChatWidth(width) {
+			_chatWidth = clampSplitChatWidth(width);
+			getChatPanelElement().style.flexBasis = `${_chatWidth}px`;
+			updateDividerAccessibility();
+		}
+
+		function applySplitSizes() {
+			const gridElement = getGridElement();
+			const rect = gridElement.getBoundingClientRect();
+			_columnRatio = clampSplitRatio(settings.get('splitColumnRatio'), rect.width);
+			_rowRatio = clampSplitRatio(settings.get('splitRowRatio'), rect.height);
+			gridElement.style.setProperty('--split-column', `${_columnRatio * 100}%`);
+			gridElement.style.setProperty('--split-row', `${_rowRatio * 100}%`);
+			_chatWidth = clampSplitChatWidth(settings.get('splitChatPanelWidth'));
+			getChatPanelElement().style.flexBasis = `${_chatWidth}px`;
+			updateDividerAccessibility();
+		}
+
+		function updateDividerVisibility() {
+			if (_rowDivider) {
+				_rowDivider.hidden = _channels.length < 3;
+			}
+		}
+
+		function createDivider(id, className, messageKey) {
+			const divider = document.createElement('div');
+			const isChatDivider = className === 'split-chat-divider';
+			divider.id = id;
+			divider.className = `split-divider ${className}`;
+			divider.setAttribute('data-drag-handle', id);
+			divider.setAttribute('role', 'separator');
+			divider.setAttribute('aria-orientation', className === 'split-divider-row' ? 'horizontal' : 'vertical');
+			divider.setAttribute('aria-valuemin', isChatDivider ? String(minSplitChatWidth) : '5');
+			if (!isChatDivider) {
+				divider.setAttribute('aria-valuemax', '95');
+			}
+			divider.setAttribute('tabindex', '0');
+			const title = TW5.messages.getMessageText(messageKey);
+			divider.title = title;
+			divider.setAttribute('aria-label', title);
+			return divider;
+		}
+
+		function handleColumnDrag(params) {
+			switch (params.step) {
+			  case 1:
+				_columnDragStartSize = getGridElement().getBoundingClientRect().width;
+				_columnDragStartRatio = _columnRatio;
+				break;
+
+			  case 2:
+				if (params.hasXChanged && _columnDragStartSize > 0) {
+					setSplitColumnRatio(_columnDragStartRatio + params.deltaX / _columnDragStartSize);
+				}
+				break;
+
+			  case 3:
+				settings.set('splitColumnRatio', _columnRatio);
+				_columnDragStartSize = 0;
+				break;
+			}
+		}
+
+		function handleRowDrag(params) {
+			switch (params.step) {
+			  case 1:
+				_rowDragStartSize = getGridElement().getBoundingClientRect().height;
+				_rowDragStartRatio = _rowRatio;
+				break;
+
+			  case 2:
+				if (params.hasYChanged && _rowDragStartSize > 0) {
+					setSplitRowRatio(_rowDragStartRatio + params.deltaY / _rowDragStartSize);
+				}
+				break;
+
+			  case 3:
+				settings.set('splitRowRatio', _rowRatio);
+				_rowDragStartSize = 0;
+				break;
+			}
+		}
+
+		function handleChatDrag(params) {
+			switch (params.step) {
+			  case 1:
+				_chatDragStartSize = getChatPanelElement().getBoundingClientRect().width;
+				break;
+
+			  case 2:
+				if (params.hasXChanged && _chatDragStartSize > 0) {
+					setSplitChatWidth(_chatDragStartSize - params.deltaX);
+				}
+				break;
+
+			  case 3:
+				settings.set('splitChatPanelWidth', _chatWidth);
+				_chatDragStartSize = 0;
+				break;
+			}
+		}
+
+		function resetColumnRatio() {
+			setSplitColumnRatio(defaultSplitRatio);
+			settings.set('splitColumnRatio', _columnRatio);
+		}
+
+		function resetRowRatio() {
+			setSplitRowRatio(defaultSplitRatio);
+			settings.set('splitRowRatio', _rowRatio);
+		}
+
+		function resetChatWidth() {
+			setSplitChatWidth(defaultSplitChatWidth);
+			settings.set('splitChatPanelWidth', _chatWidth);
+		}
+
+		function handleSplitDividerKeydown(event, axis) {
+			if (event.key === 'Home') {
+				if (axis === 'column') {
+					resetColumnRatio();
+				} else if (axis === 'row') {
+					resetRowRatio();
+				} else {
+					resetChatWidth();
+				}
+			} else if (axis === 'column') {
+				const step = event.shiftKey ? .1 : .02;
+				if (event.key === 'ArrowLeft') {
+					setSplitColumnRatio(_columnRatio - step);
+				} else if (event.key === 'ArrowRight') {
+					setSplitColumnRatio(_columnRatio + step);
+				} else {
+					return;
+				}
+				settings.set('splitColumnRatio', _columnRatio);
+			} else if (axis === 'row') {
+				const step = event.shiftKey ? .1 : .02;
+				if (event.key === 'ArrowUp') {
+					setSplitRowRatio(_rowRatio - step);
+				} else if (event.key === 'ArrowDown') {
+					setSplitRowRatio(_rowRatio + step);
+				} else {
+					return;
+				}
+				settings.set('splitRowRatio', _rowRatio);
+			} else {
+				const step = event.shiftKey ? 80 : 20;
+				if (event.key === 'ArrowLeft') {
+					setSplitChatWidth(_chatWidth + step);
+				} else if (event.key === 'ArrowRight') {
+					setSplitChatWidth(_chatWidth - step);
+				} else {
+					return;
+				}
+				settings.set('splitChatPanelWidth', _chatWidth);
+			}
+			event.preventDefault();
+			event.stopPropagation();
+		}
+
+		function setupResizers() {
+			if (_columnDivider) {
+				return;
+			}
+			const gridElement = getGridElement();
+			const chatPanelElement = getChatPanelElement();
+			const splitViewElement = getSplitViewElement();
+			_columnDivider = createDivider(splitDividerColumnId, 'split-divider-column', 'A1611');
+			_rowDivider = createDivider(splitDividerRowId, 'split-divider-row', 'A1611');
+			_chatDivider = createDivider(splitDividerChatId, 'split-chat-divider', 'A0532');
+			gridElement.appendChild(_columnDivider);
+			gridElement.appendChild(_rowDivider);
+			if (chatPanelElement.parentNode === splitViewElement) {
+				splitViewElement.insertBefore(_chatDivider, chatPanelElement);
+			} else {
+				splitViewElement.appendChild(_chatDivider);
+			}
+			events.addHandler(`drag-handle-dragging-${splitDividerColumnId}`, handleColumnDrag);
+			events.addHandler(`drag-handle-dragging-${splitDividerRowId}`, handleRowDrag);
+			events.addHandler(`drag-handle-dragging-${splitDividerChatId}`, handleChatDrag);
+			_columnDivider.addEventListener('dblclick', resetColumnRatio);
+			_rowDivider.addEventListener('dblclick', resetRowRatio);
+			_chatDivider.addEventListener('dblclick', resetChatWidth);
+			_columnDivider.addEventListener('keydown', event => handleSplitDividerKeydown(event, 'column'));
+			_rowDivider.addEventListener('keydown', event => handleSplitDividerKeydown(event, 'row'));
+			_chatDivider.addEventListener('keydown', event => handleSplitDividerKeydown(event, 'chat'));
+			applySplitSizes();
+		}
+
+		function cancelResizerDrags() {
+			if (typeof draggerModule == 'undefined') {
+				return;
+			}
+			draggerModule.cancelDrag(splitDividerColumnId);
+			draggerModule.cancelDrag(splitDividerRowId);
+			draggerModule.cancelDrag(splitDividerChatId);
 		}
 
 		function updateTileMutedState(tile) {
@@ -148,6 +440,7 @@
 				_emptyTile.addEventListener('click', openDialog);
 				gridElement.appendChild(_emptyTile);
 			}
+			updateDividerVisibility();
 		}
 
 		function updateChatChannelList() {
@@ -208,6 +501,7 @@
 			if (tileIndex === -1) {
 				return;
 			}
+			cancelResizerDrags();
 			if (_channels.length <= 2) {
 				const remainingIndex = tileIndex === 0 ? 1 : 0;
 				location.replace(getPlayerUrl(_channels[remainingIndex]));
@@ -425,8 +719,7 @@
 			_chatChannelSelect.addEventListener('change', () => {
 				selectTile(_channels.indexOf(_chatChannelSelect.value));
 			});
-			const chatPanelElement = element('split-chat-panel');
-			chatPanelElement.style.flexBasis = `${settings.get('chatPanelWidth')}px`;
+			setupResizers();
 			element('split-add').addEventListener('click', openDialog);
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));

@@ -227,7 +227,7 @@
 			}
 			applyPanelState();
 			applyPanelPosition();
-			events.addHandler('drag-handle-drag-chat-size', handlePanelDrag);
+			events.addHandler('drag-handle-dragging-chat-size', handlePanelDrag);
 			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
 			events.addHandler('twitch-chat-theme-changed', applyUrl);
 		}

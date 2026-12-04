@@ -119,7 +119,10 @@ export const SETTING_KEYS = {
 	volumeBoostEnabled: 'volumeBoostEnabled',
 	chatState: 'chatState',
 	bufferSize: 'bufferSize',
-	interfaceLanguage: INTERFACE_LANGUAGE_SETTING
+	interfaceLanguage: INTERFACE_LANGUAGE_SETTING,
+	splitColumnRatio: 'splitColumnRatio',
+	splitRowRatio: 'splitRowRatio',
+	splitChatPanelWidth: 'splitChatPanelWidth'
 };
 
 export const SETTING_DEFAULTS = {
@@ -127,7 +130,10 @@ export const SETTING_DEFAULTS = {
 	volumeBoostEnabled: false,
 	volume: 50,
 	chatState: 0,
-	interfaceLanguage: 'auto'
+	interfaceLanguage: 'auto',
+	splitColumnRatio: .5,
+	splitRowRatio: .5,
+	splitChatPanelWidth: 340
 };
 
 export const EXPECTED_SETTINGS_VERSION = 3;
