@@ -101,6 +101,15 @@
 			return element('split-chat-panel');
 		}
 
+		function getOptionalMessageText(messageKey) {
+			try {
+				return TW5.messages.getMessageText(messageKey);
+			} catch (exception) {
+				log.logError(`[Split] Failed to read message ${messageKey}: ${exception}`);
+				return '';
+			}
+		}
+
 		function roundSplitRatio(value) {
 			return Math.round(value * 1e4) / 1e4;
 		}
@@ -201,9 +210,11 @@
 				divider.setAttribute('aria-valuemax', '95');
 			}
 			divider.setAttribute('tabindex', '0');
-			const title = TW5.messages.getMessageText(messageKey);
-			divider.title = title;
-			divider.setAttribute('aria-label', title);
+			const title = getOptionalMessageText(messageKey);
+			if (title) {
+				divider.title = title;
+				divider.setAttribute('aria-label', title);
+			}
 			return divider;
 		}
 

@@ -122,7 +122,7 @@ class FakeOption {
 	}
 }
 
-function createSplitHarness(search = '?channel=alpha,beta,gamma') {
+function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) {
 	const registry = new Map();
 	const makeElement = (tagName, id) => {
 		const element = new FakeElement(tagName);
@@ -225,7 +225,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma') {
 	};
 	const context = vm.createContext({
 		console,
-		TW5: { player: {}, messages: { getMessageText: key => key } },
+		TW5: { player: {}, messages: { getMessageText: options.getMessageText || (key => key) } },
 		window: windowObject,
 		document: documentObject,
 		location: locationObject,
@@ -444,4 +444,20 @@ test('split row divider is only available for three or four streams', () => {
 	harness.openAddDialog();
 	harness.confirmAdd('gamma');
 	assert.equal(rowDivider.hidden, false);
+});
+
+test('split dividers tolerate a missing optional tooltip message', () => {
+	const harness = createSplitHarness('?channel=alpha,beta', {
+		getMessageText(key) {
+			if (key === 'A1611') {
+				throw new Error(`No text found for ${key}`);
+			}
+			return key;
+		}
+	});
+	assert.doesNotThrow(() => harness.split.startParent([ 'alpha', 'beta' ]));
+	const columnDivider = harness.grid.children.find(child => child.id === 'split-divider-column');
+	assert.ok(columnDivider);
+	assert.equal(columnDivider.title, '');
+	assert.equal(columnDivider.getAttribute('aria-label'), null);
 });
