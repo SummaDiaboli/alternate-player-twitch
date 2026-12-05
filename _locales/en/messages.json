@@ -1232,6 +1232,10 @@
 		"message": "Channel name",
 		"description": "Tooltip for the channel name input in the split view dialog."
 	},
+	"A1611": {
+		"message": "Drag to resize the streams.",
+		"description": "Tooltip for the split-view stream resize dividers."
+	},
 	"F1604": {
 		"message": "Remove",
 		"description": "Button that removes a stream tile from the split view."

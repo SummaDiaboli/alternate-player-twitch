@@ -246,7 +246,7 @@
 			updateValue('stats-overflowed', _bufferOverflowCount, _bufferOverflowCount !== 0).nextElementSibling.nextElementSibling.textContent = _skippedInBufferCount.toFixed(1);
 			_timer = setInterval(wrapErrors(updateStats), 1e3 / STATS_UPDATE_FREQUENCY);
 			updateStats();
-			events.addHandler('drag-handle-drag-stats', handleWindowDrag);
+			events.addHandler('drag-handle-dragging-stats', handleWindowDrag);
 			showElement('stats', true);
 			settings.set('shouldShowStats', true);
 		}

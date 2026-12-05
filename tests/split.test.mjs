@@ -21,6 +21,21 @@ class ClassList {
 	}
 }
 
+class FakeStyle {
+	constructor() {
+		this.properties = {};
+	}
+	setProperty(name, value) {
+		this.properties[name] = String(value);
+	}
+	getPropertyValue(name) {
+		return this.properties[name] || '';
+	}
+	removeProperty(name) {
+		delete this.properties[name];
+	}
+}
+
 class FakeElement {
 	constructor(tagName) {
 		this.tagName = tagName.toUpperCase();
@@ -28,7 +43,7 @@ class FakeElement {
 		this.children = [];
 		this.parentNode = null;
 		this.dataset = {};
-		this.style = {};
+		this.style = new FakeStyle();
 		this.attributes = {};
 		this.classList = new ClassList();
 		this.listeners = {};
@@ -37,6 +52,7 @@ class FakeElement {
 		this.value = '';
 		this.src = '';
 		this.hidden = false;
+		this.rect = { width: 1000, height: 800, top: 0, left: 0, right: 1000, bottom: 800 };
 	}
 	get className() { return [ ...this.classList.values ].join(' '); }
 	set className(value) { this.classList.values = new Set(String(value).split(/\s+/).filter(Boolean)); }
@@ -44,6 +60,15 @@ class FakeElement {
 	set textContent(value) { this.text = String(value); }
 	appendChild(child) {
 		this.children.push(child);
+		child.parentNode = this;
+		return child;
+	}
+	insertBefore(child, reference) {
+		const index = this.children.indexOf(reference);
+		if (index === -1) {
+			return this.appendChild(child);
+		}
+		this.children.splice(index, 0, child);
 		child.parentNode = this;
 		return child;
 	}
@@ -61,6 +86,9 @@ class FakeElement {
 			this.hidden = true;
 		}
 	}
+	getAttribute(name) {
+		return this.attributes[name] === void 0 ? null : this.attributes[name];
+	}
 	removeAttribute(name) {
 		delete this.attributes[name];
 		if (name === 'hidden') {
@@ -76,6 +104,9 @@ class FakeElement {
 		}
 	}
 	focus() {}
+	getBoundingClientRect() {
+		return this.rect;
+	}
 	querySelector(selector) {
 		if (selector === 'use') {
 			return this.useElement || (this.useElement = new FakeElement('use'));
@@ -91,7 +122,7 @@ class FakeOption {
 	}
 }
 
-function createSplitHarness(search = '?channel=alpha,beta,gamma') {
+function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) {
 	const registry = new Map();
 	const makeElement = (tagName, id) => {
 		const element = new FakeElement(tagName);
@@ -122,6 +153,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma') {
 	]) {
 		makeElement(tagName, id);
 	}
+	registry.get('split-view').appendChild(registry.get('split-grid'));
+	registry.get('split-view').appendChild(registry.get('split-chat-panel'));
 	for (const id of [ 'split-view', 'split-dialog' ]) {
 		registry.get(id).hidden = true;
 	}
@@ -158,12 +191,31 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma') {
 	};
 	const settingsValues = {
 		chatPanelWidth: 340,
+		splitColumnRatio: .5,
+		splitRowRatio: .5,
+		splitChatPanelWidth: 340,
 		isFullChat: false,
 		shouldDimChat: false
 	};
 	const settingsObject = {
 		get(key) { return settingsValues[key]; },
 		set(key, value) { settingsValues[key] = value; }
+	};
+	const eventHandlers = new Map();
+	const eventsObject = {
+		addHandler(name, handler) {
+			const handlers = eventHandlers.get(name) || new Set();
+			handlers.add(handler);
+			eventHandlers.set(name, handlers);
+		},
+		removeHandler(name, handler) {
+			eventHandlers.get(name)?.delete(handler);
+		},
+		sendEvent(name, data) {
+			for (const handler of eventHandlers.get(name) || []) {
+				handler(data, name);
+			}
+		}
 	};
 	const windowObject = {
 		listeners: {},
@@ -173,12 +225,13 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma') {
 	};
 	const context = vm.createContext({
 		console,
-		TW5: { player: {}, messages: { getMessageText: key => key } },
+		TW5: { player: {}, messages: { getMessageText: options.getMessageText || (key => key) } },
 		window: windowObject,
 		document: documentObject,
 		location: locationObject,
 		history: historyObject,
 		settings: settingsObject,
+		events: eventsObject,
 		log: { logOk() {}, logInfo() {}, logError() {} },
 		Option: FakeOption,
 		URL,
@@ -228,12 +281,14 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma') {
 		confirmAdd,
 		currentUrl: () => currentUrl,
 		emptyTiles,
+		events: eventsObject,
 		fireFrameLoad,
 		grid,
 		locationObject,
 		openAddDialog,
 		registry,
 		sendChildMessage,
+		settingsValues,
 		split,
 		tiles,
 		windowObject
@@ -330,4 +385,79 @@ test('split button opens the inline dialog and joins channels in single mode', (
 	assert.equal(harness.locationObject.href, 'chrome-extension://test/player.html?channel=alpha');
 	harness.confirmAdd('beta,gamma');
 	assert.equal(harness.locationObject.href, 'chrome-extension://test/player.html?channel=alpha,beta,gamma');
+});
+
+test('split dividers resize panes and chat, persist sizes, and reset', () => {
+	const harness = createSplitHarness();
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	const columnDivider = harness.grid.children.find(child => child.id === 'split-divider-column');
+	const rowDivider = harness.grid.children.find(child => child.id === 'split-divider-row');
+	const chatDivider = harness.registry.get('split-view').children.find(child => child.id === 'split-chat-divider');
+	assert.ok(columnDivider);
+	assert.ok(rowDivider);
+	assert.ok(chatDivider);
+	assert.equal(harness.grid.style.getPropertyValue('--split-column'), '50%');
+	assert.equal(harness.grid.style.getPropertyValue('--split-row'), '50%');
+	assert.equal(harness.registry.get('split-chat-panel').style.flexBasis, '340px');
+	assert.equal(columnDivider.getAttribute('data-drag-handle'), 'split-divider-column');
+	assert.equal(chatDivider.getAttribute('data-drag-handle'), 'split-chat-divider');
+
+	harness.events.sendEvent('drag-handle-dragging-split-divider-column', { step: 1, hasXChanged: false, deltaX: 0 });
+	harness.events.sendEvent('drag-handle-dragging-split-divider-column', { step: 2, hasXChanged: true, deltaX: 200 });
+	assert.equal(harness.grid.style.getPropertyValue('--split-column'), '70%');
+	harness.events.sendEvent('drag-handle-dragging-split-divider-column', { step: 3 });
+	assert.equal(harness.settingsValues.splitColumnRatio, .7);
+
+	harness.events.sendEvent('drag-handle-dragging-split-divider-row', { step: 1, hasYChanged: false, deltaY: 0 });
+	harness.events.sendEvent('drag-handle-dragging-split-divider-row', { step: 2, hasYChanged: true, deltaY: 120 });
+	assert.equal(harness.grid.style.getPropertyValue('--split-row'), '65%');
+	harness.events.sendEvent('drag-handle-dragging-split-divider-row', { step: 3 });
+	assert.equal(harness.settingsValues.splitRowRatio, .65);
+
+	harness.registry.get('split-chat-panel').rect.width = 340;
+	harness.events.sendEvent('drag-handle-dragging-split-chat-divider', { step: 1, hasXChanged: false, deltaX: 0 });
+	harness.events.sendEvent('drag-handle-dragging-split-chat-divider', { step: 2, hasXChanged: true, deltaX: -100 });
+	assert.equal(harness.registry.get('split-chat-panel').style.flexBasis, '440px');
+	harness.events.sendEvent('drag-handle-dragging-split-chat-divider', { step: 3 });
+	assert.equal(harness.settingsValues.splitChatPanelWidth, 440);
+
+	columnDivider.fire('dblclick');
+	assert.equal(harness.grid.style.getPropertyValue('--split-column'), '50%');
+	assert.equal(harness.settingsValues.splitColumnRatio, .5);
+	let prevented = false;
+	columnDivider.fire('keydown', {
+		key: 'ArrowRight',
+		shiftKey: false,
+		preventDefault() { prevented = true; },
+		stopPropagation() {}
+	});
+	assert.ok(prevented);
+	assert.equal(harness.grid.style.getPropertyValue('--split-column'), '52%');
+});
+
+test('split row divider is only available for three or four streams', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const rowDivider = harness.grid.children.find(child => child.id === 'split-divider-row');
+	assert.ok(rowDivider);
+	assert.equal(rowDivider.hidden, true);
+	harness.openAddDialog();
+	harness.confirmAdd('gamma');
+	assert.equal(rowDivider.hidden, false);
+});
+
+test('split dividers tolerate a missing optional tooltip message', () => {
+	const harness = createSplitHarness('?channel=alpha,beta', {
+		getMessageText(key) {
+			if (key === 'A1611') {
+				throw new Error(`No text found for ${key}`);
+			}
+			return key;
+		}
+	});
+	assert.doesNotThrow(() => harness.split.startParent([ 'alpha', 'beta' ]));
+	const columnDivider = harness.grid.children.find(child => child.id === 'split-divider-column');
+	assert.ok(columnDivider);
+	assert.equal(columnDivider.title, '');
+	assert.equal(columnDivider.getAttribute('aria-label'), null);
 });
