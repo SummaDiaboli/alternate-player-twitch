@@ -4,6 +4,13 @@
 (function () {
 	const create = () => (() => {
 		const adPlaylistUpdateInterval = 2e3;
+		// A backup session stays valid while idle (checked for 10 minutes with polls up to 4.5 minutes
+		// apart), and its preroll runs out without polling, so background polls can be sparse.
+		const backupWarmInterval = 30e3;
+		const backupSessionMaxAge = 10 * 60e3;
+		const backupMaxHeight = 360;
+		// How long a backup player type gets to answer before the next one is tried as well.
+		const backupStaggerDelay = 700;
 		const minListsUpdateInterval = 500;
 		class listsUpdate {
 			constructor(isAdFree) {
@@ -16,10 +23,18 @@
 				this.segmentList = null;
 				this.selectedOption = null;
 			}
-			startInternal() {
+			startInternal(delay = -Infinity) {
 				assert(!this._promiseCancellation);
 				this._promiseCancellation = new cancelPromise();
-				this._update(this._promiseCancellation, -Infinity);
+				this._update(this._promiseCancellation, delay);
+			}
+			isRunning() {
+				return this._promiseCancellation !== null;
+			}
+			// Whether this list's segments are going to the player right now. Debug snapshots and the
+			// stats panel only follow the list that is feeding playback.
+			_isFeeding() {
+				return true;
 			}
 			stopInternal() {
 				if (this._promiseCancellation) {
@@ -57,18 +72,20 @@
 					log.logError(`[List] List updates ${+this._isAdFree} will start in ${minListsUpdateInterval}ms instead of ${log.F0(delay)}ms`);
 					delay = minListsUpdateInterval;
 				}
-				let promise = wait(promiseCancellation, delay);
+				this._isWaiting = true;
+				let promise = wait(promiseCancellation, delay).then(() => {
+					this._isWaiting = false;
+				});
 				let {optionList, selectedOption} = this;
+				let preloadedSegmentListText = null;
 				if (optionList === null) {
-					let absoluteVariantListUrl;
-					promise = promise.then(() => Twitch.getAbsoluteOptionListUrl(promiseCancellation, false, this._isAdFree)).then(resultText => {
-						absoluteVariantListUrl = resultText;
-						return loader.loadText(promiseCancellation, absoluteVariantListUrl, VARIANT_LIST_LOAD_TIMEOUT, `variant list ${+this._isAdFree}`, false);
-					}).then(resultText => {
-						debug.saveVariantList(resultText);
-						optionList = parseList(true, absoluteVariantListUrl, resultText);
-						if (optionList.options.length === 0) {
-							throw `Variant list is empty`;
+					promise = promise.then(() => this._openSession(promiseCancellation)).then(session => {
+						optionList = session.optionList;
+						if (session.selectedOption) {
+							selectedOption = session.selectedOption;
+						}
+						if (session.segmentListText) {
+							preloadedSegmentListText = session.segmentListText;
 						}
 					});
 				}
@@ -78,27 +95,26 @@
 						selectedOption = this.selectStreamVariant(optionList.options);
 					}
 					updateStart = performance.now();
+					if (preloadedSegmentListText !== null) {
+						return preloadedSegmentListText;
+					}
 					return loader.loadText(promiseCancellation, selectedOption.absoluteSegmentListUrl, SEGMENT_LIST_LOAD_TIMEOUT, `segment list ${+this._isAdFree}`, false);
 				}).then(resultText => {
-					debug.saveSegmentList(resultText);
+					const isFeeding = this._isFeeding();
+					if (isFeeding) {
+						debug.saveSegmentList(resultText);
+					}
+					// The container format (TS or fMP4), init segment and codecs travel with each
+					// queued segment (see enqueueSegment), so the two lists never overwrite each other's.
 					const segmentList = parseList(false, selectedOption.absoluteSegmentListUrl, resultText);
-						if (segmentList.isFMP4) {
-							const newFmp4Codecs = `video/mp4;codecs="${selectedOption.codecString}"`;
-							if (!globalIsFmp4 || globalFmp4Codecs !== newFmp4Codecs) {
-								globalIsFmp4 = true;
-								globalFmp4Codecs = newFmp4Codecs;
-								globalFmp4HasVideo = /avc1|avc3|hvc1|hev1|av01|vp09/i.test(selectedOption.codecString);
-								globalFmp4HasAudio = /mp4a|ac-3|ec-3|opus|flac/i.test(selectedOption.codecString);
-								log.logOk(`[List] Detected fMP4 stream Codecs=${globalFmp4Codecs}`);
-							}
-							globalFmp4Initialization = segmentList.initialization;
-							if (!globalFmp4InitBuffer) {
-								loadFmp4Init();
-							}
-						}
+					if (isFeeding) {
+						stats.segmentListParsed(segmentList);
+					}
 					let updateIntervalMs;
 					if (this._isStaleSegmentList(optionList, segmentList, selectedOption)) {
-						stats.segmentsQueued(0, 0);
+						if (isFeeding) {
+							stats.segmentsQueued(0, 0);
+						}
 						if (segmentList.isEndOfList) {
 							throw 'КОНЕЦ_СПИСКА';
 						}
@@ -122,6 +138,27 @@
 						throw reasonValue;
 					}
 				}));
+			}
+			// Gets a stream token (unless its variant list URL is given) and loads the variant list:
+			// a new playlist session.
+			_openSession(promiseCancellation, backupType, variantListUrl) {
+				let absoluteVariantListUrl;
+				const urlPromise = variantListUrl ? Promise.resolve(variantListUrl) : Twitch.getAbsoluteOptionListUrl(promiseCancellation, false, this._isAdFree, backupType);
+				return urlPromise.then(resultText => {
+					absoluteVariantListUrl = resultText;
+					return loader.loadText(promiseCancellation, absoluteVariantListUrl, VARIANT_LIST_LOAD_TIMEOUT, `variant list ${+this._isAdFree}${backupType ? ` ${backupType}` : ''}`, false);
+				}).then(resultText => {
+					if (this._isFeeding()) {
+						debug.saveVariantList(resultText);
+					}
+					const optionList = parseList(true, absoluteVariantListUrl, resultText);
+					if (optionList.options.length === 0) {
+						throw `Variant list is empty`;
+					}
+					optionList.loadedAt = performance.now();
+					optionList.playerType = backupType || '';
+					return { optionList };
+				});
 			}
 			_isStaleSegmentList(optionList, segmentList, selectedOption) {
 				const sessionSwitchThreshold = 5;
@@ -196,17 +233,210 @@
 				}
 			}
 		}
+		// The backup ("ad-free") playlist that plays during ad breaks. Twitch now starts every new
+		// playlist session of the backup player types with its own preroll ad, so a session made when
+		// an ad break starts may show nothing but that ad. So:
+		// - The session is opened with the stream and polled slowly in the background ("warm"), so
+		//   its preroll is over by the time it is needed, and it is reused for every ad break.
+		// - When a session is needed during an ad (page load, or the warm one is still in its
+		//   preroll), all backup player types are asked at once and the first without an ad wins.
+		// - It plays at most 360p: smaller segments, and the backup is only seen during ads.
 		class updateListsWithoutAds extends listsUpdate {
 			constructor() {
 				super(true);
+				this._isActive = false;
+				this._hasRacedThisBreak = false;
+				this._hasRacedSinceStart = false;
+				this._failureCount = 0;
+			}
+			clearAll() {
+				super.clearAll();
+				// Whether this session has shown live video yet, i.e. its own preroll is over.
+				this._hasSessionShownLive = false;
+			}
+			_isFeeding() {
+				return this._isActive;
+			}
+			_restart(delay) {
+				super.stopInternal();
+				this.startInternal(delay);
+			}
+			startWarm() {
+				if (!this.isRunning()) {
+					log.logInfo('[List] Opening backup playlist session in the background');
+					this.startInternal();
+				}
+			}
+			activate() {
+				this._isActive = true;
+				this._hasRacedThisBreak = false;
+				if (this.isRunning() && !this._isWaiting) {
+					// A poll is in flight (e.g. the session opened at page load): it sees the new state
+					// when it finishes, and restarting would throw its progress away.
+					return;
+				}
+				this._restart(-Infinity);
+			}
+			deactivate() {
+				this._isActive = false;
+				if (this.isRunning()) {
+					this._restart(backupWarmInterval);
+				}
 			}
 			stopInternal() {
 				super.stopInternal();
+				this._isActive = false;
+				this._hasRacedSinceStart = false;
 				this.clearAll();
 			}
+			selectStreamVariant(options) {
+				const videoOptions = options.filter(option => option.identifier !== 'audio_only' && option.height > 0);
+				const cappedOptions = videoOptions.filter(option => option.height <= backupMaxHeight);
+				let selectedOption;
+				if (cappedOptions.length !== 0) {
+					selectedOption = cappedOptions.reduce((best, option) => option.height > best.height || option.height === best.height && option.bitrateKbps > best.bitrateKbps ? option : best);
+				} else if (videoOptions.length !== 0) {
+					selectedOption = videoOptions.reduce((best, option) => option.bitrateKbps < best.bitrateKbps ? option : best);
+				} else {
+					selectedOption = options[0];
+				}
+				log.logInfo(`[List] For list 1, selected stream variant ${selectedOption.identifier}/${selectedOption.bitrateKbps}`);
+				return selectedOption;
+			}
+			_openSession(promiseCancellation) {
+				if (this._isActive) {
+					this._hasRacedThisBreak = true;
+				} else if (this._hasRacedSinceStart) {
+					// Renewing in the background: its preroll plays out unseen, so one type is enough.
+					return super._openSession(promiseCancellation, Twitch.getBackupPlayerType());
+				}
+				// The first session of a stream races too: the stream may start with an ad, and the
+				// winner becomes the type used for background sessions.
+				this._hasRacedSinceStart = true;
+				return this._raceSessions(promiseCancellation);
+			}
+			// Finds a backup player type whose playlist does not end with an ad, with few requests:
+			// the tokens for all types come in one request, then the last winner is tried first and
+			// the next type only when the previous one has an ad, fails, or is slow to answer.
+			// Resolves with the first session without an ad; if all have one, the most preferred.
+			_raceSessions(promiseCancellation) {
+				const types = Twitch.getBackupPlayerTypes();
+				const raceStart = performance.now();
+				return Twitch.getBackupOptionListUrls(promiseCancellation, types).then(urls => new Promise((resolve, reject) => {
+					log.logInfo(`[List] Trying backup player types: ${types.join(', ')}`);
+					// One cancellation per request: a cancelPromise holds a single abort handler.
+					const childCancellations = [];
+					const results = new Array(types.length);
+					let startedCount = 0;
+					let settledCount = 0;
+					let isDecided = false;
+					const decide = callback => {
+						if (isDecided) {
+							return;
+						}
+						isDecided = true;
+						if (!promiseCancellation.isCancelled) {
+							promiseCancellation.replaceHandler(null);
+						}
+						for (const childCancellation of childCancellations) {
+							if (!childCancellation.isCancelled) {
+								childCancellation.cancel();
+							}
+						}
+						callback();
+					};
+					promiseCancellation.replaceHandler(() => decide(() => reject(cancelPromise.reason)));
+					const startNext = () => {
+						if (isDecided || startedCount === types.length) {
+							return;
+						}
+						const index = startedCount++;
+						const type = types[index];
+						const requestCancellation = new cancelPromise();
+						const staggerCancellation = new cancelPromise();
+						childCancellations.push(requestCancellation, staggerCancellation);
+						wait(staggerCancellation, backupStaggerDelay).then(startNext, () => {});
+						const variantListUrl = urls.get(type);
+						const attempt = variantListUrl.startsWith('http') ? this._openRaceSession(requestCancellation, type, variantListUrl) : Promise.reject(variantListUrl);
+						attempt.then(session => {
+							results[index] = { session };
+							if (!session.endsWithAd) {
+								decide(() => resolve(session));
+							} else {
+								log.logInfo(`[List] Backup player type ${type} has an ad`);
+								startNext();
+							}
+						}, reasonValue => {
+							results[index] = { reasonValue };
+							if (typeof reasonValue == 'string') {
+								log.logError(`[List] Backup player type ${type} failed. ${reasonValue}`);
+								startNext();
+							} else if (reasonValue !== cancelPromise.reason) {
+								decide(() => reject(reasonValue));
+							}
+						}).then(() => {
+							if (++settledCount === types.length) {
+								decide(() => {
+									const fallback = results.find(result => result.session);
+									if (fallback) {
+										resolve(fallback.session);
+									} else {
+										reject(results[0].reasonValue);
+									}
+								});
+							}
+						});
+					};
+					startNext();
+				})).then(session => {
+					log.logOk(`[List] Backup player type ${session.playerType} chosen in ${log.F0(performance.now() - raceStart)}ms${session.endsWithAd ? ', all types have ads' : ''}`);
+					Twitch.setBackupPlayerType(session.playerType);
+					// If every type had an ad, racing again right away would only find fresh prerolls.
+					session.optionList.wasRaced = true;
+					return session;
+				});
+			}
+			_openRaceSession(promiseCancellation, type, variantListUrl) {
+				return super._openSession(promiseCancellation, type, variantListUrl).then(session => {
+					const selectedOption = this.selectStreamVariant(session.optionList.options);
+					return loader.loadText(promiseCancellation, selectedOption.absoluteSegmentListUrl, SEGMENT_LIST_LOAD_TIMEOUT, `segment list 1 ${type}`, false).then(segmentListText => {
+						const segmentList = parseList(false, selectedOption.absoluteSegmentListUrl, segmentListText);
+						return {
+							optionList: session.optionList,
+							playerType: type,
+							selectedOption,
+							segmentListText,
+							endsWithAd: thisListEndsWithAd(segmentList)
+						};
+					});
+				});
+			}
 			_segmentListUpdated(isShortenedInterval) {
-				if (thisListEndsWithAd(this.segmentList)) {
-					throw 'Ad found';
+				this._failureCount = 0;
+				const isListEndingWithAd = thisListEndsWithAd(this.segmentList);
+				if (!isListEndingWithAd && !this._hasSessionShownLive) {
+					this._hasSessionShownLive = true;
+					log.logOk(`[List] Backup playlist ${this.optionList.playerType} is live, session age ${log.F0((performance.now() - this.optionList.loadedAt) / 1e3)}s`);
+				}
+				if (!this._isActive) {
+					if (performance.now() - this.optionList.loadedAt > backupSessionMaxAge) {
+						// Renew while nothing depends on it, so the new session's preroll plays out unseen.
+						log.logInfo('[List] Renewing backup playlist session');
+						this.clearAll();
+					}
+					return backupWarmInterval;
+				}
+				if (isListEndingWithAd) {
+					if (!this._hasSessionShownLive && !this._hasRacedThisBreak && !this.optionList.wasRaced) {
+						// The background session is still in its own preroll: race all types right away
+						// for one without an ad. The viewer is looking at a black screen.
+						this.clearAll();
+						return -Infinity;
+					}
+					// A session that has shown live video is kept: a new one would start with a
+					// fresh preroll. Its ad will end.
+					log.logInfo(`[List] Waiting for the ad in backup playlist ${this.optionList.playerType} to end`);
+					return adPlaylistUpdateInterval;
 				}
 				isShortenedInterval = enqueueSegments(this.optionList, this.segmentList, this.selectedOption) || isShortenedInterval;
 				if (this.segmentList.isEndOfList) {
@@ -215,8 +445,15 @@
 				return getSegmentListUpdateInterval(this.segmentList, isShortenedInterval);
 			}
 			_listNotUpdated(promiseCancellation, reasonText) {
+				// Usually an expired or ended session: drop it and open a new one on the next poll.
 				log.logError(`[List] List 1 not updated. ${reasonText}`);
-				this.stopInternal();
+				// Only count failures while the stream is live: an offline channel fails too.
+				if (_state === streamStartState && ++this._failureCount >= 2) {
+					// The anonymous backup is refused (e.g. a subscriber-only stream).
+					Twitch.useLoginForBackup();
+				}
+				this.clearAll();
+				this._update(promiseCancellation, this._isActive ? adPlaylistUpdateInterval : backupWarmInterval);
 			}
 		}
 		const _listsWithAds = new updateListsWithAds();
@@ -270,6 +507,7 @@
 						} else {
 							reject2(newSegment !== null);
 							newSegment.address = ResolveRelativeUrl(address, absoluteListUrl);
+							newSegment.initAddress = initialization ? initialization.address : '';
 							newSegment.isGap = isGap;
 							segments.push(newSegment);
 							isGap = false;
@@ -427,6 +665,8 @@
 							assert(!attributes.has('AUDIO') && !attributes.has('SUBTITLES') && !attributes.has('CLOSED-CAPTIONS'));
 							newOption.identifier = attributes.get('VIDEO') || '';
 							newOption.codecString = attributes.get('CODECS') || '';
+							const resolution = /^\d+x(\d+)$/.exec(attributes.get('RESOLUTION') || '');
+							newOption.height = resolution ? Number(resolution[1]) : 0;
 							break;
 						}
 	
@@ -524,7 +764,6 @@
 				if (adType) {
 					log.logOk(`[List] Ad found AdType=${adType} AdToken=${adToken.slice(-10)} Clips=${clipCount} ClipNumber=${clipNumber} ClipDuration=${clipDuration} QuarterNumber=${quarterNumber} EndsWithAd=${thisListEndsWithAd(segmentList)}`);
 				}
-				stats.segmentListParsed(segmentList);
 				return segmentList;
 			}
 		}
@@ -577,10 +816,10 @@
 			if (_isAdPlaying !== isAdPlaying) {
 				_isAdPlaying = isAdPlaying;
 				if (isAdPlaying) {
-					_adFreeListsObj.startInternal();
+					_adFreeListsObj.activate();
 					events.sendEvent('list-ad-start');
 				} else {
-					_adFreeListsObj.stopInternal();
+					_adFreeListsObj.deactivate();
 					events.sendEvent('list-ad-end');
 				}
 			}
@@ -594,6 +833,9 @@
 		let _addedSequenceNumber;
 		let _addedTimeMs;
 		let _shouldAddGap;
+		let _addedInitAddress;
+		let _addedCodecString;
+		let _addedFormat;
 		function clearAddStats() {
 			_addedStreamId = '';
 			_addedSessionId = NaN;
@@ -601,6 +843,21 @@
 			_addedSequenceNumber = -1;
 			_addedTimeMs = -1;
 			_shouldAddGap = false;
+			_addedInitAddress = '';
+			_addedCodecString = '';
+			_addedFormat = '';
+		}
+		function getFmp4Info(initAddress, codecs) {
+			if (!initAddress) {
+				return null;
+			}
+			return {
+				initAddress,
+				codecString: `video/mp4;codecs="${codecs}"`,
+				hasVideo: /avc1|avc3|hvc1|hev1|av01|vp09/i.test(codecs),
+				hasAudio: /mp4a|ac-3|ec-3|opus|flac/i.test(codecs),
+				needsInit: false
+			};
 		}
 		clearAddStats();
 		function enqueueSegments(newOptions, newSegments, selectedOption) {
@@ -667,7 +924,30 @@
 					stats.segmentsSkipped(sequenceNumber - _addedSequenceNumber - 1);
 					_shouldAddGap = true;
 				}
+				const fmp4 = getFmp4Info(segment.initAddress, selectedOption.codecString);
+				// The main and backup playlists can differ in container format (TS or fMP4).
+				// Switching needs a new SourceBuffer, which a gap gives.
+				const format = fmp4 ? 'fmp4' : 'ts';
+				if (_addedFormat !== '' && _addedFormat !== format) {
+					log.logOk(`[List] Container format changed ${_addedFormat} ==> ${format}`);
+					_shouldAddGap = true;
+				}
+				_addedFormat = format;
+				if (fmp4 !== null) {
+					if (_addedCodecString !== '' && _addedCodecString !== fmp4.codecString) {
+						log.logOk(`[List] Codecs changed ${_addedCodecString} ==> ${fmp4.codecString}`);
+						_shouldAddGap = true;
+					}
+					// Same codecs but another init segment: append the new init to the existing buffer.
+					fmp4.needsInit = _addedInitAddress !== fmp4.initAddress;
+					if (fmp4.needsInit) {
+						loadFmp4Init(fmp4.initAddress);
+					}
+				}
 				const addedObj = globalQueue.add(new segmentItem(processingAwaitingLoad, segment.address, segment.duration, segment.isGap || _shouldAddGap));
+				addedObj.fmp4 = fmp4;
+				_addedInitAddress = fmp4 ? fmp4.initAddress : '';
+				_addedCodecString = fmp4 ? fmp4.codecString : '';
 				log[addedObj.isGap ? 'logOk' : 'logInfo'](`[List] Segment added ${addedObj.number} SequenceNumber=${sequenceNumber} Time=${segment.time} Duration=${addedObj.duration} Gap=${addedObj.isGap}`);
 				segmentsAddedCount++;
 				secondsAddedCount += addedObj.duration;
@@ -716,6 +996,7 @@
 				globalQueue.add(new segmentItem(processingLoaded, streamStartState));
 				events.sendEvent('stream-variant-selected', [ _listsWithAds.optionList.options, _listsWithAds.selectedOption ]);
 			}
+			_adFreeListsObj.startWarm();
 		}
 		function endStream() {
 			if (_state !== streamEndState) {
@@ -726,6 +1007,7 @@
 			}
 			_listsWithAds.clearAll();
 			setAdState(false);
+			_adFreeListsObj.stopInternal();
 		}
 		function setStreamVariant(selectedVariant) {
 			if (_listsWithAds.optionList !== null) {
@@ -747,10 +1029,13 @@
 			_listsWithAds.stopInternal();
 			clearAddStats();
 			setAdState(false);
+			_adFreeListsObj.stopInternal();
 		}
 		function start() {
 			assert(_state === stoppedState);
 			_listsWithAds.startInternal();
+			// Open the backup session at the same time, so it is ready if the stream starts with an ad.
+			_adFreeListsObj.startWarm();
 		}
 		return {
 			start,

@@ -131,9 +131,9 @@
 			log.logError('[Twitch] Server rejected GQL token');
 			console.error(`[Twitch] GQL integrity error: ${JSON.stringify(result.errors)}`);
 		}
-		function sendGqlRequest(promiseCancellation, requestText, variables, shouldSendViewerToken, shouldSendGqlToken, shouldRetryRequest, downloadName, maxLoadDuration = metadataLoadMaxDuration) {
+		function sendGqlRequest(promiseCancellation, requestText, variables, shouldSendViewerToken, shouldSendGqlToken, shouldRetryRequest, downloadName, maxLoadDuration = metadataLoadMaxDuration, deviceId = _deviceId) {
 			const retryRequestDelay = 5e3;
-			assert(isNonEmptyString(_deviceId));
+			assert(isNonEmptyString(deviceId));
 			if (variables !== null) {
 				requestText = createGqlRequestBody(requestText, variables);
 			}
@@ -141,7 +141,7 @@
 				'Accept-Language': 'en-US',
 				'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
 				'Content-Type': 'text/plain; charset=UTF-8',
-				'X-Device-ID': _deviceId
+				'X-Device-ID': deviceId
 			};
 			if (shouldSendViewerToken && _viewerToken) {
 				requestHeaders.Authorization = `OAuth ${_viewerToken}`;
@@ -357,9 +357,85 @@
 				}
 			});
 		}
+		// Player types for the backup playlist that plays during ads. A new backup session tries the
+		// last winner first and the others in this order (see variants.js). The 360p types come
+		// first. autoplay leads because picture-by-picture opens every new session with its own preroll.
+		const BACKUP_PLAYER_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ];
+		// The last winner is remembered between page loads, in the player page's own storage.
+		const BACKUP_TYPE_STORAGE_KEY = 'tw5~backupPlayerType';
+		let _backupTypeIndex = Math.max(BACKUP_PLAYER_TYPES.indexOf(readStoredBackupType()), 0);
+		function readStoredBackupType() {
+			try {
+				return localStorage.getItem(BACKUP_TYPE_STORAGE_KEY);
+			} catch (_) {
+				return null;
+			}
+		}
+		// For a logged-in viewer, Twitch serves the viewer's current ad break in every player type
+		// (same ad token in all of them), so the backup token is requested anonymously, with a
+		// throwaway device ID. Subscriber-only streams refuse anonymous viewers: after repeated
+		// failures the backup goes back to using the viewer's login.
+		let _shouldBackupUseLogin = false;
+		function useLoginForBackup() {
+			if (!_shouldBackupUseLogin && _viewerToken) {
+				_shouldBackupUseLogin = true;
+				log.logError('[Twitch] Anonymous backup playlist failed, using the viewer login for it');
+			}
+		}
+		function getBackupPlayerType() {
+			return BACKUP_PLAYER_TYPES[_backupTypeIndex];
+		}
+		// The type tried first for new backup sessions: the last one that won.
+		function setBackupPlayerType(playerType) {
+			const index = BACKUP_PLAYER_TYPES.indexOf(playerType);
+			assert(index !== -1);
+			_backupTypeIndex = index;
+			try {
+				localStorage.setItem(BACKUP_TYPE_STORAGE_KEY, playerType);
+			} catch (_) {}
+		}
+		// All backup types in the order to try them: the last winner first.
+		function getBackupPlayerTypes() {
+			const preferredType = getBackupPlayerType();
+			return [ preferredType, ...BACKUP_PLAYER_TYPES.filter(playerType => playerType !== preferredType) ];
+		}
+		// Stream tokens for several backup player types in a single GQL request. Resolves with a Map
+		// from player type to the variant list URL, or to an error string for a type that failed.
+		function getBackupOptionListUrls(promiseCancellation, playerTypes) {
+			assert(playerTypes.length !== 0);
+			const isAnonymous = !_shouldBackupUseLogin;
+			const fields = playerTypes.map((playerType, index) => `t${index}: streamPlaybackAccessToken(
+					channelName: $login
+					params: {
+						disableHTTPS: false
+						playerType: "${playerType}"
+						platform: "web"
+						playerBackend: "mediaplayer"
+					}
+				) {
+					value
+					signature
+				}`);
+			return sendGqlRequest(promiseCancellation, `query($login: String!) {\n${fields.join('\n')}\n}`, {
+				login: _channelCode
+			}, !isAnonymous, false, true, `stream tokens 1 ${playerTypes.join(',')}${isAnonymous ? ' anonymous' : ''}`, metadataLoadMaxDuration, isAnonymous ? createUniqueId(32) : _deviceId).then(result => {
+				const urls = new Map();
+				playerTypes.forEach((playerType, index) => {
+					const token = chain(result.data, `t${index}`, 'value');
+					const signature = chain(result.data, `t${index}`, 'signature');
+					if (!isNonEmptyString(token) || !isNonEmptyString(signature)) {
+						urls.set(playerType, `No stream token for ${playerType}`);
+						return;
+					}
+					debug.saveStreamToken(`DeviceId=${_deviceId} ViewerToken=${Boolean(_viewerToken)} PlayerType=${playerType} Anonymous=${isAnonymous}\n${token}`, true);
+					urls.set(playerType, createOptionListUrl(token, signature, false, true));
+				});
+				return urls;
+			});
+		}
 		getAbsoluteOptionListUrl._expiresAt = -1;
 		getAbsoluteOptionListUrl._url = '';
-		function getAbsoluteOptionListUrl(promiseCancellation, isHttpsDisabled, isAdFree) {
+		function getAbsoluteOptionListUrl(promiseCancellation, isHttpsDisabled, isAdFree, backupType) {
 			const TOKEN_EXPIRES_IN = 15 * 60 * 1e3;
 			if (!isAdFree) {
 				const expiresIn = getAbsoluteOptionListUrl._expiresAt - performance.now();
@@ -368,6 +444,8 @@
 					return Promise.resolve(getAbsoluteOptionListUrl._url);
 				}
 			}
+			const playerType = isAdFree ? backupType || getBackupPlayerType() : 'site';
+			const isAnonymous = isAdFree && !_shouldBackupUseLogin;
 			return sendGqlRequest(promiseCancellation, `query(
 					$login: String!
 					$playerType: String!
@@ -387,31 +465,19 @@
 					}
 				}`, {
 				login: _channelCode,
-				playerType: isAdFree ? 'picture-by-picture' : 'site',
+				playerType,
 				disableHTTPS: isHttpsDisabled
-			}, true, false, true, `stream token ${+isAdFree}`).then(result => {
+			}, !isAnonymous, false, true, `stream token ${+isAdFree} ${playerType}${isAnonymous ? ' anonymous' : ''}`, metadataLoadMaxDuration, isAnonymous ? createUniqueId(32) : _deviceId).then(result => {
 				const token = chain(result.data, 'streamPlaybackAccessToken', 'value');
 				const signature = chain(result.data, 'streamPlaybackAccessToken', 'signature');
-				debug.saveStreamToken(`DeviceId=${_deviceId} ViewerToken=${Boolean(_viewerToken)}\n${token}`, isAdFree);
+				debug.saveStreamToken(`DeviceId=${_deviceId} ViewerToken=${Boolean(_viewerToken)} PlayerType=${playerType} Anonymous=${isAnonymous}\n${token}`, isAdFree);
 				if (!isNonEmptyString(token) || !isNonEmptyString(signature)) {
 					if (result.errors) {
 						throw 'Server could not complete the operation';
 					}
 					debug.finishAndShowMessage('J0203');
 				}
-				const tokenData = JSON.parse(token);
-				assert(tokenData.channel === _channelCode);
-				if (tokenData.ci_gb) {
-					debug.finishAndShowMessage('J0217');
-				}
-				if (_channelId === '') {
-					assert(tokenData.channel_id);
-					_channelId = String(tokenData.channel_id);
-					setTimeout(wrapErrors(updateViewerAndChannelMetadata));
-				} else {
-					assert(_channelId === String(tokenData.channel_id));
-				}
-				let address = `${isHttpsDisabled ? 'http' : 'https'}://usher.ttvnw.net/api/channel/hls/${encodeURIComponent(_channelCode)}.m3u8` + '?allow_source=true' + '&allow_audio_only=true' + '&cdm=wv' + '&fast_bread=true' + '&platform=web' + '&player_backend=mediaplayer' + '&playlist_include_framerate=true' + '&reassignments_supported=true' + '&supported_codecs=av1,h265,h264' + '&transcode_mode=cbr_v1' + `&p=${Math.floor(Math.random() * 9999999)}` + `&token=${encodeURIComponent(token)}` + `&sig=${encodeURIComponent(signature)}`;
+				let address = createOptionListUrl(token, signature, isHttpsDisabled, isAdFree);
 				if (!isAdFree) {
 					_sPlaySessionID = createUniqueId(32);
 					address += `&play_session_id=${_sPlaySessionID}`;
@@ -420,6 +486,22 @@
 				}
 				return address;
 			});
+		}
+		// Checks a stream token and builds the variant list URL from it.
+		function createOptionListUrl(token, signature, isHttpsDisabled, isAdFree) {
+			const tokenData = JSON.parse(token);
+			assert(tokenData.channel === _channelCode);
+			if (tokenData.ci_gb) {
+				debug.finishAndShowMessage('J0217');
+			}
+			if (_channelId === '') {
+				assert(tokenData.channel_id);
+				_channelId = String(tokenData.channel_id);
+				setTimeout(wrapErrors(updateViewerAndChannelMetadata));
+			} else {
+				assert(_channelId === String(tokenData.channel_id));
+			}
+			return `${isHttpsDisabled ? 'http' : 'https'}://usher.ttvnw.net/api/channel/hls/${encodeURIComponent(_channelCode)}.m3u8` + '?allow_source=true' + '&allow_audio_only=true' + '&cdm=wv' + '&fast_bread=true' + '&platform=web' + '&player_backend=mediaplayer' + '&playlist_include_framerate=true' + '&reassignments_supported=true' + '&supported_codecs=av1,h265,h264' + '&transcode_mode=cbr_v1' + `&p=${Math.floor(Math.random() * 9999999)}` + `&token=${encodeURIComponent(token)}` + `&sig=${encodeURIComponent(signature)}`;
 		}
 		function clearGqlToken() {
 			getGqlToken._generation++;
@@ -854,6 +936,11 @@
 			isAdSegment,
 			sendAdTrackingData,
 			getAbsoluteOptionListUrl,
+			getBackupPlayerType,
+			getBackupPlayerTypes,
+			getBackupOptionListUrls,
+			setBackupPlayerType,
+			useLoginForBackup,
 			getAbsoluteSegmentListUrl,
 			getChannelUrl,
 			checkUrlAvailability,

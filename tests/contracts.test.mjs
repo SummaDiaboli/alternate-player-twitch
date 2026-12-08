@@ -530,11 +530,34 @@ test('Twitch module exposes the integration API through a factory', () => {
 	assert.deepEqual(exported.sort(), [
 		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
 		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
-		'getAbsoluteSegmentListUrl', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
-		'isAdSegment', 'openChat', 'sendAdTrackingData', 'sortVariantList',
+		'getAbsoluteSegmentListUrl', 'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
+		'isAdSegment', 'openChat', 'sendAdTrackingData', 'setBackupPlayerType', 'sortVariantList', 'useLoginForBackup',
 		'startCollectingStreamMetadata', 'startInternal'
 	].sort());
 	assert.match(player, /const Twitch = TW5\.player\.twitch\.create\(\)/);
+});
+
+test('ad-time backup playlist races player types instead of stopping on ads (#20)', () => {
+	const twitch = read('src/player/twitch.js');
+	const variants = read('src/player/variants.js');
+	const types = /const BACKUP_PLAYER_TYPES = \[([^\]]*)\]/.exec(twitch);
+	assert.ok(types, 'BACKUP_PLAYER_TYPES is defined');
+	assert.deepEqual([...types[1].matchAll(/'([^']+)'/g)].map(match => match[1]),
+		['autoplay', 'picture-by-picture', 'popout', 'frontpage']);
+	assert.match(twitch, /const playerType = isAdFree \? backupType \|\| getBackupPlayerType\(\) : 'site';/);
+	assert.doesNotMatch(variants, /throw 'Ad found'/);
+	assert.match(variants, /_raceSessions\(promiseCancellation\)/);
+});
+
+test('fMP4 init segment and codecs travel with each queued segment (#20)', () => {
+	const variants = read('src/player/variants.js');
+	const converter = read('src/player/converter.js');
+	assert.match(variants, /newSegment\.initAddress = initialization \? initialization\.address : '';/);
+	assert.match(variants, /addedObj\.fmp4 = fmp4;/);
+	assert.doesNotMatch(variants, /globalFmp4(Codecs|Initialization|HasVideo|HasAudio)\s*=/);
+	assert.match(converter, /getFmp4Init\(fmp4\.initAddress\)/);
+	assert.match(converter, /dataValue\.codecString = fmp4\.codecString;/);
+	assert.match(player, /this\.fmp4 = null;/);
 });
 
 test('content button is available on every top-frame page', () => {

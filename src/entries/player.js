@@ -352,6 +352,8 @@ class segmentItem {
 		this.duration = duration;
 		this.isGap = isGap;
 		this.number = number;
+		// fMP4 segments only: { initAddress, codecString, hasVideo, hasAudio, needsInit }.
+		this.fmp4 = null;
 	}
 	toString() {
 		if (typeof this.dataValue == 'number') {
@@ -368,36 +370,49 @@ segmentItem._number = 0;
 
 let globalQueue = [];
 
-let globalIsFmp4 = false;
-let globalFmp4Codecs = '';
-let globalFmp4Initialization = null;
-let globalFmp4InitBuffer = null;
-let globalFmp4LoadedInitUrl = '';
-let globalFmp4InitLoadCancellation = null;
-let globalFmp4HasVideo = false;
-let globalFmp4HasAudio = false;
+// Initialization segments by address. The main and backup (ad-time) playlists have different
+// init segments, so more than one can be in use around an ad break.
+const globalFmp4InitBuffers = new Map();
+const globalFmp4InitLoads = new Map();
+const FMP4_INIT_CACHE_SIZE = 4;
 
-function loadFmp4Init() {
-	if (!globalFmp4Initialization || globalFmp4InitLoadCancellation) {
+function getFmp4Init(address) {
+	return globalFmp4InitBuffers.get(address) || null;
+}
+
+function loadFmp4Init(address) {
+	if (!address || globalFmp4InitBuffers.has(address) || globalFmp4InitLoads.has(address)) {
 		return;
 	}
-	const address = globalFmp4Initialization.address;
-	globalFmp4InitLoadCancellation = new cancelPromise();
-	loader.load(globalFmp4InitLoadCancellation, 'GET', address, 15e3, null, null, 'initialization segment', false, 0).then(wrapErrors(buffer2 => {
-		globalFmp4InitLoadCancellation = null;
-		if (!globalIsFmp4 || !globalFmp4Initialization || globalFmp4Initialization.address !== address) {
+	const cancellation = new cancelPromise();
+	globalFmp4InitLoads.set(address, cancellation);
+	loader.load(cancellation, 'GET', address, 15e3, null, null, 'initialization segment', false, 0).then(wrapErrors(buffer2 => {
+		if (globalFmp4InitLoads.get(address) !== cancellation) {
 			return;
 		}
-		globalFmp4InitBuffer = buffer2;
-		globalFmp4LoadedInitUrl = address;
+		globalFmp4InitLoads.delete(address);
+		globalFmp4InitBuffers.set(address, buffer2);
+		while (globalFmp4InitBuffers.size > FMP4_INIT_CACHE_SIZE) {
+			globalFmp4InitBuffers.delete(globalFmp4InitBuffers.keys().next().value);
+		}
 		log.logOk(`[fMP4] Loaded initialization segment ${buffer2.byteLength} bytes`);
 		converterModule.convertNextSegment();
 	})).catch(wrapErrors(reasonValue => {
-		globalFmp4InitLoadCancellation = null;
+		if (globalFmp4InitLoads.get(address) === cancellation) {
+			globalFmp4InitLoads.delete(address);
+		}
 		if (reasonValue !== cancelPromise.reason) {
 			throw reasonValue;
 		}
 	}));
+}
+
+function clearFmp4Inits() {
+	for (const cancellation of globalFmp4InitLoads.values()) {
+		cancellation.cancel();
+	}
+	globalFmp4InitLoads.clear();
+	globalFmp4InitBuffers.clear();
 }
 
 globalQueue.countConvertedSegments = function() {
