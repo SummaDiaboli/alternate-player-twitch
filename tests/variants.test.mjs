@@ -1,0 +1,399 @@
+// Drives the real src/player/variants.js against fake Twitch playlists on a manual clock, to check
+// what gets queued around ad breaks (issue #20).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import vm from 'node:vm';
+import { read } from './harness.mjs';
+
+const SEGMENT_MS = 2000;
+const FIRST_SEQUENCE = 1000;
+const BACKUP_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ];
+
+// scenario: {
+//   isAd(type, sessionOpenedAt, segmentStartMs) -> boolean
+//   isFmp4(type) -> boolean
+//   latency?(type) -> ms each playlist request takes (default 0)
+//   refusesAnonymous?: backup media playlists of anonymous sessions fail
+// }
+const HEIGHTS = { site: [ 1080, 720, 360, 160 ], autoplay: [ 360, 160 ], 'picture-by-picture': [ 360, 160 ], popout: [ 1080, 720, 360, 160 ], frontpage: [ 1080, 720, 360, 160 ] };
+function createPlayer(scenario) {
+	let now = 0;
+	let timers = [];
+	const tokens = [];
+	const queue = [];
+	const sessions = new Map();
+	const anonymousSessions = new Set();
+	const tokenRequests = [];
+	let backupIndex = 0;
+	let isBackupUsingLogin = false;
+
+	// Same contract as the real one: a single abort handler, and none may be set once cancelled.
+	class cancelPromise {
+		constructor() { this.isCancelled = false; this._handler = null; }
+		cancel() { this.isCancelled = true; if (this._handler) { this._handler(); this._handler = null; } }
+		replaceHandler(handler) {
+			if (this.isCancelled) throw new Error('replaceHandler on a cancelled promise');
+			this._handler = handler;
+		}
+	}
+	const requests = [];
+	cancelPromise.reason = new Error('PROMISE_CANCELED');
+
+	function wait(promiseCancellation, ms) {
+		if (promiseCancellation && promiseCancellation.isCancelled) {
+			return Promise.reject(cancelPromise.reason);
+		}
+		if (ms === -Infinity) {
+			return Promise.resolve().then(() => {
+				if (promiseCancellation && promiseCancellation.isCancelled) {
+					throw cancelPromise.reason;
+				}
+			});
+		}
+		return new Promise((resolve, reject) => {
+			const timer = { due: now + Math.max(0, Math.round(ms)), resolve: () => {
+				if (promiseCancellation) promiseCancellation.replaceHandler(null);
+				resolve();
+			} };
+			timers.push(timer);
+			if (promiseCancellation) {
+				promiseCancellation.replaceHandler(() => {
+					timers = timers.filter(other => other !== timer);
+					reject(cancelPromise.reason);
+				});
+			}
+		});
+	}
+
+	function masterPlaylist(type, session) {
+		const codecs = 'avc1.4D401F,mp4a.40.2';
+		const lines = [
+			'#EXTM3U',
+			'#EXT-X-TWITCH-INFO:SERVER-TIME="1796694944.00",BROADCAST-ID="42",C="aHR0cHM6Ly9leGFtcGxlLmNvbS8="'
+		];
+		for (const height of HEIGHTS[type]) {
+			lines.push(`#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="${height}p",NAME="${height}p",AUTOSELECT=YES,DEFAULT=YES`,
+				`#EXT-X-STREAM-INF:BANDWIDTH=${height * 7000},RESOLUTION=${Math.round(height * 16 / 9)}x${height},CODECS="${codecs}",VIDEO="${height}p",FRAME-RATE=30.000`,
+				`https://usher.test/media/${type}/${session}/${height}.m3u8`);
+		}
+		lines.push('#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="audio_only",NAME="audio_only",AUTOSELECT=NO,DEFAULT=NO',
+			'#EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS="mp4a.40.2",VIDEO="audio_only"',
+			`https://usher.test/media/${type}/${session}/0.m3u8`);
+		return lines.join('\n');
+	}
+
+	function mediaPlaylist(type, session, height) {
+		const openedAt = sessions.get(`${type}/${session}`);
+		const last = FIRST_SEQUENCE + Math.floor(now / SEGMENT_MS);
+		const first = Math.max(FIRST_SEQUENCE, last - 5);
+		const isFmp4 = scenario.isFmp4(type);
+		const lines = [
+			'#EXTM3U',
+			`#EXT-X-VERSION:${isFmp4 ? 6 : 3}`,
+			'#EXT-X-TARGETDURATION:5',
+			`#EXT-X-MEDIA-SEQUENCE:${first}`,
+			`#EXT-X-TWITCH-LIVE-SEQUENCE:${first}`
+		];
+		if (isFmp4) {
+			lines.push(`#EXT-X-MAP:URI="https://cdn.test/init/${type}.mp4"`);
+		}
+		let wasAd = false;
+		for (let sequence = first; sequence <= last; sequence++) {
+			const isAd = scenario.isAd(type, openedAt, (sequence - FIRST_SEQUENCE) * SEGMENT_MS);
+			if (!isAd && wasAd) {
+				lines.push('#EXT-X-DISCONTINUITY', `#EXT-X-TWITCH-LIVE-SEQUENCE:${sequence}`);
+			}
+			if (isAd && !wasAd) {
+				lines.push('#EXT-X-DISCONTINUITY',
+					'#EXT-X-DATERANGE:ID="ad",CLASS="twitch-stitched-ad",START-DATE="2026-12-08T00:00:00Z",DURATION=30,X-TV-TWITCH-AD-ROLL-TYPE="MIDROLL",X-TV-TWITCH-AD-POD-LENGTH="1",X-TV-TWITCH-AD-POD-POSITION="0"');
+			}
+			lines.push(`#EXTINF:2.000,${isAd ? 'Amazon|1' : 'live'}`, `https://cdn.test/${type}/${session}/${height}/${isAd ? 'ad' : 'live'}/${sequence}.${isFmp4 ? 'mp4' : 'ts'}`);
+			wasAd = isAd;
+		}
+		return lines.join('\n');
+	}
+
+	const context = {
+		URL, Map, Set, Promise, Math, JSON, Error, Number, String, Object, Array, atob,
+		console,
+		performance: { now: () => now },
+		TW5: { player: {}, messages: { getMessageText: () => '' } },
+		assert(condition) { if (!condition) throw new Error('assertion failed'); },
+		thisNumber: value => typeof value == 'number',
+		isNonEmptyString: value => typeof value == 'string' && value !== '',
+		log: { logInfo() {}, logOk() {}, logError() {}, F0: String, F1: String, F2: String },
+		wrapErrors: callback => (...args) => callback(...args),
+		wait, cancelPromise,
+		clampStringLength: text => text,
+		convertExceptionToString: String,
+		ResolveRelativeUrl: (relative, base) => new URL(relative, base).href,
+		VARIANT_LIST_LOAD_TIMEOUT: 15e3,
+		SEGMENT_LIST_LOAD_TIMEOUT: 6e3,
+		processingAwaitingLoad: 1, processingLoaded: 3,
+		streamStartState: 2, streamEndState: 3, stoppedState: 7, variantChangeState: 9,
+		globalExactTimeMs: 0,
+		loadFmp4Init() {},
+		segmentItem: class {
+			constructor(processingCount, dataValue, duration = 0, isGap = true) {
+				Object.assign(this, { processingCount, dataValue, duration, isGap, fmp4: null });
+			}
+		},
+		globalQueue: { add: segment => { segment.queuedAt = now; queue.push(segment); return segment; } },
+		settings: { get: name => ({ variantName: 'chunked', variantBitrate: 1e9, bufferSize: 4 })[name], set() {} },
+		debug: { saveVariantList() {}, saveSegmentList() {}, finishAndShowMessage: code => { throw new Error(code); } },
+		stats: { segmentsQueued() {}, segmentListParsed() {}, segmentsSkipped() {} },
+		events: { sendEvent() {} },
+		control: { stopWatchingStream() {} },
+		notification: { showButt() {} },
+		i18n: { formatNumber: String },
+		loader: {
+			loadNextSegment() {},
+			// Registers and clears its abort handler like the real loader does.
+			loadText(promiseCancellation, url) {
+				const master = /^https:\/\/usher\.test\/master\/([^/]+)\/(\d+)$/.exec(url);
+				const media = /^https:\/\/usher\.test\/media\/([^/]+)\/(\d+)\/(\d+)\.m3u8$/.exec(url);
+				const type = (master || media || [])[1];
+				const latency = type && scenario.latency ? scenario.latency(type) : 0;
+				if (promiseCancellation && promiseCancellation.isCancelled) {
+					return Promise.reject(cancelPromise.reason);
+				}
+				requests.push(url);
+				return new Promise((resolve, reject) => {
+					let isDone = false;
+					if (promiseCancellation) {
+						promiseCancellation.replaceHandler(() => {
+							isDone = true;
+							reject(cancelPromise.reason);
+						});
+					}
+					const finish = () => {
+						if (isDone) return;
+						isDone = true;
+						if (promiseCancellation) promiseCancellation.replaceHandler(null);
+						if (master) resolve(masterPlaylist(master[1], master[2]));
+						else if (media && scenario.refusesAnonymous && anonymousSessions.has(media[2])) reject('HTTP 403');
+						else if (media) resolve(mediaPlaylist(media[1], media[2], media[3]));
+						else reject(`unknown URL ${url}`);
+					};
+					if (latency) {
+						timers.push({ due: now + latency, resolve: finish });
+					} else {
+						Promise.resolve().then(finish);
+					}
+				});
+			}
+		},
+		Twitch: {
+			isAdSegment: name => name !== '' && name !== 'live',
+			sendAdTrackingData() {},
+			getAbsoluteOptionListUrl(promiseCancellation, isHttpsDisabled, isAdFree, backupType, isBatched) {
+				const type = isAdFree ? backupType || BACKUP_TYPES[backupIndex] : 'site';
+				const session = tokens.length;
+				const isAnonymous = isAdFree && !isBackupUsingLogin;
+				if (isAnonymous) anonymousSessions.add(String(session));
+				tokens.push(isAdFree && !isAnonymous ? `${type}+login` : type);
+				sessions.set(`${type}/${session}`, now);
+				const url = `https://usher.test/master/${type}/${session}`;
+				if (isBatched) return url;
+				tokenRequests.push(type);
+				return Promise.resolve(url);
+			},
+			getBackupPlayerType: () => BACKUP_TYPES[backupIndex],
+			getBackupPlayerTypes: () => [ BACKUP_TYPES[backupIndex], ...BACKUP_TYPES.filter((type, index) => index !== backupIndex) ],
+			getBackupOptionListUrls(promiseCancellation, types) {
+				const urls = new Map();
+				for (const type of types) {
+					urls.set(type, context.Twitch.getAbsoluteOptionListUrl(null, false, true, type, true));
+				}
+				tokenRequests.push(types.join(','));
+				return Promise.resolve(urls);
+			},
+			setBackupPlayerType(type) { backupIndex = BACKUP_TYPES.indexOf(type); },
+			useLoginForBackup() { isBackupUsingLogin = true; },
+			sortVariantList: optionList => optionList
+		}
+	};
+	context.globalThis = context;
+	vm.createContext(context);
+	vm.runInContext(read('src/player/variants.js'), context, { filename: 'src/player/variants.js' });
+	const variants = vm.runInContext('TW5.player.variants.create()', context);
+
+	async function flush() {
+		for (let index = 0; index < 30; index++) {
+			await new Promise(resolve => setImmediate(resolve));
+		}
+	}
+	async function advanceTo(targetMs) {
+		await flush();
+		for (;;) {
+			timers.sort((a, b) => a.due - b.due);
+			const timer = timers[0];
+			if (!timer || timer.due > targetMs) break;
+			timers.shift();
+			now = timer.due;
+			timer.resolve();
+			await flush();
+		}
+		now = targetMs;
+	}
+	const media = () => queue.filter(segment => typeof segment.dataValue == 'string');
+	const typeOf = segment => /cdn\.test\/([^/]+)\//.exec(segment.dataValue)[1];
+	const heightOf = segment => Number(/cdn\.test\/[^/]+\/\d+\/(\d+)\//.exec(segment.dataValue)[1]);
+	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);
+	return { variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
+}
+
+test('a preroll on page load plays the next backup type when the preferred one has its own ad, at 360p', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		latency: type => ({ site: 100, autoplay: 100, 'picture-by-picture': 150, popout: 100, frontpage: 100 })[type],
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at < 30e3;
+			if (type === 'autoplay') return at < openedAt + 15e3;
+			return false;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(10e3);
+	assert.deepEqual(player.tokenRequests, [ 'site', BACKUP_TYPES.join(',') ], 'all backup tokens in one request');
+	assert.deepEqual(player.mastersFetched(), [ 'site', 'autoplay', 'picture-by-picture' ], 'types tried one after another, only as needed');
+	const queued = player.media();
+	assert.ok(queued.length > 0, 'backup video is queued during the ad');
+	assert.ok(queued.every(segment => player.typeOf(segment) === 'picture-by-picture'));
+	assert.ok(queued.every(segment => player.heightOf(segment) === 360), 'backup capped at 360p');
+	assert.ok(queued[0].queuedAt <= 600, `backup queued quickly (at ${queued[0].queuedAt}ms)`);
+	assert.equal(queued[0].isGap, true);
+	assert.ok(queued.every(segment => !segment.dataValue.includes('/ad/')));
+	assert.equal(player.backupType(), 'picture-by-picture', 'the winner is tried first next time');
+	player.variants.stop();
+});
+
+test('a normal load costs one token request and one playlist pair for the backup', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		latency: () => 100,
+		isAd(type, openedAt, at) {
+			return type === 'site' && at < 30e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(10e3);
+	assert.deepEqual(player.tokenRequests, [ 'site', BACKUP_TYPES.join(',') ]);
+	assert.deepEqual(player.mastersFetched(), [ 'site', 'autoplay' ]);
+	const queued = player.media();
+	assert.ok(queued.length > 0);
+	assert.ok(queued[0].queuedAt <= 400, `backup queued quickly (at ${queued[0].queuedAt}ms)`);
+	player.variants.stop();
+});
+
+test('a slow preferred type does not hold up the backup', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		latency: type => type === 'autoplay' ? 3000 : 100,
+		isAd(type, openedAt, at) {
+			return type === 'site' && at < 30e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(10e3);
+	const queued = player.media();
+	assert.ok(queued.length > 0);
+	assert.equal(player.typeOf(queued[0]), 'picture-by-picture', 'the next type was tried while autoplay was slow');
+	assert.ok(queued[0].queuedAt <= 1200, `backup queued at ${queued[0].queuedAt}ms`);
+	player.variants.stop();
+});
+
+test('when every backup type has its own preroll, the preferred one is waited out', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at < 60e3;
+			return at < openedAt + 15e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(40e3);
+	assert.deepEqual(player.tokenRequests, [ 'site', BACKUP_TYPES.join(',') ], 'one search, no endless retries');
+	const queued = player.media();
+	assert.ok(queued.length > 0, 'backup video is queued once its preroll is over');
+	assert.ok(queued.every(segment => player.typeOf(segment) === 'autoplay'));
+	player.variants.stop();
+});
+
+test('an ad that ends while the backup search is still running does not break anything', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		latency: type => type === 'site' ? 100 : 900,
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at < 2e3;
+			return at < openedAt + 15e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(20e3);
+	assert.ok(player.media().some(segment => player.typeOf(segment) === 'site'), 'main stream plays after the short ad');
+	player.variants.stop();
+});
+
+test('the backup session is reused, so a mid-stream ad switches without a new preroll', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 150e3;
+			return at < openedAt + 15e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(110e3);
+	const tokenRequestsAtStart = player.tokenRequests.length;
+	assert.deepEqual(player.tokenRequests, [ 'site', BACKUP_TYPES.join(',') ], 'backup session opened at stream start');
+	assert.ok(player.media().every(segment => player.typeOf(segment) === 'site'), 'backup only polled in the background');
+	await player.advanceTo(130e3);
+	assert.equal(player.tokenRequests.length, tokenRequestsAtStart, 'no new backup token for the ad break');
+	const backup = player.media().filter(segment => player.typeOf(segment) !== 'site');
+	assert.ok(backup.length > 0, 'backup video is queued during the mid-stream ad');
+	assert.ok(backup[0].queuedAt <= 124e3, `backup starts within a few seconds of the ad (at ${backup[0].queuedAt}ms)`);
+	await player.advanceTo(170e3);
+	assert.equal(player.typeOf(player.media().at(-1)), 'site', 'main stream resumes after the ad');
+	player.variants.stop();
+});
+
+test('switching between an fMP4 main stream and a TS backup starts a new buffer each way', async () => {
+	const player = createPlayer({
+		isFmp4: type => type === 'site',
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 60e3 && at < 90e3;
+			return at < openedAt + 15e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(110e3);
+	const queued = player.media();
+	const firstMain = queued.find(segment => player.typeOf(segment) === 'site');
+	assert.match(firstMain.fmp4.codecString, /^video\/mp4;codecs="avc1/);
+	assert.equal(firstMain.fmp4.initAddress, 'https://cdn.test/init/site.mp4');
+	const backupIndex = queued.findIndex(segment => player.typeOf(segment) !== 'site');
+	assert.ok(backupIndex > 0, 'backup segments were queued');
+	assert.equal(queued[backupIndex].isGap, true, 'fMP4 to TS starts a new buffer');
+	assert.equal(queued[backupIndex].fmp4, null, 'TS segment goes to the worker');
+	const resumeIndex = queued.findIndex((segment, index) => index > backupIndex && player.typeOf(segment) === 'site');
+	assert.ok(resumeIndex > backupIndex, 'main stream resumed');
+	assert.equal(queued[resumeIndex].isGap, true, 'TS to fMP4 starts a new buffer');
+	assert.ok(queued[resumeIndex].fmp4, 'resumed fMP4 segment carries its init and codecs');
+	player.variants.stop();
+});
+
+test('a backup that refuses anonymous viewers (subscriber-only) falls back to the viewer login', async () => {
+	const player = createPlayer({
+		refusesAnonymous: true,
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			return type === 'site' && at < 60e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(20e3);
+	assert.ok(player.tokens.some(token => token.endsWith('+login')), 'a backup token uses the login');
+	assert.ok(player.media().some(segment => player.typeOf(segment) !== 'site'), 'backup video is queued');
+	player.variants.stop();
+});
