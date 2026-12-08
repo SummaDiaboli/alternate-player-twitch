@@ -13,8 +13,7 @@
 					console.error(`[content.js] Failed to send request for third-party extensions: ${chrome.runtime.lastError.message}`);
 			} else {
 				console.log(response.status);
-				// BTTV/FFZ scripts are now injected - they handle their own UI
-				// No need to remove elements - BTTV emotes work via FFZ integration
+				// The background injects FFZ, or BTTV when FFZ is not installed; they handle their own UI.
 			}
 			});
 		}

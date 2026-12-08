@@ -53,10 +53,15 @@ async function insertThirdPartyExtensions(tabId, frameId) {
 
         // console.log('BTTV enabled:', bttvEnabled, 'FFZ enabled:', ffzEnabled);
 
-        if (bttvEnabled) {
-            // BTTV emotes work via FFZ integration (ffzap-bttv addon)
-            // Injecting betterttv.js causes UI issues with emote menu overlay
-            console.log('BTTV detected but skipping injection - using FFZ integration instead');
+        // Experiment (#21): inject BTTV on its own; with FFZ installed, FFZ handles BTTV emotes.
+        if (bttvEnabled && !ffzEnabled) {
+            chrome.scripting.executeScript({
+                target: { tabId: tabId, frameIds: [frameId] },
+                files: ['vendor/betterttv.js'], // Inject local BTTV script
+                world: 'MAIN' // Inject into main world
+            }).then(() => console.log('BTTV injection initiated.')).catch(error => {
+                console.warn('BTTV injection skipped:', error.message);
+            });
         }
 
         if (ffzEnabled) {
