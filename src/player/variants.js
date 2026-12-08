@@ -447,9 +447,10 @@
 			_listNotUpdated(promiseCancellation, reasonText) {
 				// Usually an expired or ended session: drop it and open a new one on the next poll.
 				log.logError(`[List] List 1 not updated. ${reasonText}`);
-				// Only count failures while the stream is live: an offline channel fails too.
-				if (_state === streamStartState && ++this._failureCount >= 2) {
-					// The anonymous backup is refused (e.g. a subscriber-only stream).
+				// Switching to the login is for good on this page and brings back account-tied ads, so
+				// only refusals count (e.g. a subscriber-only stream), not network errors or timeouts,
+				// and only while the stream is live: an offline channel fails too.
+				if (/^Server returned code 40[13]\b/.test(reasonText) && _state === streamStartState && ++this._failureCount >= 2) {
 					Twitch.useLoginForBackup();
 				}
 				this.clearAll();
