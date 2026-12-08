@@ -577,6 +577,7 @@
 			document.querySelector(`input[name="concurrent-loads"][value="${settings.get('concurrentLoadCount')}"]`).checked = true;
 			document.querySelector(`input[name="closed-chat-state-setting"][value="${settings.get('closedChatStateCode')}"]`).checked = true;
 			element('chat-url').selectedIndex = settings.get('isFullChat') ? 0 : settings.get('shouldDimChat') ? 2 : 1;
+			element('chat-extension').value = settings.get('preferredChatExtension');
 			element('scale-image').checked = settings.get('shouldScaleImage');
 			element('allow-volume-boost').checked = settings.get('volumeBoostEnabled');
 			element('follow-raids').checked = settings.get('followRaids');
@@ -708,6 +709,13 @@
 			}
 			chat.applyUrl();
 		});
+		const handleChatExtensionChange = wrapErrors(event => {
+			log.logOk(`[Controls] Chat extension selected ${event.target.value}`);
+			settings.set('preferredChatExtension', event.target.value);
+			// The background reads the setting from storage when the reloaded chat asks for it.
+			settings.flushChanges();
+			chat.applyUrl();
+		});
 		const handleSettingsImportFileSelect = wrapErrors(event => {
 			if (event.target.files.length === 1) {
 				settings.importSettings(event.target.files[0]);
@@ -769,6 +777,7 @@
 			element('stream-variant').addEventListener('change', handleStreamVariantChange);
 			element('change-volume-with-wheel').addEventListener('change', handleWheelVolumeChange);
 			element('chat-url').addEventListener('change', handleChatAddressChange);
+			element('chat-extension').addEventListener('change', handleChatExtensionChange);
 			element('settings-import-file-picker').addEventListener('change', handleSettingsImportFileSelect);
 			startWheelVolumeChange();
 			setState(launchState);

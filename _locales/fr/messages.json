@@ -1248,5 +1248,11 @@
 	},
 	"F1610": {
 		"message": "Annuler"
+	},
+	"F1612": {
+		"message": "Extension du chat"
+	},
+	"A1613": {
+		"message": "Utilisée dans le chat lorsque FrankerFaceZ et BetterTTV sont tous deux installés et activés. Si une seule est installée, c’est elle qui est utilisée. Le chat se recharge lorsque vous la changez."
 	}
 }
