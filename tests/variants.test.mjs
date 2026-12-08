@@ -13,7 +13,7 @@ const BACKUP_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ]
 //   isAd(type, sessionOpenedAt, segmentStartMs) -> boolean
 //   isFmp4(type) -> boolean
 //   latency?(type) -> ms each playlist request takes (default 0)
-//   refusesAnonymous?: backup media playlists of anonymous sessions fail
+//   anonymousError?: backup media playlists of anonymous sessions fail with this loader error
 // }
 const HEIGHTS = { site: [ 1080, 720, 360, 160 ], autoplay: [ 360, 160 ], 'picture-by-picture': [ 360, 160 ], popout: [ 1080, 720, 360, 160 ], frontpage: [ 1080, 720, 360, 160 ] };
 function createPlayer(scenario) {
@@ -171,7 +171,7 @@ function createPlayer(scenario) {
 						isDone = true;
 						if (promiseCancellation) promiseCancellation.replaceHandler(null);
 						if (master) resolve(masterPlaylist(master[1], master[2]));
-						else if (media && scenario.refusesAnonymous && anonymousSessions.has(media[2])) reject('HTTP 403');
+						else if (media && scenario.anonymousError && anonymousSessions.has(media[2])) reject(scenario.anonymousError);
 						else if (media) resolve(mediaPlaylist(media[1], media[2], media[3]));
 						else reject(`unknown URL ${url}`);
 					};
@@ -385,7 +385,7 @@ test('switching between an fMP4 main stream and a TS backup starts a new buffer 
 
 test('a backup that refuses anonymous viewers (subscriber-only) falls back to the viewer login', async () => {
 	const player = createPlayer({
-		refusesAnonymous: true,
+		anonymousError: 'Server returned code 403',
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
 			return type === 'site' && at < 60e3;
@@ -395,5 +395,20 @@ test('a backup that refuses anonymous viewers (subscriber-only) falls back to th
 	await player.advanceTo(20e3);
 	assert.ok(player.tokens.some(token => token.endsWith('+login')), 'a backup token uses the login');
 	assert.ok(player.media().some(segment => player.typeOf(segment) !== 'site'), 'backup video is queued');
+	player.variants.stop();
+});
+
+test('network errors on the anonymous backup do not switch it to the viewer login', async () => {
+	const player = createPlayer({
+		anonymousError: 'Server returned code 0',
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			return type === 'site' && at < 60e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(30e3);
+	assert.ok(player.tokens.length > 1 + BACKUP_TYPES.length, 'the backup kept retrying');
+	assert.ok(player.tokens.every(token => !token.endsWith('+login')), 'still anonymous');
 	player.variants.stop();
 });

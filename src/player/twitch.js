@@ -428,7 +428,14 @@
 						return;
 					}
 					debug.saveStreamToken(`DeviceId=${_deviceId} ViewerToken=${Boolean(_viewerToken)} PlayerType=${playerType} Anonymous=${isAnonymous}\n${token}`, true);
-					urls.set(playerType, createOptionListUrl(token, signature, false, true));
+					try {
+						urls.set(playerType, createOptionListUrl(token, signature, false, true));
+					} catch (reasonValue) {
+						if (typeof reasonValue != 'string') {
+							throw reasonValue;
+						}
+						urls.set(playerType, reasonValue);
+					}
 				});
 				return urls;
 			});
@@ -492,6 +499,10 @@
 			const tokenData = JSON.parse(token);
 			assert(tokenData.channel === _channelCode);
 			if (tokenData.ci_gb) {
+				if (isAdFree) {
+					// Only the backup is affected: fail this player type, not the player.
+					throw 'Backup stream token is for an encrypted stream';
+				}
 				debug.finishAndShowMessage('J0217');
 			}
 			if (_channelId === '') {
