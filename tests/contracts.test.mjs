@@ -254,7 +254,7 @@ test('log severity names resolve to exported log methods', () => {
 
 test('vendored scripts and workers resolve from their grouped folders', () => {
 	const workerSource = read('worker/worker.js');
-	assert.match(read(BACKGROUND_ENTRY_JS), /files: \['vendor\/avalon\.js'\]/);
+	assert.match(read(BACKGROUND_ENTRY_JS), /files: \[chatExtension === 'bttv' \? 'vendor\/betterttv\.js' : 'vendor\/avalon\.js'\]/);
 	assert.match(read('src/shared/helpers.js'), /scriptElement\.src = 'vendor\/pointerevent\.js'/);
 	assert.match(playerCode, /new Worker\('\/worker\/worker\.js'\)/);
 	assert.match(playerCode, /new Worker\('\/worker\/recycler\.js'\)/);
@@ -408,7 +408,7 @@ test('split module exposes the split-view API through a factory', () => {
 	assert.match(read('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
 	assert.match(read('player.html'), /<use xlink:href=#svg-split \/>/);
 	assert.match(read('src/player/mediaQuery.js'), /playerHeightPx <= 0[\s\S]*?split-mode[\s\S]*?return;/);
-	assert.match(background, /FFZ injection skipped:/);
+	assert.match(background, /\$\{name\} injection skipped:/);
 });
 
 test('stats module exposes the statistics API through a factory', () => {

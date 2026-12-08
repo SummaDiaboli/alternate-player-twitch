@@ -205,6 +205,8 @@ const settings = (() => {
 		isFullChat: setting.create(true),
 		shouldDimChat: setting.create(false),
 		followRaids: setting.create(false),
+		// Which chat extension the chat frame gets when both FFZ and BTTV are installed.
+		preferredChatExtension: setting.createEnum('ffz', [ 'ffz', 'bttv' ]),
 		interfaceLanguage: setting.createEnum('auto', [ 'auto', 'en', 'ru', 'fr', 'es', 'de' ]),
 		uiSize: setting.createRange(isMobileDevice() ? 115 : 100, 50, 200),
 		autoHideInterval: setting.createRange(4, .5, 60),

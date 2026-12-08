@@ -31,7 +31,7 @@ When you visit a Twitch channel page, the extension detects whether the channel 
 - **Chat integration**: floating or panel chat with configurable position, size, and behaviour; links open in new tabs
 - **Raid following**: optional setting that switches the player to the raid destination; raids are detected from the loaded Twitch chat panel
 - **FFZ (FrankerFaceZ) support**: automatically injects FFZ into the chat frame when the FFZ extension is installed
-- **BTTV (BetterTTV) support**: injected into the chat when FFZ is not installed; with FFZ, its BTTV emote support is used instead, to avoid double injection
+- **BTTV (BetterTTV) support**: injected into the chat when installed. With both BTTV and FFZ installed, the “Chat extension” setting picks which one (FFZ by default); only one is injected
 - **Volume boost**: optional setting to raise the volume above 100% (up to 200%) for quiet streams
 - **Theming**: multiple built-in colour presets for the player UI
 - **Statistics overlay**: detailed real-time stats including video/audio codec, bitrate, segment info, buffer health, stream delay, and dropped frames

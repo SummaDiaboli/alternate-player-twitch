@@ -1259,5 +1259,12 @@
 	"F1610": {
 		"message": "Cancel",
 		"description": "Button that closes the add channel dialog without changes."
+	},
+	"F1612": {
+		"message": "Chat extension",
+		"description": "Setting name: which chat extension to use when both are installed."
+	},
+	"A1613": {
+		"message": "Used in the chat when both FrankerFaceZ and BetterTTV are installed and enabled. If only one of them is installed, that one is used. The chat reloads when you change it."
 	}
 }
