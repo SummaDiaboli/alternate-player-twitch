@@ -226,9 +226,20 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 			}
 		}
 	};
+	const parentPosted = [];
+	// Stands in for src/player/fullscreen.js; tests/fullscreen.test.mjs covers the real one.
+	const fullscreenCalls = [];
+	const fullscreenObject = {
+		delegate: null,
+		remoteStates: [],
+		enable() { fullscreenCalls.push('enable'); return true; },
+		disable() { fullscreenCalls.push('disable'); return true; },
+		delegateToParent(request) { this.delegate = request; },
+		setRemoteState(isEnabled) { this.remoteStates.push(isEnabled); }
+	};
 	const windowObject = {
 		listeners: {},
-		parent: { postMessage() {} },
+		parent: { postMessage(message, origin) { parentPosted.push({ message, origin }); } },
 		addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
 		fire(type, event) { for (const handler of this.listeners[type] || []) handler(event); }
 	};
@@ -241,6 +252,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		history: historyObject,
 		settings: settingsObject,
 		events: eventsObject,
+		fullscreenMode: fullscreenObject,
 		log: { logOk() {}, logInfo() {}, logError() {} },
 		Option: FakeOption,
 		URL,
@@ -295,8 +307,19 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		registry.get('split-channel-input').value = value;
 		registry.get('split-channel-add').fire('click');
 	};
+	const sendParentMessage = data => windowObject.fire('message', {
+		origin: locationObject.origin,
+		data,
+		source: windowObject.parent
+	});
+	const messagesFor = (tile, type) => frameOf(tile).contentWindow.posted.filter(entry => entry.message.type === type).map(entry => entry.message);
 	return {
 		audioMessagesFor,
+		fullscreenCalls,
+		fullscreenObject,
+		messagesFor,
+		parentPosted,
+		sendParentMessage,
 		changeStoredValue,
 		chatFrameSrc: () => registry.get('split-chat').src,
 		chatSelect,
@@ -549,4 +572,48 @@ test('the add-stream dialog is inside the fullscreen element, so it shows in ful
 	assert.match(read('src/player/fullscreen.js'), /return element\('player-and-chat'\);/);
 	assert.match(divContent(playerHtml, 'player-and-chat'), /<div id=split-dialog[\s>]/);
 	assert.equal(playerHtml.match(/id=split-dialog[\s>]/g).length, 1);
+});
+
+test('a split stream sends its fullscreen requests to the split view', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	assert.equal(typeof harness.fullscreenObject.delegate, 'function', 'fullscreen is handed to the split view');
+	harness.fullscreenObject.delegate(true);
+	harness.fullscreenObject.delegate(false);
+	const requests = harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-fullscreen');
+	assert.deepEqual(requests.map(entry => entry.message.enabled), [ true, false ]);
+	assert.ok(requests.every(entry => entry.origin === 'chrome-extension://test'));
+});
+
+test('a split stream follows the fullscreen state the split view reports', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	harness.sendParentMessage({ type: 'tw5-split-fullscreen-state', enabled: true });
+	harness.sendParentMessage({ type: 'tw5-split-fullscreen-state', enabled: false });
+	assert.deepEqual(harness.fullscreenObject.remoteStates, [ true, false ]);
+	harness.windowObject.fire('message', { origin: 'https://evil.test', data: { type: 'tw5-split-fullscreen-state', enabled: true } });
+	assert.deepEqual(harness.fullscreenObject.remoteStates, [ true, false ], 'other origins are ignored');
+});
+
+test('the split view goes fullscreen when a stream asks, and tells every stream', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-fullscreen', enabled: true });
+	assert.deepEqual(harness.fullscreenCalls, [ 'enable' ]);
+	harness.events.sendEvent('fullscreen-mode-changed', true);
+	for (const tile of harness.tiles()) {
+		assert.deepEqual({ ...harness.messagesFor(tile, 'tw5-split-fullscreen-state').at(-1) }, { type: 'tw5-split-fullscreen-state', enabled: true });
+	}
+	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-fullscreen', enabled: false });
+	assert.deepEqual(harness.fullscreenCalls, [ 'enable', 'disable' ]);
+	harness.events.sendEvent('fullscreen-mode-changed', false);
+	assert.equal(harness.messagesFor(harness.tiles()[0], 'tw5-split-fullscreen-state').at(-1).enabled, false);
+});
+
+test('a reloaded split stream gets the current fullscreen state', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.events.sendEvent('fullscreen-mode-changed', true);
+	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-ready' });
+	assert.deepEqual(harness.messagesFor(harness.tiles()[0], 'tw5-split-fullscreen-state').map(message => message.enabled), [ true, true ]);
 });

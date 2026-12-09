@@ -7,6 +7,9 @@
 		const splitAudioMessage = 'tw5-split-audio';
 		const splitSelectMessage = 'tw5-split-select';
 		const splitMuteMessage = 'tw5-split-mute';
+		// A stream asks the split view to enter or leave fullscreen; the split view reports its state.
+		const splitFullscreenMessage = 'tw5-split-fullscreen';
+		const splitFullscreenStateMessage = 'tw5-split-fullscreen-state';
 		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
@@ -24,6 +27,7 @@
 		// The Twitch site theme, saved by the content script (src/content/chatTheme.js).
 		// null until read: the chat waits for it, so it doesn't load in the wrong theme first.
 		let _isDarkTheme = null;
+		let _isFullscreen = false;
 		let _chatChannelSelect = null;
 		let _emptyTile = null;
 		let _dialogIsOpen = false;
@@ -72,6 +76,20 @@
 		function postToChild(tile, message) {
 			if (tile.frame.contentWindow) {
 				tile.frame.contentWindow.postMessage(message, location.origin);
+			}
+		}
+
+		function sendFullscreenState(tile) {
+			postToChild(tile, {
+				type: splitFullscreenStateMessage,
+				enabled: _isFullscreen
+			});
+		}
+
+		function handleFullscreenChange(isEnabled) {
+			_isFullscreen = isEnabled;
+			for (const tile of _tiles) {
+				sendFullscreenState(tile);
 			}
 		}
 
@@ -585,6 +603,16 @@
 			switch (event.data.type) {
 			  case splitReadyMessage:
 				sendAudioState(tile);
+				sendFullscreenState(tile);
+				break;
+
+			  case splitFullscreenMessage:
+				// The stream's click allows this frame to request fullscreen too.
+				if (event.data.enabled) {
+					fullscreenMode.enable();
+				} else {
+					fullscreenMode.disable();
+				}
 				break;
 
 			  case splitSelectMessage:
@@ -701,12 +729,22 @@
 				}
 			}
 			window.addEventListener('message', wrapErrors(event => {
-				if (event.origin !== location.origin || !isObject(event.data) || event.data.type !== splitAudioMessage) {
+				if (event.origin !== location.origin || !isObject(event.data)) {
 					return;
 				}
-				TW5.player.splitAudio.isMuted = Boolean(event.data.muted);
-				applyMutedState();
+				if (event.data.type === splitAudioMessage) {
+					TW5.player.splitAudio.isMuted = Boolean(event.data.muted);
+					applyMutedState();
+				} else if (event.data.type === splitFullscreenStateMessage) {
+					fullscreenMode.setRemoteState(Boolean(event.data.enabled));
+				}
 			}));
+			fullscreenMode.delegateToParent(isEnabled => {
+				window.parent.postMessage({
+					type: splitFullscreenMessage,
+					enabled: isEnabled
+				}, location.origin);
+			});
 			document.addEventListener('pointerdown', reportSelect, {
 				capture: true,
 				passive: true
@@ -752,6 +790,7 @@
 			element('split-add').addEventListener('click', openDialog);
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
+			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
 			startThemeSync();
 			for (let index = 0; index < channelsToStart.length; ++index) {
 				addTile(channelsToStart[index], index !== 0);
