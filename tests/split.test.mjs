@@ -877,6 +877,18 @@ test('a stream says when a click was on its controls', () => {
 	assert.deepEqual(selects(), [ true, false ]);
 });
 
+test('the focus that follows a click on a stream is not reported again', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	const selects = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-select').map(entry => entry.message.fromControls);
+	harness.documentObject.fire('pointerdown', { target: { closest: selector => selector === '.panel' ? {} : null } });
+	harness.windowObject.fire('focus', {});
+	assert.deepEqual(selects(), [ true ], 'the click already said where it was');
+	harness.runTimers();
+	harness.windowObject.fire('focus', {});
+	assert.deepEqual(selects(), [ true, false ], 'focus from the keyboard still selects');
+});
+
 test('in focus, using a small stream\'s controls does not make it the main one', () => {
 	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);

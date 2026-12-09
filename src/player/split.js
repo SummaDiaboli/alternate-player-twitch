@@ -1337,11 +1337,23 @@
 					enabled: isEnabled
 				}, location.origin);
 			});
-			document.addEventListener('pointerdown', reportSelect, {
+			// A click also focuses the stream; that focus was already reported by the click.
+			let isPointerPressed = false;
+			document.addEventListener('pointerdown', event => {
+				isPointerPressed = true;
+				setTimeout(() => {
+					isPointerPressed = false;
+				}, 0);
+				reportSelect(event);
+			}, {
 				capture: true,
 				passive: true
 			});
-			window.addEventListener('focus', reportSelect);
+			window.addEventListener('focus', () => {
+				if (!isPointerPressed) {
+					reportSelect();
+				}
+			});
 			applyMutedState();
 			window.parent.postMessage({
 				type: splitReadyMessage,
