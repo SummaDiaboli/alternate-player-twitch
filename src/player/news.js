@@ -106,39 +106,37 @@
 				openWindow(false);
 			}
 		}
+		// The extension is installed from this repo: an update is a newer version in its manifest on main.
+		const updateManifestUrl = 'https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/manifest.json';
 		function assertExtensionUpdate() {
-			const updateCheckInterval = 1e3 * 60 * 60 * 24 * 5;
-			const UPDATE_INSTALLATION_IN_PROGRESS = 1e3 * 60 * 60 * 24 * 3;
+			// Checked once a day. Until the viewer updates, each check shows the banner again.
+			const updateCheckInterval = 1e3 * 60 * 60 * 24;
 			const now = Date.now();
-			let lastCheck = settings.get('lastExtensionUpdateCheck');
-			if (Math.abs(now - Math.abs(lastCheck)) < updateCheckInterval) {
+			const lastCheck = Math.abs(settings.get('lastExtensionUpdateCheck'));
+			if (Math.abs(now - lastCheck) < updateCheckInterval) {
 				return;
 			}
 			wait(null, 900).then(() => {
-				return loader.loadJson(null, `https://coolcmd.github.io/tw5/version.json?${now}`, 3e4, 'extension update', false);
+				return loader.loadJson(null, `${updateManifestUrl}?${now}`, 3e4, 'extension update', false);
 			}).then(result => {
 				let isUpdateAvailable = false;
 				try {
-					const {supportedVersion: {chrome: {extensionVersion2, browserVersion}}} = result;
-					assert(isNonEmptyString(extensionVersion2) && Number.isSafeInteger(browserVersion));
-					isUpdateAvailable = getBrowserEngineVersion() >= browserVersion && convertVersionToMilliseconds(extensionVersion) < convertVersionToMilliseconds(extensionVersion2);
+					const latestVersion = result && result.version;
+					assert(isNonEmptyString(latestVersion) && /^\d+\.\d+\.\d+(?:\.\d+)?$/.test(latestVersion));
+					isUpdateAvailable = convertVersionToMilliseconds(extensionVersion) < convertVersionToMilliseconds(latestVersion);
 				} catch (exception) {
-					throw String(exception);
+					throw `Unexpected manifest ${String(exception)}`;
 				}
-				if (!isUpdateAvailable) {
-					lastCheck = now;
-				} else if (lastCheck >= 0) {
-					lastCheck = -(now - (updateCheckInterval - UPDATE_INSTALLATION_IN_PROGRESS));
-				} else {
-					lastCheck = -now;
+				settings.set('lastExtensionUpdateCheck', now);
+				settings.flushChanges();
+				if (isUpdateAvailable) {
+					log.logOk(`[News] Version ${result.version} is available, ${extensionVersion} is installed`);
 					windowModule.open('extension-update');
 				}
-				settings.set('lastExtensionUpdateCheck', lastCheck);
-				settings.flushChanges();
 			}).catch(wrapErrors(reasonValue => {
 				if (typeof reasonValue == 'string') {
 					log.logError(`[News] Failed to check for extension update. ${reasonValue}`);
-					settings.set('lastExtensionUpdateCheck', lastCheck < 0 ? -now : now);
+					settings.set('lastExtensionUpdateCheck', now);
 					settings.flushChanges();
 				} else {
 					throw reasonValue;
