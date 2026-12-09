@@ -16,7 +16,7 @@ class ClassList {
 	}
 }
 
-function createChatFrame(storedTheme) {
+function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extension://player' ]) {
 	let now = 1000;
 	const storedValues = storedTheme ? { tw5ChatTheme: storedTheme } : {};
 	const writes = [];
@@ -41,7 +41,7 @@ function createChatFrame(storedTheme) {
 		TW5: {},
 		window: windowObject,
 		document: documentObject,
-		location: { pathname: '/popout/alpha/chat' },
+		location: { pathname: '/popout/alpha/chat', ancestorOrigins },
 		performance: { now: () => now },
 		log: { logOk() {} },
 		MutationObserver: class {
@@ -121,5 +121,19 @@ test('an old click does not count as choosing a theme', () => {
 	frame.advance(5000);
 	frame.twitchSetsTheme('light');
 	assert.equal(frame.storedTheme(), 'dark');
+	assert.equal(frame.rootTheme(), 'dark');
+});
+
+test('a Twitch chat embedded on another website is left alone', () => {
+	const frame = createChatFrame('dark', [ 'https://example.com' ]);
+	assert.equal(frame.rootTheme(), 'light', 'the saved theme is not applied');
+	frame.userInput('pointerdown');
+	frame.twitchSetsTheme('dark');
+	frame.twitchSetsTheme('light');
+	assert.deepEqual(frame.writes, [], 'nothing is saved');
+});
+
+test('a player chat nested deeper inside the player still syncs', () => {
+	const frame = createChatFrame('dark', [ 'chrome-extension://player', 'chrome-extension://player' ]);
 	assert.equal(frame.rootTheme(), 'dark');
 });

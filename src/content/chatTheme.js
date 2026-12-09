@@ -87,9 +87,20 @@
 			observeClassChanges(handleClassChange);
 		}
 
+		// Only chats inside the player are synced, not Twitch chats embedded on other websites.
+		// The player's pages are extension pages; ancestorOrigins lists the frames above this one.
+		function isInsidePlayer() {
+			const ancestorOrigins = location.ancestorOrigins;
+			if (!ancestorOrigins) {
+				return true;
+			}
+			const topOrigin = ancestorOrigins[ancestorOrigins.length - 1];
+			return typeof topOrigin == 'string' && topOrigin.startsWith('chrome-extension://');
+		}
+
 		function start() {
 			if (window.top !== window) {
-				if (chatPathPattern.test(location.pathname)) {
+				if (chatPathPattern.test(location.pathname) && isInsidePlayer()) {
 					startFrameSync();
 				}
 				return;
