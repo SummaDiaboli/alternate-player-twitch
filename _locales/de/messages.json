@@ -1272,5 +1272,14 @@
 	},
 	"A1619": {
 		"message": "Raster-Layout: alle Streams gleich groß."
+	},
+	"A1620": {
+		"message": "Kleine Streams: automatisch, daneben bei breiten und darunter bei hohen Fenstern."
+	},
+	"A1621": {
+		"message": "Kleine Streams: neben dem Hauptstream."
+	},
+	"A1622": {
+		"message": "Kleine Streams: unter dem Hauptstream."
 	}
 }

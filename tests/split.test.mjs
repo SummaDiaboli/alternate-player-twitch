@@ -147,7 +147,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	for (const [ tagName, id ] of [
 		[ 'div', 'split-view' ], [ 'div', 'split-grid' ], [ 'div', 'split-chat-panel' ],
 		[ 'select', 'split-chat-channel' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
-		[ 'button', 'split-chat-hide' ], [ 'button', 'split-layout' ],
+		[ 'button', 'split-chat-hide' ], [ 'button', 'split-layout' ], [ 'button', 'split-strip' ],
 		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
 		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
 		[ 'button', 'toggle-split' ]
@@ -199,6 +199,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		shouldDimChat: false,
 		splitChatHidden: false,
 		splitLayout: 'grid',
+		splitStripPosition: 'auto',
 		...options.settingsValues
 	};
 	const settingsObject = {
@@ -261,6 +262,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		Option: FakeOption,
 		URL,
 		URLSearchParams,
+		ResizeObserver: options.ResizeObserver,
 		NodeList: class NodeList {},
 		HTMLCollection: class HTMLCollection {},
 		navigator: { userAgent: 'Chrome/120', userAgentData: { brands: [], mobile: false } },
@@ -806,4 +808,62 @@ test('closing the main stream in focus makes another the main one, with its audi
 	assert.equal(mainTiles(harness).length, 1);
 	const main = mainTiles(harness)[0];
 	assert.equal(isMuted(harness, main), false);
+});
+
+const stripSide = harness => harness.grid.classList.contains('split-strip-side') ? 'side' : harness.grid.classList.contains('split-strip-bottom') ? 'bottom' : '';
+
+test('auto puts the small streams beside on wide windows and below on tall ones', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.grid.rect = { ...harness.grid.rect, width: 1600, height: 800 };
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.equal(stripSide(harness), 'side');
+	harness.grid.rect = { ...harness.grid.rect, width: 900, height: 900 };
+	harness.windowObject.fire('resize', {});
+	assert.equal(stripSide(harness), 'bottom');
+});
+
+test('the strip button, shown only in focus, cycles auto, side and bottom', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.grid.rect = { ...harness.grid.rect, width: 1600, height: 800 };
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	const stripButton = harness.registry.get('split-strip');
+	assert.equal(stripButton.hidden, true, 'hidden in the grid layout');
+	harness.registry.get('split-layout').fire('click');
+	assert.equal(stripButton.hidden, false);
+	assert.equal(stripButton.title, 'A1620');
+	stripButton.fire('click');
+	assert.equal(harness.settingsValues.splitStripPosition, 'side');
+	assert.equal(stripButton.title, 'A1621');
+	assert.equal(stripSide(harness), 'side');
+	stripButton.fire('click');
+	assert.equal(harness.settingsValues.splitStripPosition, 'bottom');
+	assert.equal(stripButton.title, 'A1622');
+	assert.equal(stripSide(harness), 'bottom', 'forced even on a wide window');
+	stripButton.fire('click');
+	assert.equal(harness.settingsValues.splitStripPosition, 'auto');
+	assert.equal(stripSide(harness), 'side');
+});
+
+test('focus layout CSS has a bottom strip', () => {
+	const css = read('player.css');
+	assert.match(css, /#split-grid\.split-layout-focus\.split-strip-bottom \.tile-main\{grid-column:1\/-1;grid-row:1\}/);
+	assert.match(css, /#split-grid\.split-layout-focus\.split-strip-bottom \.split-tile:not\(\.tile-main\)\{grid-column:auto;grid-row:2\}/);
+	assert.match(read('src/shared/settings.js'), /splitStripPosition: setting\.createEnum\('auto', \[ 'auto', 'side', 'bottom' \]\)/);
+});
+
+test('auto also follows the split area when the chat is hidden or resized', () => {
+	const observed = [];
+	class ResizeObserver {
+		constructor(callback) { this.callback = callback; }
+		observe(target) { observed.push({ target, callback: this.callback }); }
+	}
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' }, ResizeObserver });
+	harness.grid.rect = { ...harness.grid.rect, width: 1100, height: 800 };
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.equal(stripSide(harness), 'bottom');
+	const gridObserver = observed.find(entry => entry.target === harness.grid);
+	assert.ok(gridObserver, 'the split area is observed');
+	harness.grid.rect = { ...harness.grid.rect, width: 1440, height: 800 };
+	gridObserver.callback([]);
+	assert.equal(stripSide(harness), 'side');
 });

@@ -1272,5 +1272,14 @@
 	},
 	"A1619": {
 		"message": "Disposition en grille : tous les streams de la même taille."
+	},
+	"A1620": {
+		"message": "Petits streams : placement automatique, à côté dans une fenêtre large et en dessous dans une fenêtre haute."
+	},
+	"A1621": {
+		"message": "Petits streams : à côté du stream principal."
+	},
+	"A1622": {
+		"message": "Petits streams : sous le stream principal."
 	}
 }

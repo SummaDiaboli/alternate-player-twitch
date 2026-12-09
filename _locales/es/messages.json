@@ -1272,5 +1272,14 @@
 	},
 	"A1619": {
 		"message": "Diseño en cuadrícula: todas las transmisiones del mismo tamaño."
+	},
+	"A1620": {
+		"message": "Transmisiones pequeñas: automático, al lado en ventanas anchas y debajo en ventanas altas."
+	},
+	"A1621": {
+		"message": "Transmisiones pequeñas: al lado de la principal."
+	},
+	"A1622": {
+		"message": "Transmisiones pequeñas: debajo de la principal."
 	}
 }

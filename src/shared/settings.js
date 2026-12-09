@@ -205,6 +205,8 @@ const settings = (() => {
 		splitChatHidden: setting.create(false),
 		// grid: all streams the same size; focus: the selected stream large, the others in a strip.
 		splitLayout: setting.createEnum('grid', [ 'grid', 'focus' ]),
+		// Where the small streams of the focus layout go; auto picks by the window's shape.
+		splitStripPosition: setting.createEnum('auto', [ 'auto', 'side', 'bottom' ]),
 		isFullChat: setting.create(true),
 		shouldDimChat: setting.create(false),
 		followRaids: setting.create(false),

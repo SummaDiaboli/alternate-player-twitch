@@ -1290,5 +1290,17 @@
 	"A1619": {
 		"message": "Grid layout: all streams the same size.",
 		"description": "Tooltip for the split-view button that switches back to the grid layout."
+	},
+	"A1620": {
+		"message": "Small streams: placed automatically, beside on wide windows and below on tall ones.",
+		"description": "Tooltip for the split-view strip button when small streams are placed automatically."
+	},
+	"A1621": {
+		"message": "Small streams: beside the main stream.",
+		"description": "Tooltip for the split-view strip button when small streams are beside the main stream."
+	},
+	"A1622": {
+		"message": "Small streams: below the main stream.",
+		"description": "Tooltip for the split-view strip button when small streams are below the main stream."
 	}
 }

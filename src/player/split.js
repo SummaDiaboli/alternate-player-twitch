@@ -554,6 +554,38 @@
 				layoutButton.title = TW5.messages.getMessageText(isFocus ? 'A1619' : 'A1618');
 				layoutButton.setAttribute('aria-label', layoutButton.title);
 			}
+			applyStripPosition();
+		}
+
+		// Small streams go beside the main one on wide windows (16:9 and wider) and below it otherwise.
+		const sideStripMinAspectRatio = 1.5;
+		const stripPositions = [ 'auto', 'side', 'bottom' ];
+		const stripPositionMessages = { auto: 'A1620', side: 'A1621', bottom: 'A1622' };
+		const stripPositionIcons = { auto: '◰', side: '◨', bottom: '⬓' };
+
+		function applyStripPosition() {
+			const isFocus = settings.get('splitLayout') === 'focus';
+			const position = settings.get('splitStripPosition');
+			let isSide = position === 'side';
+			if (position === 'auto') {
+				const rect = getGridElement().getBoundingClientRect();
+				isSide = rect.height > 0 && rect.width / rect.height >= sideStripMinAspectRatio;
+			}
+			getGridElement().classList.toggle('split-strip-side', isFocus && isSide);
+			getGridElement().classList.toggle('split-strip-bottom', isFocus && !isSide);
+			const stripButton = element('split-strip');
+			if (stripButton) {
+				stripButton.hidden = !isFocus;
+				stripButton.textContent = stripPositionIcons[position];
+				stripButton.title = TW5.messages.getMessageText(stripPositionMessages[position]);
+				stripButton.setAttribute('aria-label', stripButton.title);
+			}
+		}
+
+		function cycleStripPosition() {
+			const position = settings.get('splitStripPosition');
+			settings.set('splitStripPosition', stripPositions[(stripPositions.indexOf(position) + 1) % stripPositions.length]);
+			applyStripPosition();
 		}
 
 		function toggleLayout() {
@@ -844,6 +876,13 @@
 			document.body.classList.toggle('split-chat-hidden', settings.get('splitChatHidden'));
 			element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
 			element('split-layout').addEventListener('click', toggleLayout);
+			element('split-strip').addEventListener('click', cycleStripPosition);
+			// The split area also changes shape when the chat is hidden or resized, not only with the window.
+			if (typeof ResizeObserver == 'function') {
+				new ResizeObserver(wrapErrors(applyStripPosition)).observe(getGridElement());
+			} else {
+				window.addEventListener('resize', wrapErrors(applyStripPosition));
+			}
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
 			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
