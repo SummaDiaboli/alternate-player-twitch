@@ -22,7 +22,7 @@ body.split-mode{background:#000}
 .split-tile-button{flex:none;display:flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;padding:0 .35rem;border:0;border-radius:.125rem;color:#fff;background:rgba(24,24,27,.85)!important;cursor:pointer}
 .split-tile-button:hover{background:rgb(var(--selection-color,145,71,255))!important}
 .split-tile-button svg{width:1.15rem;height:1.15rem}
-.split-tile.tile-muted .split-tile-name{opacity:.65}
+.split-tile.tile-muted .split-tile-name{opacity:.65}.split-tile-audio{display:none;position:absolute;z-index:3;top:.3rem;left:.35rem;width:1.25rem;height:1.25rem;color:#fff;filter:drop-shadow(0 0 .125rem #000)}.split-tile-audio svg{width:100%;height:100%;fill:currentColor;transform:none}.split-tile:not(.tile-muted) .split-tile-audio{display:block}.split-tile:not(.tile-muted) .split-tile-header{padding-left:1.9rem}
 .split-empty{display:flex;align-items:center;justify-content:center;align-self:stretch;width:auto;height:auto;padding:0;border:2px solid transparent;border-radius:0;color:rgba(255,255,255,.6);background:#111!important;font-size:2.5rem;line-height:1;cursor:pointer}
 .split-empty:hover{color:#fff;background:#1c1c20!important}
 #split-chat-panel{flex:0 0 340px;display:flex;flex-direction:column;min-width:180px;max-width:70%;background:#000}

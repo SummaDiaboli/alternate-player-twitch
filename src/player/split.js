@@ -549,6 +549,15 @@
 			});
 			tileElement.appendChild(removeButton);
 
+			// Always visible while this stream has sound (CSS), so it is clear which one is heard.
+			const audioBadge = document.createElement('div');
+			audioBadge.className = 'split-tile-audio';
+			audioBadge.title = TW5.messages.getMessageText('A1624');
+			audioBadge.setAttribute('role', 'img');
+			audioBadge.setAttribute('aria-label', audioBadge.title);
+			audioBadge.appendChild(createToolbarIcon('#svg-mute-false'));
+			tileElement.appendChild(audioBadge);
+
 			const tile = {
 				channel,
 				element: tileElement,

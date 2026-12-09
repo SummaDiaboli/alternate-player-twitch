@@ -1284,5 +1284,8 @@
 	},
 	"A1623": {
 		"message": "Ziehen, um die kleinen Streams zu vergrößern oder zu verkleinern."
+	},
+	"A1624": {
+		"message": "Dieser Stream ist hörbar."
 	}
 }

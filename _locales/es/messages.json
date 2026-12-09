@@ -1284,5 +1284,8 @@
 	},
 	"A1623": {
 		"message": "Arrastra para cambiar el tamaño de las transmisiones pequeñas."
+	},
+	"A1624": {
+		"message": "Esta transmisión tiene sonido."
 	}
 }

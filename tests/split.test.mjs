@@ -1184,3 +1184,21 @@ test('the toolbar fullscreen button uses the player icons and shows how to exit'
 	harness.events.sendEvent('fullscreen-mode-changed', false);
 	assert.equal(iconUse().getAttribute('href'), '#svg-fullscreen-false');
 });
+
+test('a speaker badge shows which streams have sound', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	for (const tile of harness.tiles()) {
+		const badge = tile.children.find(child => child.classList.contains('split-tile-audio'));
+		assert.ok(badge, 'on the stream itself, not in the header that hides');
+		assert.equal(badge.title, 'A1624');
+		assert.equal(badge.getAttribute('role'), 'img');
+		assert.equal(badge.getAttribute('aria-label'), 'A1624');
+		const use = badge.children.find(child => child.tagName.toLowerCase() === 'svg').children[0];
+		assert.equal(use.getAttribute('href'), '#svg-mute-false');
+	}
+	const css = read('player.css');
+	assert.match(css, /\.split-tile-audio\{display:none;position:absolute;/);
+	assert.match(css, /\.split-tile:not\(\.tile-muted\) \.split-tile-audio\{display:block\}/);
+	assert.match(css, /\.split-tile:not\(\.tile-muted\) \.split-tile-header\{padding-left:1\.9rem\}/);
+});

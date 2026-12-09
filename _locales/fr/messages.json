@@ -1284,5 +1284,8 @@
 	},
 	"A1623": {
 		"message": "Faites glisser pour redimensionner les petits streams."
+	},
+	"A1624": {
+		"message": "Ce stream a le son."
 	}
 }
