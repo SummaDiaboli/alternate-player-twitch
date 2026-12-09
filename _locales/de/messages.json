@@ -1287,5 +1287,11 @@
 	},
 	"A1624": {
 		"message": "Dieser Stream ist hörbar."
+	},
+	"F1625": {
+		"message": "Hier änderst du das Layout, öffnest die Einstellungen oder wechselst in den Vollbildmodus."
+	},
+	"F1626": {
+		"message": "Verstanden"
 	}
 }

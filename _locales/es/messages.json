@@ -1287,5 +1287,11 @@
 	},
 	"A1624": {
 		"message": "Esta transmisión tiene sonido."
+	},
+	"F1625": {
+		"message": "Aquí puedes cambiar el diseño, abrir la configuración o pasar a pantalla completa."
+	},
+	"F1626": {
+		"message": "Entendido"
 	}
 }

@@ -207,6 +207,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		splitStripPosition: 'auto',
 		splitStripRatio: .24,
 		autoHideInterval: 4,
+		splitToolbarTipShown: true,
 		...options.settingsValues
 	};
 	const settingsObject = {
@@ -1201,4 +1202,36 @@ test('a speaker badge shows which streams have sound', () => {
 	assert.match(css, /\.split-tile-audio\{display:none;position:absolute;/);
 	assert.match(css, /\.split-tile:not\(\.tile-muted\) \.split-tile-audio\{display:block\}/);
 	assert.match(css, /\.split-tile:not\(\.tile-muted\) \.split-tile-header\{padding-left:1\.9rem\}/);
+});
+
+const toolbarTip = harness => harness.toolbar().children.find(child => child.id === 'split-toolbar-tip');
+
+test('the first split view shows a tip about the toolbar until it is dismissed', () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { settingsValues: { splitToolbarTipShown: false } });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const tip = toolbarTip(harness);
+	assert.ok(tip, 'tip shown');
+	assert.equal(tip.getAttribute('role'), 'status');
+	assert.equal(tip.children[0].textContent, 'F1625');
+	harness.runTimers();
+	assert.equal(isToolbarShown(harness), true, 'the toolbar stays while the tip shows');
+	const gotIt = tip.children.find(child => child.tagName === 'BUTTON');
+	assert.equal(gotIt.textContent, 'F1626');
+	gotIt.fire('click', { stopPropagation() {} });
+	assert.equal(toolbarTip(harness), undefined);
+	assert.equal(harness.settingsValues.splitToolbarTipShown, true);
+	assert.equal(isToolbarShown(harness), false);
+});
+
+test('using the toolbar also dismisses the tip, and it does not come back', () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { settingsValues: { splitToolbarTipShown: false } });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.toolbarButton('focus').fire('click');
+	assert.equal(toolbarTip(harness), undefined);
+	assert.equal(harness.settingsValues.splitToolbarTipShown, true);
+	const again = createSplitHarness('?channel=alpha,beta');
+	again.split.startParent([ 'alpha', 'beta' ]);
+	assert.equal(toolbarTip(again), undefined);
+	assert.match(read('src/shared/settings.js'), /splitToolbarTipShown: setting\.create\(false\)/);
+	assert.match(read('player.css'), /#split-toolbar-tip\{position:absolute;bottom:calc\(100% \+ \.5rem\)/);
 });

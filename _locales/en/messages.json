@@ -1310,5 +1310,13 @@
 	"A1624": {
 		"message": "This stream has sound.",
 		"description": "Tooltip for the speaker badge on a split-view stream that has sound."
+	},
+	"F1625": {
+		"message": "Change the layout, open settings or go fullscreen here.",
+		"description": "One-time tip pointing at the split-view toolbar."
+	},
+	"F1626": {
+		"message": "Got it",
+		"description": "Button that dismisses the split-view toolbar tip."
 	}
 }

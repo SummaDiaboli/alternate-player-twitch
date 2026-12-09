@@ -712,6 +712,34 @@
 		];
 		let _toolbar = null;
 		let _toolbarHideTimer = 0;
+		let _toolbarTip = null;
+
+		// Shown once, the first time split view opens, so the toolbar is noticed.
+		function showToolbarTip() {
+			_toolbarTip = document.createElement('div');
+			_toolbarTip.id = 'split-toolbar-tip';
+			_toolbarTip.setAttribute('role', 'status');
+			const text = document.createElement('span');
+			text.textContent = TW5.messages.getMessageText('F1625');
+			_toolbarTip.appendChild(text);
+			const gotItButton = createButton('split-toolbar-tip-button', TW5.messages.getMessageText('F1626'));
+			gotItButton.addEventListener('click', event => {
+				event.stopPropagation();
+				dismissToolbarTip();
+			});
+			_toolbarTip.appendChild(gotItButton);
+			_toolbar.appendChild(_toolbarTip);
+		}
+
+		function dismissToolbarTip() {
+			if (!_toolbarTip) {
+				return;
+			}
+			_toolbarTip.remove();
+			_toolbarTip = null;
+			settings.set('splitToolbarTipShown', true);
+			updateToolbarVisibility();
+		}
 		let _isToolbarHeld = false;
 
 		function createToolbarGroup(name, choices, onChoose) {
@@ -724,7 +752,10 @@
 				button.appendChild(createToolbarIcon(iconPath));
 				button.dataset.splitOption = value;
 				button.setAttribute('aria-pressed', 'false');
-				button.addEventListener('click', () => onChoose(value));
+				button.addEventListener('click', () => {
+					dismissToolbarTip();
+					onChoose(value);
+				});
 				group.appendChild(button);
 			}
 			return group;
@@ -747,7 +778,10 @@
 				button.setAttribute('aria-label', button.title);
 				button.appendChild(createToolbarIcon(iconPath));
 				button.dataset.splitAction = action;
-				button.addEventListener('click', wrapErrors(handler));
+				button.addEventListener('click', wrapErrors(() => {
+					dismissToolbarTip();
+					handler();
+				}));
 				actionGroup.appendChild(button);
 			}
 			_toolbar.appendChild(actionGroup);
@@ -757,6 +791,9 @@
 			_toolbar.addEventListener('focusin', () => holdToolbar(true));
 			_toolbar.addEventListener('focusout', () => holdToolbar(false));
 			getGridElement().addEventListener('pointermove', showToolbar);
+			if (!settings.get('splitToolbarTipShown')) {
+				showToolbarTip();
+			}
 			updateToolbarVisibility();
 		}
 
@@ -765,7 +802,7 @@
 			if (!_toolbar) {
 				return;
 			}
-			const isShown = _isToolbarHeld || _toolbarHideTimer !== 0 || _tiles.some(tile => tile.isControlsVisible);
+			const isShown = _isToolbarHeld || _toolbarTip !== null || _toolbarHideTimer !== 0 || _tiles.some(tile => tile.isControlsVisible);
 			_toolbar.classList.toggle('split-toolbar-idle', !isShown);
 		}
 

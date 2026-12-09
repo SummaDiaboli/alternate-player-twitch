@@ -1287,5 +1287,11 @@
 	},
 	"A1624": {
 		"message": "Ce stream a le son."
+	},
+	"F1625": {
+		"message": "Changez la disposition, ouvrez les paramètres ou passez en plein écran ici."
+	},
+	"F1626": {
+		"message": "Compris"
 	}
 }

@@ -209,6 +209,8 @@ const settings = (() => {
 		splitStripPosition: setting.createEnum('auto', [ 'auto', 'side', 'bottom' ]),
 		// Share of the split area the focus layout's small streams take.
 		splitStripRatio: setting.createRange(.24, .1, .45),
+		// The one-time tip that points out the split view toolbar.
+		splitToolbarTipShown: setting.create(false),
 		isFullChat: setting.create(true),
 		shouldDimChat: setting.create(false),
 		followRaids: setting.create(false),
