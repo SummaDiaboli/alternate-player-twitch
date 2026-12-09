@@ -10,6 +10,9 @@
 		// A stream asks the split view to enter or leave fullscreen; the split view reports its state.
 		const splitFullscreenMessage = 'tw5-split-fullscreen';
 		const splitFullscreenStateMessage = 'tw5-split-fullscreen-state';
+		// A stream tells the split view the mouse moved over it, so the layout toolbar can show.
+		const splitActivityMessage = 'tw5-split-activity';
+		const activityMessageIntervalMs = 500;
 		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
@@ -642,6 +645,8 @@
 		const layoutChoices = [ [ 'grid', 'F1624', 'A1619' ], [ 'focus', 'F1625', 'A1618' ] ];
 		const stripChoices = [ [ 'auto', 'F1626', 'A1620' ], [ 'side', 'F1627', 'A1621' ], [ 'bottom', 'F1628', 'A1622' ] ];
 		let _toolbar = null;
+		let _toolbarHideTimer = 0;
+		let _isToolbarHeld = false;
 
 		function createToolbarGroup(name, choices, onChoose) {
 			const group = document.createElement('div');
@@ -667,6 +672,30 @@
 			_toolbar.appendChild(createToolbarGroup('layout', layoutChoices, setLayout));
 			_toolbar.appendChild(createToolbarGroup('strip', stripChoices, setStripPosition));
 			getGridElement().appendChild(_toolbar);
+			_toolbar.addEventListener('pointerenter', () => holdToolbar(true));
+			_toolbar.addEventListener('pointerleave', () => holdToolbar(false));
+			_toolbar.addEventListener('focusin', () => holdToolbar(true));
+			_toolbar.addEventListener('focusout', () => holdToolbar(false));
+			getGridElement().addEventListener('pointermove', showToolbar);
+			showToolbar();
+		}
+
+		// Shown on mouse movement and hidden after the player's auto-hide delay, unless in use.
+		function showToolbar() {
+			if (!_toolbar) {
+				return;
+			}
+			_toolbar.classList.remove('split-toolbar-idle');
+			clearTimeout(_toolbarHideTimer);
+			_toolbarHideTimer = _isToolbarHeld ? 0 : setTimeout(wrapErrors(() => {
+				_toolbarHideTimer = 0;
+				_toolbar.classList.add('split-toolbar-idle');
+			}), settings.get('autoHideInterval') * 1e3);
+		}
+
+		function holdToolbar(isHeld) {
+			_isToolbarHeld = isHeld;
+			showToolbar();
 		}
 
 		function updateToolbar() {
@@ -817,6 +846,10 @@
 				selectTile(_tiles.indexOf(tile));
 				break;
 
+			  case splitActivityMessage:
+				showToolbar();
+				break;
+
 			  case splitMuteMessage:
 				if (typeof event.data.muted == 'boolean') {
 					setTileMuted(tile, event.data.muted);
@@ -937,6 +970,17 @@
 					fullscreenMode.setRemoteState(Boolean(event.data.enabled));
 				}
 			}));
+			let isActivityCoolingDown = false;
+			document.addEventListener('pointermove', () => {
+				if (isActivityCoolingDown) {
+					return;
+				}
+				isActivityCoolingDown = true;
+				window.parent.postMessage({ type: splitActivityMessage }, location.origin);
+				setTimeout(() => {
+					isActivityCoolingDown = false;
+				}, activityMessageIntervalMs);
+			}, { passive: true });
 			fullscreenMode.delegateToParent(isEnabled => {
 				window.parent.postMessage({
 					type: splitFullscreenMessage,

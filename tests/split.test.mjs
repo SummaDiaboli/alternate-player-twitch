@@ -201,6 +201,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		splitLayout: 'grid',
 		splitStripPosition: 'auto',
 		splitStripRatio: .24,
+		autoHideInterval: 4,
 		...options.settingsValues
 	};
 	const settingsObject = {
@@ -249,8 +250,19 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
 		fire(type, event) { for (const handler of this.listeners[type] || []) handler(event); }
 	};
+	// Timers run only when a test asks, so hiding after a delay can be checked step by step.
+	let timers = [];
+	let timerCount = 0;
+	const runTimers = () => {
+		const due = timers;
+		timers = [];
+		for (const timer of due) timer.callback();
+		return due.map(timer => timer.delay);
+	};
 	const context = vm.createContext({
 		console,
+		setTimeout(callback, delay) { timers.push({ id: ++timerCount, callback, delay }); return timerCount; },
+		clearTimeout(id) { timers = timers.filter(timer => timer.id !== id); },
 		TW5: { player: {}, messages: { getMessageText: options.getMessageText || (key => key) } },
 		window: windowObject,
 		document: documentObject,
@@ -343,6 +355,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		toolbar,
 		toolbarButton,
 		toolbarGroup,
+		runTimers,
+		documentObject,
 		messagesFor,
 		parentPosted,
 		sendParentMessage,
@@ -870,6 +884,7 @@ test('the layout toolbar sits on the split area, not in the chat header', () => 
 	assert.doesNotMatch(read('player.html'), /id=split-layout|id=split-strip/, 'the old header buttons are gone');
 	const css = read('player.css');
 	assert.match(css, /#split-toolbar\{position:absolute;[^}]*left:50%/);
+	assert.match(css, /#split-toolbar\{[^}]*top:2\.75rem/, 'below the stream names and close buttons');
 });
 
 test('focus layout CSS has a bottom strip', () => {
@@ -952,4 +967,59 @@ test('the strip divider only shows in focus, on the edge of the strip', () => {
 	assert.match(css, /#split-grid\.split-strip-side \.split-divider-strip\{[^}]*left:calc\(100% - var\(--split-strip,24%\)/);
 	assert.match(css, /#split-grid\.split-strip-bottom \.split-divider-strip\{[^}]*top:calc\(100% - var\(--split-strip,24%\)/);
 	assert.match(read('src/shared/settings.js'), /splitStripRatio: setting\.createRange\(\.24, \.1, \.45\)/);
+});
+
+const isToolbarShown = harness => !harness.toolbar().classList.contains('split-toolbar-idle');
+
+test('the toolbar shows at first, then hides with the player controls', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	assert.equal(isToolbarShown(harness), true, 'shown so it is noticed');
+	assert.deepEqual(harness.runTimers(), [ 4000 ], 'uses the auto-hide delay');
+	assert.equal(isToolbarShown(harness), false);
+	assert.match(read('player.css'), /#split-toolbar\.split-toolbar-idle\{opacity:0;pointer-events:none\}/);
+});
+
+test('moving the mouse over a stream shows the toolbar again', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.runTimers();
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-activity' });
+	assert.equal(isToolbarShown(harness), true);
+	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-activity' });
+	assert.deepEqual(harness.runTimers(), [ 4000 ], 'the hide delay restarts, only one timer');
+	assert.equal(isToolbarShown(harness), false);
+	harness.grid.fire('pointermove', {});
+	assert.equal(isToolbarShown(harness), true, 'also when moving over the split area itself');
+});
+
+test('the toolbar stays while the mouse or keyboard focus is on it', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.toolbar().fire('pointerenter', {});
+	harness.runTimers();
+	assert.equal(isToolbarShown(harness), true, 'hovered');
+	harness.toolbar().fire('pointerleave', {});
+	harness.runTimers();
+	assert.equal(isToolbarShown(harness), false);
+	harness.toolbar().fire('focusin', {});
+	assert.equal(isToolbarShown(harness), true, 'focused with the keyboard');
+	harness.runTimers();
+	assert.equal(isToolbarShown(harness), true);
+	harness.toolbar().fire('focusout', {});
+	harness.runTimers();
+	assert.equal(isToolbarShown(harness), false);
+});
+
+test('a stream tells the split view when the mouse moves, at most twice a second', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	const activity = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-activity');
+	harness.documentObject.fire('pointermove', {});
+	harness.documentObject.fire('pointermove', {});
+	assert.equal(activity().length, 1);
+	assert.equal(activity()[0].origin, 'chrome-extension://test');
+	assert.deepEqual(harness.runTimers(), [ 500 ]);
+	harness.documentObject.fire('pointermove', {});
+	assert.equal(activity().length, 2);
 });
