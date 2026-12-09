@@ -705,3 +705,13 @@ test('split header buttons keep a white icon on hover, readable on the selection
 	assert.match(css, /#split-chat-header \.split-header-button:hover\{[^}]*color:#fff!important/);
 	assert.match(css, /\.split-header-button:hover\{background:rgb\(var\(--selection-color,145,71,255\)\)!important\}/);
 });
+
+test('the empty cell fills its space with a centred plus and no dashed border', () => {
+	const rule = /\.split-empty\{([^}]*)\}/.exec(read('player.css'));
+	assert.ok(rule, '.split-empty rule exists');
+	// The global button rule sets a fixed height, which put the plus at the top of the cell.
+	assert.match(rule[1], /height:auto/);
+	assert.match(rule[1], /align-self:stretch/);
+	assert.match(rule[1], /align-items:center;justify-content:center/);
+	assert.doesNotMatch(read('player.css'), /\.split-empty[^{]*\{[^}]*dashed/);
+});

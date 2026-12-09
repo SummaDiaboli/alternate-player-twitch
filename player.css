@@ -23,8 +23,8 @@ body.split-mode{background:#000}
 .split-tile-button:hover{background:rgb(var(--selection-color,145,71,255))!important}
 .split-tile-button svg{width:1.15rem;height:1.15rem}
 .split-tile.tile-muted .split-tile-name{opacity:.65}
-.split-empty{display:flex;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.28);color:#fff;background:#111!important;font-size:2rem;cursor:pointer}
-.split-empty:hover{border-color:rgb(var(--selection-color,145,71,255));color:rgb(var(--selection-color,145,71,255))}
+.split-empty{display:flex;align-items:center;justify-content:center;align-self:stretch;width:auto;height:auto;padding:0;border:2px solid transparent;border-radius:0;color:rgba(255,255,255,.6);background:#111!important;font-size:2.5rem;line-height:1;cursor:pointer}
+.split-empty:hover{color:#fff;background:#1c1c20!important}
 #split-chat-panel{flex:0 0 340px;display:flex;flex-direction:column;min-width:180px;max-width:70%;background:#000}
 #split-chat-header{display:flex;align-items:center;gap:.25rem;padding:.25rem;background:#18181b;color:#efeff1}
 #split-chat-channel{flex:1;min-width:0}
