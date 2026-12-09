@@ -130,15 +130,15 @@
 				return;
 			}
 			const isSplitChild = !!(TW5.player.splitState && TW5.player.splitState.isChild());
-			if (volume === void 0 && isMuted !== void 0 && isSplitChild) {
-				TW5.player.splitAudio.isMuted = isMuted;
-				player.applyVolume();
-				updateVolume();
-				TW5.player.splitState.requestMute(isMuted);
-				return;
-			}
-			if (isMuted !== void 0 && !isSplitChild) {
-				settings.set('isMuted', isMuted);
+			if (isMuted !== void 0) {
+				// A split stream keeps its own mute state and tells the split view, whose
+				// speaker button shows it; the volume level is still shared.
+				if (isSplitChild) {
+					TW5.player.splitAudio.isMuted = isMuted;
+					TW5.player.splitState.requestMute(isMuted);
+				} else {
+					settings.set('isMuted', isMuted);
+				}
 			}
 			if (volume !== void 0) {
 				settings.set('volume2', limit(Math.round(volume), minVolume, getMaxVolume()));
