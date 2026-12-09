@@ -1340,7 +1340,7 @@
 		"description": "Update banner: a newer version is on GitHub, and how to install it."
 	},
 	"F1633": {
-		"message": "<ul><li>Watch up to four streams side by side. Make one stream big and the others small, switch the layout from the bar at the bottom, and choose which streams you hear.<li>Ads are hidden again. During an ad you keep watching in lower quality, and the player tells you when there is no way around an ad and it is waiting for it to end.<li>If a stream stops with a playback error, the player restarts it for you.<li>Sharper picture on streams that offer higher quality.<li>Chat can show BetterTTV emotes when FrankerFaceZ is not installed.<li>The player tells you when a new version is available.</ul>",
+		"message": "<ul><li>Watch up to four streams side by side. Make one stream big and the others small, switch the layout from the bar at the bottom, and choose which streams you hear.<li>Ads are hidden again. During an ad you keep watching in lower quality, and the player tells you when there is no way around an ad and it is waiting for it to end.<li>Fewer stops when a stream goes back to full quality after an ad.<li>If a stream stops with a playback error, the player restarts it for you.<li>Sharper picture on streams that offer higher quality.<li>Chat can show BetterTTV emotes when FrankerFaceZ is not installed.<li>The player tells you when a new version is available.</ul>",
 		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }
