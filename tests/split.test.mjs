@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { read } from './harness.mjs';
+import { compactHtml, cssText } from './kit/markup.mjs';
 
 class ClassList {
 	constructor() { this.values = new Set(); }
@@ -634,7 +635,7 @@ function divContent(htmlText, id) {
 }
 
 test('the add-stream dialog is inside the fullscreen element, so it shows in fullscreen', () => {
-	const playerHtml = read('player.html');
+	const playerHtml = compactHtml('player.html');
 	assert.match(read('src/player/fullscreen.js'), /return element\('player-and-chat'\);/);
 	assert.match(divContent(playerHtml, 'player-and-chat'), /<div id=split-dialog[\s>]/);
 	assert.equal(playerHtml.match(/id=split-dialog[\s>]/g).length, 1);
@@ -711,11 +712,11 @@ test('each stream has a button that shows the hidden chat with that stream selec
 });
 
 test('the show-chat buttons only appear while the split chat is hidden', () => {
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /\.split-tile-chat\{[^}]*display:none/);
 	assert.match(css, /\.split-chat-hidden \.split-tile-chat\{[^}]*display:flex/);
 	assert.match(css, /\.split-chat-hidden #split-chat-panel,\.split-chat-hidden #split-chat-divider\{display:none\}/);
-	assert.match(read('player.html'), /<button id=split-chat-hide [^>]*data-i18n=\^A\d{4}>/);
+	assert.match(compactHtml('player.html'), /<button id=split-chat-hide [^>]*data-i18n=\^A\d{4}>/);
 });
 
 test('the close button sits on the stream itself, not in the header that hides', () => {
@@ -728,7 +729,7 @@ test('the close button sits on the stream itself, not in the header that hides',
 		assert.equal(removeButton.title, 'A1617');
 		assert.equal(removeButton.getAttribute('aria-label'), 'A1617');
 	}
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /\.split-tile-remove\{position:absolute;[^}]*opacity:\.6/, 'visible without hovering');
 	assert.match(css, /\.split-tile:hover \.split-tile-remove[^{]*\{opacity:1\}/);
 });
@@ -753,20 +754,20 @@ test('the stream name explains that clicking a stream shows its chat', () => {
 });
 
 test('split header buttons keep a white icon on hover, readable on the selection colour', () => {
-	const css = read('player.css');
+	const css = cssText('player.css');
 	// Beats `.clickable:not(:disabled):not(select):hover`, which tints the icon with the selection colour.
 	assert.match(css, /#split-chat-header \.split-header-button:hover\{[^}]*color:#fff!important/);
 	assert.match(css, /\.split-header-button:hover\{background:rgb\(var\(--selection-color,145,71,255\)\)!important\}/);
 });
 
 test('the empty cell fills its space with a centred plus and no dashed border', () => {
-	const rule = /\.split-empty\{([^}]*)\}/.exec(read('player.css'));
+	const rule = /\.split-empty\{([^}]*)\}/.exec(cssText('player.css'));
 	assert.ok(rule, '.split-empty rule exists');
 	// The global button rule sets a fixed height, which put the plus at the top of the cell.
 	assert.match(rule[1], /height:auto/);
 	assert.match(rule[1], /align-self:stretch/);
 	assert.match(rule[1], /align-items:center;justify-content:center/);
-	assert.doesNotMatch(read('player.css'), /\.split-empty[^{]*\{[^}]*dashed/);
+	assert.doesNotMatch(cssText('player.css'), /\.split-empty[^{]*\{[^}]*dashed/);
 });
 
 const mainTiles = harness => harness.tiles().filter(tile => tile.classList.contains('tile-main'));
@@ -809,7 +810,7 @@ test('the toolbar switches between grid and focus without moving or reloading st
 });
 
 test('focus layout CSS places the main stream large and the others in a strip', () => {
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /#split-grid\.split-layout-focus \.tile-main\{[^}]*grid-(row|column):1\/-1/);
 	assert.match(css, /#split-grid\.split-layout-focus \.split-empty,#split-grid\.split-layout-focus \.split-divider-column,#split-grid\.split-layout-focus \.split-divider-row\{display:none\}/);
 	assert.match(read('src/shared/settings.js'), /splitLayout: setting\.createEnum\('grid', \[ 'grid', 'focus' \]\)/);
@@ -960,15 +961,15 @@ test('the layout toolbar sits on the split area, not in the chat header', () => 
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.ok(harness.toolbar(), 'toolbar inside the split area');
 	assert.equal(harness.toolbar().getAttribute('role'), 'toolbar');
-	assert.doesNotMatch(read('player.html'), /id=split-layout|id=split-strip/, 'the old header buttons are gone');
-	const css = read('player.css');
+	assert.doesNotMatch(compactHtml('player.html'), /id=split-layout|id=split-strip/, 'the old header buttons are gone');
+	const css = cssText('player.css');
 	assert.match(css, /#split-toolbar\{position:absolute;[^}]*left:50%/);
 	assert.match(css, /#split-toolbar\{[^}]*bottom:2\.75rem/, 'at the bottom, above the stream controls');
 	assert.doesNotMatch(css, /#split-toolbar\{[^}]*top:/);
 });
 
 test('focus layout CSS has a bottom strip', () => {
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /#split-grid\.split-layout-focus\.split-strip-bottom \.tile-main\{grid-column:1\/-1;grid-row:1\}/);
 	assert.match(css, /#split-grid\.split-layout-focus\.split-strip-bottom \.split-tile:not\(\.tile-main\)\{grid-column:auto;grid-row:2\}/);
 	assert.match(read('src/shared/settings.js'), /splitStripPosition: setting\.createEnum\('auto', \[ 'auto', 'side', 'bottom' \]\)/);
@@ -1041,7 +1042,7 @@ test('the strip size is restored, reset by double-click and Home, and changed wi
 });
 
 test('the strip divider only shows in focus, on the edge of the strip', () => {
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /\.split-divider-strip\{display:none/);
 	assert.match(css, /#split-grid\.split-layout-focus \.split-divider-strip\{display:block\}/);
 	assert.match(css, /#split-grid\.split-strip-side \.split-divider-strip\{[^}]*left:calc\(100% - var\(--split-strip,24%\)/);
@@ -1066,7 +1067,7 @@ test('the toolbar shows exactly while a stream shows its controls', () => {
 	controls(harness, alpha, false);
 	assert.equal(isToolbarShown(harness), false, 'hidden at once, no extra delay');
 	assert.deepEqual(harness.runTimers(), []);
-	assert.match(read('player.css'), /#split-toolbar\.split-toolbar-idle\{opacity:0;pointer-events:none\}/);
+	assert.match(cssText('player.css'), /#split-toolbar\.split-toolbar-idle\{opacity:0;pointer-events:none\}/);
 });
 
 test('closing a stream whose controls show does not leave the toolbar up', () => {
@@ -1142,7 +1143,7 @@ test('the toolbar fullscreen button covers the whole split view', () => {
 });
 
 test('streams in split view do not show their own fullscreen button', () => {
-	assert.match(read('player.css'), /\.split-child #toggle-fullscreen\{display:none\}/);
+	assert.match(cssText('player.css'), /\.split-child #toggle-fullscreen\{display:none\}/);
 });
 
 const openSettingsMessages = (harness, tile) => harness.frameOf(tile).contentWindow.posted.filter(entry => entry.message.type === 'tw5-split-open-settings');
@@ -1170,7 +1171,7 @@ test('a stream opens its settings when the split view asks', () => {
 	harness.split.startChild(() => {});
 	harness.sendParentMessage({ type: 'tw5-split-open-settings' });
 	assert.equal(harness.settingsToggle.clicks, 1);
-	assert.match(read('player.css'), /\.split-child \[data-window-toggle=settings\]\{display:none\}/);
+	assert.match(cssText('player.css'), /\.split-child \[data-window-toggle=settings\]\{display:none\}/);
 });
 
 test('the split chat follows a chat setting changed in a stream', async () => {
@@ -1198,7 +1199,7 @@ test('the toolbar settings button uses the player settings icon', () => {
 	const use = icon.children.find(child => child.tagName.toLowerCase() === 'use');
 	assert.ok(use, 'refers to the shared icon');
 	assert.equal(use.getAttribute('href'), '#svg-settings');
-	assert.match(read('player.html'), /<symbol id=svg-settings /);
+	assert.match(compactHtml('player.html'), /<symbol id=svg-settings /);
 });
 
 test('a stream reports when one of its windows opens and closes', () => {
@@ -1229,7 +1230,7 @@ test('a stream with an open window is lifted above the toolbar', () => {
 	assert.ok(!alpha.classList.contains('tile-window-open'));
 	harness.sendChildMessage(beta, { type: 'tw5-split-window', open: false });
 	assert.ok(!beta.classList.contains('tile-window-open'));
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /#split-toolbar\{position:absolute;z-index:4;/);
 	assert.match(css, /#split-grid \.split-tile\.tile-window-open\{z-index:5\}/);
 });
@@ -1275,7 +1276,7 @@ test('every stream has a speaker button that shows and toggles its sound', () =>
 	assert.equal(iconOf(alpha), '#svg-mute-true');
 	harness.sendChildMessage(alpha, { type: 'tw5-split-mute', muted: false });
 	assert.equal(iconOf(alpha), '#svg-mute-false', 'follows the stream\'s own controls');
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /\.split-tile-audio\{position:absolute;/);
 	assert.match(css, /\.split-tile-header\{[^}]*padding:[^}]*1\.9rem/);
 });
@@ -1309,7 +1310,7 @@ test('using the toolbar also dismisses the tip, and it does not come back', () =
 	again.split.startParent([ 'alpha', 'beta' ]);
 	assert.equal(toolbarTip(again), undefined);
 	assert.match(read('src/shared/settings.js'), /splitToolbarTipShown: setting\.create\(false\)/);
-	assert.match(read('player.css'), /#split-toolbar-tip\{position:absolute;bottom:calc\(100% \+ \.5rem\)/);
+	assert.match(cssText('player.css'), /#split-toolbar-tip\{position:absolute;bottom:calc\(100% \+ \.5rem\)/);
 });
 
 test('the split chat has a tab for each stream', async () => {
@@ -1324,10 +1325,10 @@ test('the split chat has a tab for each stream', async () => {
 	assert.equal(harness.selectedChat(), 'gamma');
 	assert.match(harness.chatFrameSrc(), /\/gamma\/chat/);
 	assert.ok(harness.tiles()[2].classList.contains('tile-selected'), 'the stream is selected too');
-	const html = read('player.html');
+	const html = compactHtml('player.html');
 	assert.match(html, /<div id=split-chat-tabs role=tablist/);
 	assert.doesNotMatch(html, /id=split-chat-channel/, 'the drop-down list is gone');
-	assert.match(read('player.css'), /\.split-chat-tab\[aria-selected=true\]\{/);
+	assert.match(cssText('player.css'), /\.split-chat-tab\[aria-selected=true\]\{/);
 });
 
 const nameOf = tile => tile.children.find(child => child.classList.contains('split-tile-header')).children.find(child => child.classList.contains('split-tile-name'));
@@ -1386,7 +1387,7 @@ test('dropping a stream on itself or outside the streams changes nothing', () =>
 	dragName(harness, alpha, harness.frameOf(beta)).fire('pointercancel', {});
 	assert.deepEqual([ alpha, beta ].map(tile => tile.style.order), [ '0', '1' ]);
 	assert.ok(!beta.classList.contains('tile-drop-target'));
-	assert.match(read('player.css'), /\.split-tile-name\{[^}]*cursor:grab/);
+	assert.match(cssText('player.css'), /\.split-tile-name\{[^}]*cursor:grab/);
 });
 
 const keyEvent = (code, extra = {}) => ({ code, target: { tagName: 'DIV' }, preventDefault() { this.prevented = true; }, ...extra });
@@ -1485,7 +1486,7 @@ test('an offline stream is labelled and says it will play when the channel is li
 	assert.ok(!alpha.classList.contains('tile-offline'));
 	harness.sendChildMessage(beta, { type: 'tw5-split-state', ended: false });
 	assert.ok(!beta.classList.contains('tile-offline'));
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /\.split-tile-offline\{display:none;[^}]*pointer-events:none/, 'does not block the stream controls');
 	assert.match(css, /\.tile-offline \.split-tile-offline\{display:flex\}/);
 });
