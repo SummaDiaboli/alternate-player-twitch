@@ -380,9 +380,17 @@ function getFmp4Init(address) {
 	return globalFmp4InitBuffers.get(address) || null;
 }
 
-function loadFmp4Init(address) {
-	if (!address || globalFmp4InitBuffers.has(address) || globalFmp4InitLoads.has(address)) {
+// A new buffer gets a fresh copy (isFreshCopyNeeded): a saved one can be out of date after an ad
+// break, and the browser then rejects the video that follows it.
+function loadFmp4Init(address, isFreshCopyNeeded = false) {
+	if (!address || globalFmp4InitLoads.has(address)) {
 		return;
+	}
+	if (globalFmp4InitBuffers.has(address)) {
+		if (!isFreshCopyNeeded) {
+			return;
+		}
+		globalFmp4InitBuffers.delete(address);
 	}
 	const cancellation = new cancelPromise();
 	globalFmp4InitLoads.set(address, cancellation);
@@ -395,7 +403,7 @@ function loadFmp4Init(address) {
 		while (globalFmp4InitBuffers.size > FMP4_INIT_CACHE_SIZE) {
 			globalFmp4InitBuffers.delete(globalFmp4InitBuffers.keys().next().value);
 		}
-		log.logOk(`[fMP4] Loaded initialization segment ${buffer2.byteLength} bytes`);
+		log.logOk(`[fMP4] Loaded initialization segment ${buffer2.byteLength} bytes …${address.slice(-60)}`);
 		converterModule.convertNextSegment();
 	})).catch(wrapErrors(reasonValue => {
 		if (globalFmp4InitLoads.get(address) === cancellation) {

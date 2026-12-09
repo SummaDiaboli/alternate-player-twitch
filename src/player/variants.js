@@ -985,8 +985,10 @@
 					}
 					// Same codecs but another init segment: append the new init to the existing buffer.
 					fmp4.needsInit = _addedInitAddress !== fmp4.initAddress;
-					if (fmp4.needsInit) {
-						loadFmp4Init(fmp4.initAddress);
+					// A new buffer always starts from a freshly downloaded init segment.
+					const isNewBuffer = segment.isGap || _shouldAddGap;
+					if (fmp4.needsInit || isNewBuffer) {
+						loadFmp4Init(fmp4.initAddress, isNewBuffer);
 					}
 				}
 				const addedObj = globalQueue.add(new segmentItem(processingAwaitingLoad, segment.address, segment.duration, segment.isGap || _shouldAddGap));

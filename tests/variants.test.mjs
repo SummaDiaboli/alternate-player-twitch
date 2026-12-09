@@ -25,6 +25,7 @@ function createPlayer(scenario) {
 	const anonymousSessions = new Set();
 	const tokenRequests = [];
 	const sentEvents = [];
+	const initLoads = [];
 	let backupIndex = 0;
 	let isBackupUsingLogin = false;
 
@@ -133,7 +134,7 @@ function createPlayer(scenario) {
 		processingAwaitingLoad: 1, processingLoaded: 3,
 		streamStartState: 2, streamEndState: 3, stoppedState: 7, variantChangeState: 9,
 		globalExactTimeMs: 0,
-		loadFmp4Init() {},
+		loadFmp4Init: (address, isFreshCopyNeeded = false) => initLoads.push({ address, isFresh: isFreshCopyNeeded, at: now }),
 		segmentItem: class {
 			constructor(processingCount, dataValue, duration = 0, isGap = true) {
 				Object.assign(this, { processingCount, dataValue, duration, isGap, fmp4: null });
@@ -242,7 +243,7 @@ function createPlayer(scenario) {
 	const heightOf = segment => Number(/cdn\.test\/[^/]+\/\d+\/(\d+)\//.exec(segment.dataValue)[1]);
 	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);
 	const adFreeReports = () => sentEvents.filter(event => event.name === 'list-ad-free-unavailable').map(({ value, at }) => [ value, at ]);
-	return { adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
+	return { initLoads, adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
 }
 
 test('a preroll on page load plays the next backup type when the preferred one has its own ad, at 360p', async () => {
@@ -509,5 +510,25 @@ test('the viewer is told when the ad break ends without an ad-free stream', asyn
 	const reports = player.adFreeReports();
 	assert.deepEqual(reports.map(([ value ]) => value), [ true, false ]);
 	assert.ok(reports[1][1] >= 150e3 && reports[1][1] <= 154e3, `cleared when the main stream is back (at ${reports[1][1]}ms)`);
+	player.variants.stop();
+});
+
+test('switching back to an fMP4 stream downloads a fresh initialization segment', async () => {
+	const player = createPlayer({
+		isFmp4: type => type === 'site',
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 60e3 && at < 90e3;
+			return at < openedAt + 15e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(110e3);
+	const queued = player.media();
+	const resumed = queued.find((segment, index) => index > 0 && segment.isGap && player.typeOf(segment) === 'site');
+	assert.ok(resumed, 'the main stream resumed after the ad');
+	const fresh = player.initLoads.filter(load => load.isFresh);
+	assert.ok(fresh.some(load => load.address === resumed.fmp4.initAddress && load.at === resumed.queuedAt), 'a fresh copy when the main stream resumes');
+	const gapCount = queued.filter(segment => segment.isGap && segment.fmp4).length;
+	assert.equal(fresh.length, gapCount, 'only where a new buffer starts, not for every segment');
 	player.variants.stop();
 });

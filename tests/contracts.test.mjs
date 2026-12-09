@@ -809,3 +809,37 @@ test('the ad badge says when no ad-free stream was found', () => {
 		assert.ok(JSON.parse(read(`_locales/${locale}/messages.json`)).F1631, locale);
 	}
 });
+
+// Runs the player's own loadFmp4Init, taken from src/entries/player.js, with a fake loader.
+function createInitLoader() {
+	const source = read('src/entries/player.js');
+	const start = source.indexOf('function loadFmp4Init(');
+	const end = source.indexOf('\nfunction clearFmp4Inits', start);
+	assert.ok(start > 0 && end > start);
+	const requests = [];
+	const pending = [];
+	class cancelPromise { cancel() { this.isCancelled = true; } }
+	cancelPromise.reason = new Error('cancelled');
+	const loader = { load: (cancellation, method, address) => new Promise(resolve => { requests.push(address); pending.push(resolve); }) };
+	const buffers = new Map();
+	const run = new Function('globalFmp4InitBuffers', 'globalFmp4InitLoads', 'FMP4_INIT_CACHE_SIZE', 'cancelPromise', 'loader', 'wrapErrors', 'log', 'converterModule', 'clampStringLength',
+		`${source.slice(start, end)}\nreturn loadFmp4Init;`);
+	const loadFmp4Init = run(buffers, new Map(), 4, cancelPromise, loader, callback => callback, { logOk() {}, logInfo() {} }, { convertNextSegment() {} }, text => text);
+	return { loadFmp4Init, requests, buffers, finish: async bytes => { pending.shift()({ byteLength: bytes }); await new Promise(setImmediate); } };
+}
+
+test('a fresh initialization segment replaces the saved copy, an ordinary request reuses it', async () => {
+	const init = createInitLoader();
+	init.loadFmp4Init('https://cdn.test/init.mp4');
+	await init.finish(100);
+	assert.equal(init.buffers.get('https://cdn.test/init.mp4').byteLength, 100);
+	init.loadFmp4Init('https://cdn.test/init.mp4');
+	assert.equal(init.requests.length, 1, 'the saved copy is reused');
+	init.loadFmp4Init('https://cdn.test/init.mp4', true);
+	assert.equal(init.requests.length, 2, 'downloaded again');
+	assert.equal(init.buffers.has('https://cdn.test/init.mp4'), false, 'the old copy is not used meanwhile');
+	init.loadFmp4Init('https://cdn.test/init.mp4', true);
+	assert.equal(init.requests.length, 2, 'one download at a time');
+	await init.finish(120);
+	assert.equal(init.buffers.get('https://cdn.test/init.mp4').byteLength, 120);
+});
