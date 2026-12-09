@@ -1306,5 +1306,25 @@
 	"A1623": {
 		"message": "Drag to resize the small streams.",
 		"description": "Tooltip for the divider that resizes the focus layout's small streams."
+	},
+	"F1624": {
+		"message": "Grid",
+		"description": "Split-view toolbar button for the grid layout."
+	},
+	"F1625": {
+		"message": "Focus",
+		"description": "Split-view toolbar button for the focus layout."
+	},
+	"F1626": {
+		"message": "Auto",
+		"description": "Split-view toolbar button: small streams placed automatically."
+	},
+	"F1627": {
+		"message": "Side",
+		"description": "Split-view toolbar button: small streams beside the main stream."
+	},
+	"F1628": {
+		"message": "Bottom",
+		"description": "Split-view toolbar button: small streams below the main stream."
 	}
 }

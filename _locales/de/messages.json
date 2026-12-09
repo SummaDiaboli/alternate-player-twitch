@@ -1284,5 +1284,20 @@
 	},
 	"A1623": {
 		"message": "Ziehen, um die kleinen Streams zu vergrößern oder zu verkleinern."
+	},
+	"F1624": {
+		"message": "Raster"
+	},
+	"F1625": {
+		"message": "Fokus"
+	},
+	"F1626": {
+		"message": "Auto"
+	},
+	"F1627": {
+		"message": "Seitlich"
+	},
+	"F1628": {
+		"message": "Unten"
 	}
 }

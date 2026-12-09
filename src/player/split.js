@@ -633,20 +633,58 @@
 			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
 				_tiles[tileIndex].element.classList.toggle('tile-main', isFocus && tileIndex === _selectedIndex);
 			}
-			const layoutButton = element('split-layout');
-			if (layoutButton) {
-				layoutButton.textContent = isFocus ? '⊞' : '▣';
-				layoutButton.title = TW5.messages.getMessageText(isFocus ? 'A1619' : 'A1618');
-				layoutButton.setAttribute('aria-label', layoutButton.title);
-			}
 			applyStripPosition();
 		}
 
 		// Small streams go beside the main one on wide windows (16:9 and wider) and below it otherwise.
 		const sideStripMinAspectRatio = 1.5;
-		const stripPositions = [ 'auto', 'side', 'bottom' ];
-		const stripPositionMessages = { auto: 'A1620', side: 'A1621', bottom: 'A1622' };
-		const stripPositionIcons = { auto: '◰', side: '◨', bottom: '⬓' };
+		// The layout toolbar: [ value, label, tooltip ] for each choice.
+		const layoutChoices = [ [ 'grid', 'F1624', 'A1619' ], [ 'focus', 'F1625', 'A1618' ] ];
+		const stripChoices = [ [ 'auto', 'F1626', 'A1620' ], [ 'side', 'F1627', 'A1621' ], [ 'bottom', 'F1628', 'A1622' ] ];
+		let _toolbar = null;
+
+		function createToolbarGroup(name, choices, onChoose) {
+			const group = document.createElement('div');
+			group.className = 'split-toolbar-group';
+			group.dataset.splitGroup = name;
+			for (const [ value, labelKey, titleKey ] of choices) {
+				const button = createButton('split-toolbar-button', TW5.messages.getMessageText(labelKey), TW5.messages.getMessageText(titleKey));
+				button.dataset.splitOption = value;
+				button.setAttribute('aria-pressed', 'false');
+				button.addEventListener('click', () => onChoose(value));
+				group.appendChild(button);
+			}
+			return group;
+		}
+
+		function setupToolbar() {
+			if (_toolbar) {
+				return;
+			}
+			_toolbar = document.createElement('div');
+			_toolbar.id = 'split-toolbar';
+			_toolbar.setAttribute('role', 'toolbar');
+			_toolbar.appendChild(createToolbarGroup('layout', layoutChoices, setLayout));
+			_toolbar.appendChild(createToolbarGroup('strip', stripChoices, setStripPosition));
+			getGridElement().appendChild(_toolbar);
+		}
+
+		function updateToolbar() {
+			if (!_toolbar) {
+				return;
+			}
+			const layout = settings.get('splitLayout');
+			const position = settings.get('splitStripPosition');
+			for (const group of _toolbar.children) {
+				const current = group.dataset.splitGroup === 'layout' ? layout : position;
+				for (const button of group.children) {
+					button.setAttribute('aria-pressed', String(button.dataset.splitOption === current));
+				}
+				if (group.dataset.splitGroup === 'strip') {
+					group.hidden = layout !== 'focus';
+				}
+			}
+		}
 
 		function applyStripPosition() {
 			const isFocus = settings.get('splitLayout') === 'focus';
@@ -661,23 +699,16 @@
 			if (_stripDivider) {
 				_stripDivider.setAttribute('aria-orientation', isSide ? 'vertical' : 'horizontal');
 			}
-			const stripButton = element('split-strip');
-			if (stripButton) {
-				stripButton.hidden = !isFocus;
-				stripButton.textContent = stripPositionIcons[position];
-				stripButton.title = TW5.messages.getMessageText(stripPositionMessages[position]);
-				stripButton.setAttribute('aria-label', stripButton.title);
-			}
+			updateToolbar();
 		}
 
-		function cycleStripPosition() {
-			const position = settings.get('splitStripPosition');
-			settings.set('splitStripPosition', stripPositions[(stripPositions.indexOf(position) + 1) % stripPositions.length]);
+		function setStripPosition(position) {
+			settings.set('splitStripPosition', position);
 			applyStripPosition();
 		}
 
-		function toggleLayout() {
-			settings.set('splitLayout', settings.get('splitLayout') === 'focus' ? 'grid' : 'focus');
+		function setLayout(layout) {
+			settings.set('splitLayout', layout);
 			applyLayout();
 		}
 
@@ -963,8 +994,7 @@
 			// Hidden, not unloaded: the chat frame keeps running, so showing it again is instant.
 			document.body.classList.toggle('split-chat-hidden', settings.get('splitChatHidden'));
 			element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
-			element('split-layout').addEventListener('click', toggleLayout);
-			element('split-strip').addEventListener('click', cycleStripPosition);
+			setupToolbar();
 			// The split area also changes shape when the chat is hidden or resized, not only with the window.
 			if (typeof ResizeObserver == 'function') {
 				new ResizeObserver(wrapErrors(applyStripPosition)).observe(getGridElement());

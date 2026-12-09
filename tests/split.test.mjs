@@ -147,7 +147,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	for (const [ tagName, id ] of [
 		[ 'div', 'split-view' ], [ 'div', 'split-grid' ], [ 'div', 'split-chat-panel' ],
 		[ 'select', 'split-chat-channel' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
-		[ 'button', 'split-chat-hide' ], [ 'button', 'split-layout' ], [ 'button', 'split-strip' ],
+		[ 'button', 'split-chat-hide' ],
 		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
 		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
 		[ 'button', 'toggle-split' ]
@@ -316,6 +316,17 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	const headerButton = (tile, className) => tile.children
 		.find(child => child.classList.contains('split-tile-header'))
 		.children.find(child => child.classList.contains(className));
+	const findElement = (root, predicate) => {
+		for (const child of root.children || []) {
+			if (predicate(child)) return child;
+			const found = findElement(child, predicate);
+			if (found) return found;
+		}
+		return null;
+	};
+	const toolbar = () => findElement(grid, child => child.id === 'split-toolbar');
+	const toolbarButton = option => findElement(grid, child => child.dataset && child.dataset.splitOption === option);
+	const toolbarGroup = name => findElement(grid, child => child.dataset && child.dataset.splitGroup === name);
 	const sendParentMessage = data => windowObject.fire('message', {
 		origin: locationObject.origin,
 		data,
@@ -329,6 +340,9 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		fullscreenObject,
 		headerButton,
 		removeButtonOf,
+		toolbar,
+		toolbarButton,
+		toolbarGroup,
 		messagesFor,
 		parentPosted,
 		sendParentMessage,
@@ -729,20 +743,24 @@ test('focus layout is restored from the setting with the selected stream as the 
 	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'alpha' ]);
 });
 
-test('the layout button switches between grid and focus without moving or reloading streams', () => {
+test('the toolbar switches between grid and focus without moving or reloading streams', () => {
 	const harness = createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	const order = harness.grid.children.slice();
 	const sources = harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src);
-	const layoutButton = harness.registry.get('split-layout');
 	assert.ok(!harness.grid.classList.contains('split-layout-focus'), 'grid by default');
-	assert.equal(layoutButton.title, 'A1618', 'offers the focus layout');
-	layoutButton.fire('click');
+	assert.equal(harness.toolbarButton('grid').getAttribute('aria-pressed'), 'true');
+	assert.equal(harness.toolbarButton('focus').getAttribute('aria-pressed'), 'false');
+	assert.equal(harness.toolbarButton('focus').textContent, 'F1625', 'labelled, not just an icon');
+	assert.equal(harness.toolbarButton('focus').title, 'A1618');
+	harness.toolbarButton('focus').fire('click');
 	assert.ok(harness.grid.classList.contains('split-layout-focus'));
 	assert.equal(harness.settingsValues.splitLayout, 'focus');
 	assert.equal(mainTiles(harness).length, 1);
-	assert.equal(layoutButton.title, 'A1619', 'offers the grid layout');
-	layoutButton.fire('click');
+	assert.equal(harness.toolbarButton('focus').getAttribute('aria-pressed'), 'true');
+	harness.toolbarButton('focus').fire('click');
+	assert.ok(harness.grid.classList.contains('split-layout-focus'), 'pressing the current layout keeps it');
+	harness.toolbarButton('grid').fire('click');
 	assert.ok(!harness.grid.classList.contains('split-layout-focus'));
 	assert.equal(harness.settingsValues.splitLayout, 'grid');
 	assert.equal(mainTiles(harness).length, 0);
@@ -754,7 +772,6 @@ test('focus layout CSS places the main stream large and the others in a strip', 
 	const css = read('player.css');
 	assert.match(css, /#split-grid\.split-layout-focus \.tile-main\{[^}]*grid-(row|column):1\/-1/);
 	assert.match(css, /#split-grid\.split-layout-focus \.split-empty,#split-grid\.split-layout-focus \.split-divider-column,#split-grid\.split-layout-focus \.split-divider-row\{display:none\}/);
-	assert.match(read('player.html'), /<button id=split-layout [^>]*>/);
 	assert.match(read('src/shared/settings.js'), /splitLayout: setting\.createEnum\('grid', \[ 'grid', 'focus' \]\)/);
 });
 
@@ -784,7 +801,7 @@ test('switching to focus gives the audio to the selected stream', () => {
 	}
 	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
 	assert.equal(isMuted(harness, harness.tiles()[1]), true, 'grid: selecting does not change audio');
-	harness.registry.get('split-layout').fire('click');
+	harness.toolbarButton('focus').fire('click');
 	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ true, false, true ]);
 });
 
@@ -823,26 +840,36 @@ test('auto puts the small streams beside on wide windows and below on tall ones'
 	assert.equal(stripSide(harness), 'bottom');
 });
 
-test('the strip button, shown only in focus, cycles auto, side and bottom', () => {
+test('the toolbar position choices show only in focus and pick auto, side or bottom', () => {
 	const harness = createSplitHarness('?channel=alpha,beta,gamma');
 	harness.grid.rect = { ...harness.grid.rect, width: 1600, height: 800 };
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
-	const stripButton = harness.registry.get('split-strip');
-	assert.equal(stripButton.hidden, true, 'hidden in the grid layout');
-	harness.registry.get('split-layout').fire('click');
-	assert.equal(stripButton.hidden, false);
-	assert.equal(stripButton.title, 'A1620');
-	stripButton.fire('click');
-	assert.equal(harness.settingsValues.splitStripPosition, 'side');
-	assert.equal(stripButton.title, 'A1621');
-	assert.equal(stripSide(harness), 'side');
-	stripButton.fire('click');
+	assert.equal(harness.toolbarGroup('strip').hidden, true, 'hidden in the grid layout');
+	harness.toolbarButton('focus').fire('click');
+	assert.equal(harness.toolbarGroup('strip').hidden, false);
+	const pressed = () => [ 'auto', 'side', 'bottom' ].filter(option => harness.toolbarButton(option).getAttribute('aria-pressed') === 'true');
+	assert.deepEqual(pressed(), [ 'auto' ]);
+	assert.deepEqual([ 'auto', 'side', 'bottom' ].map(option => harness.toolbarButton(option).title), [ 'A1620', 'A1621', 'A1622' ]);
+	assert.deepEqual([ 'auto', 'side', 'bottom' ].map(option => harness.toolbarButton(option).textContent), [ 'F1626', 'F1627', 'F1628' ]);
+	harness.toolbarButton('bottom').fire('click');
 	assert.equal(harness.settingsValues.splitStripPosition, 'bottom');
-	assert.equal(stripButton.title, 'A1622');
+	assert.deepEqual(pressed(), [ 'bottom' ]);
 	assert.equal(stripSide(harness), 'bottom', 'forced even on a wide window');
-	stripButton.fire('click');
+	harness.toolbarButton('side').fire('click');
+	assert.equal(stripSide(harness), 'side');
+	harness.toolbarButton('auto').fire('click');
 	assert.equal(harness.settingsValues.splitStripPosition, 'auto');
 	assert.equal(stripSide(harness), 'side');
+});
+
+test('the layout toolbar sits on the split area, not in the chat header', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.ok(harness.toolbar(), 'toolbar inside the split area');
+	assert.equal(harness.toolbar().getAttribute('role'), 'toolbar');
+	assert.doesNotMatch(read('player.html'), /id=split-layout|id=split-strip/, 'the old header buttons are gone');
+	const css = read('player.css');
+	assert.match(css, /#split-toolbar\{position:absolute;[^}]*left:50%/);
 });
 
 test('focus layout CSS has a bottom strip', () => {

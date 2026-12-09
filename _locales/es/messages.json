@@ -1284,5 +1284,20 @@
 	},
 	"A1623": {
 		"message": "Arrastra para cambiar el tamaño de las transmisiones pequeñas."
+	},
+	"F1624": {
+		"message": "Cuadrícula"
+	},
+	"F1625": {
+		"message": "Enfoque"
+	},
+	"F1626": {
+		"message": "Auto"
+	},
+	"F1627": {
+		"message": "Lado"
+	},
+	"F1628": {
+		"message": "Abajo"
 	}
 }
