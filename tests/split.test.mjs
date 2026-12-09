@@ -868,6 +868,46 @@ test('closing the main stream in focus makes another the main one, with its audi
 	assert.equal(isMuted(harness, main), false);
 });
 
+test('a stream says when a click was on its controls', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	const selects = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-select').map(entry => entry.message.fromControls);
+	harness.documentObject.fire('pointerdown', { target: { closest: selector => selector === '.panel' ? {} : null } });
+	harness.documentObject.fire('pointerdown', { target: { closest: () => null } });
+	assert.deepEqual(selects(), [ true, false ]);
+});
+
+test('in focus, using a small stream\'s controls does not make it the main one', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-select', fromControls: true });
+	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-mute', muted: false });
+	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'alpha' ]);
+	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ false, true, false ], 'both keep their sound');
+});
+
+test('in grid, using a stream\'s controls still shows its chat', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select', fromControls: true });
+	assert.equal(harness.selectedChat(), 'beta');
+});
+
+test('in focus, streams playing together keep their sound when the main one changes', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-mute', muted: false });
+	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-select' });
+	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'gamma' ]);
+	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ false, false, false ], 'the new main joins in');
+});
+
 const stripSide = harness => harness.grid.classList.contains('split-strip-side') ? 'side' : harness.grid.classList.contains('split-strip-bottom') ? 'bottom' : '';
 
 test('auto puts the small streams beside on wide windows and below on tall ones', () => {

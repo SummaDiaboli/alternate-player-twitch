@@ -93,10 +93,14 @@
 			return _isParent;
 		}
 
-		function reportSelect() {
+		// A click on the stream's controls, such as its volume, is marked so the focus layout
+		// can leave the main stream as it is.
+		function reportSelect(event) {
 			if (_isChild) {
+				const target = event && event.target;
 				window.parent.postMessage({
-					type: splitSelectMessage
+					type: splitSelectMessage,
+					fromControls: Boolean(target && typeof target.closest == 'function' && target.closest('.panel'))
 				}, location.origin);
 			}
 		}
@@ -805,13 +809,19 @@
 			const isFocus = settings.get('splitLayout') === 'focus';
 			getGridElement().classList.toggle('split-layout-focus', isFocus);
 			// The audio follows the main stream, but only when it changes: a small stream
-			// the user unmuted stays unmuted when, say, another stream is added.
+			// the user unmuted stays unmuted when, say, another stream is added. When several
+			// streams already play together, the new main one joins them and none is muted.
 			const mainChannel = isFocus ? _channels[_selectedIndex] || '' : '';
 			if (mainChannel !== _mainChannel) {
 				_mainChannel = mainChannel;
 				if (isFocus) {
+					const isMixing = _tiles.filter(tile => !tile.isMuted).length > 1;
 					for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
-						setTileMuted(_tiles[tileIndex], tileIndex !== _selectedIndex);
+						if (tileIndex === _selectedIndex) {
+							setTileMuted(_tiles[tileIndex], false);
+						} else if (!isMixing) {
+							setTileMuted(_tiles[tileIndex], true);
+						}
 					}
 				}
 			}
@@ -1139,7 +1149,9 @@
 				break;
 
 			  case splitSelectMessage:
-				selectTile(_tiles.indexOf(tile));
+				if (!(event.data.fromControls && settings.get('splitLayout') === 'focus')) {
+					selectTile(_tiles.indexOf(tile));
+				}
 				break;
 
 			  case splitKeyMessage:
