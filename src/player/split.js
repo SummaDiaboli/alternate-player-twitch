@@ -641,9 +641,27 @@
 
 		// Small streams go beside the main one on wide windows (16:9 and wider) and below it otherwise.
 		const sideStripMinAspectRatio = 1.5;
-		// The layout toolbar: [ value, label, tooltip ] for each choice.
-		const layoutChoices = [ [ 'grid', 'F1624', 'A1619' ], [ 'focus', 'F1625', 'A1618' ] ];
-		const stripChoices = [ [ 'auto', 'F1626', 'A1620' ], [ 'side', 'F1627', 'A1621' ], [ 'bottom', 'F1628', 'A1622' ] ];
+		// The layout toolbar: [ value, icon drawn in a 20 by 14 box, tooltip ] for each choice.
+		const layoutChoices = [
+			[ 'grid', 'M1 1h8v5H1zM11 1h8v5h-8zM1 8h8v5H1zM11 8h8v5h-8z', 'A1619' ],
+			[ 'focus', 'M1 1h12v12H1zM15 1h4v3h-4zM15 5.5h4v3h-4zM15 10h4v3h-4z', 'A1618' ]
+		];
+		const stripChoices = [
+			[ 'auto', 'M1 1h12v8H1zM15 1h4v8h-4zM1 11h18v2H1z', 'A1620' ],
+			[ 'side', 'M1 1h13v12H1zM16 1h3v5h-3zM16 8h3v5h-3z', 'A1621' ],
+			[ 'bottom', 'M1 1h18v8H1zM1 11h8v2H1zM11 11h8v2h-8z', 'A1622' ]
+		];
+
+		function createToolbarIcon(path) {
+			const namespace = 'http://www.w3.org/2000/svg';
+			const icon = document.createElementNS(namespace, 'svg');
+			icon.setAttribute('viewBox', '0 0 20 14');
+			icon.setAttribute('aria-hidden', 'true');
+			const shape = document.createElementNS(namespace, 'path');
+			shape.setAttribute('d', path);
+			icon.appendChild(shape);
+			return icon;
+		}
 		let _toolbar = null;
 		let _toolbarHideTimer = 0;
 		let _isToolbarHeld = false;
@@ -652,8 +670,10 @@
 			const group = document.createElement('div');
 			group.className = 'split-toolbar-group';
 			group.dataset.splitGroup = name;
-			for (const [ value, labelKey, titleKey ] of choices) {
-				const button = createButton('split-toolbar-button', TW5.messages.getMessageText(labelKey), TW5.messages.getMessageText(titleKey));
+			for (const [ value, iconPath, titleKey ] of choices) {
+				const button = createButton('split-toolbar-button', '', TW5.messages.getMessageText(titleKey));
+				button.setAttribute('aria-label', button.title);
+				button.appendChild(createToolbarIcon(iconPath));
 				button.dataset.splitOption = value;
 				button.setAttribute('aria-pressed', 'false');
 				button.addEventListener('click', () => onChoose(value));

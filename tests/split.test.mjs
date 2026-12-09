@@ -765,8 +765,13 @@ test('the toolbar switches between grid and focus without moving or reloading st
 	assert.ok(!harness.grid.classList.contains('split-layout-focus'), 'grid by default');
 	assert.equal(harness.toolbarButton('grid').getAttribute('aria-pressed'), 'true');
 	assert.equal(harness.toolbarButton('focus').getAttribute('aria-pressed'), 'false');
-	assert.equal(harness.toolbarButton('focus').textContent, 'F1625', 'labelled, not just an icon');
+	for (const option of [ 'grid', 'focus' ]) {
+		assert.equal(harness.toolbarButton(option).textContent, '', 'an icon, no text');
+		assert.ok(harness.toolbarButton(option).children.some(child => child.tagName.toLowerCase() === 'svg'), `${option} has an icon`);
+	}
+	assert.equal(harness.toolbarButton('grid').title, 'A1619');
 	assert.equal(harness.toolbarButton('focus').title, 'A1618');
+	assert.equal(harness.toolbarButton('focus').getAttribute('aria-label'), 'A1618', 'named for screen readers');
 	harness.toolbarButton('focus').fire('click');
 	assert.ok(harness.grid.classList.contains('split-layout-focus'));
 	assert.equal(harness.settingsValues.splitLayout, 'focus');
@@ -864,7 +869,8 @@ test('the toolbar position choices show only in focus and pick auto, side or bot
 	const pressed = () => [ 'auto', 'side', 'bottom' ].filter(option => harness.toolbarButton(option).getAttribute('aria-pressed') === 'true');
 	assert.deepEqual(pressed(), [ 'auto' ]);
 	assert.deepEqual([ 'auto', 'side', 'bottom' ].map(option => harness.toolbarButton(option).title), [ 'A1620', 'A1621', 'A1622' ]);
-	assert.deepEqual([ 'auto', 'side', 'bottom' ].map(option => harness.toolbarButton(option).textContent), [ 'F1626', 'F1627', 'F1628' ]);
+	assert.deepEqual([ 'auto', 'side', 'bottom' ].map(option => harness.toolbarButton(option).getAttribute('aria-label')), [ 'A1620', 'A1621', 'A1622' ]);
+	assert.ok([ 'auto', 'side', 'bottom' ].every(option => harness.toolbarButton(option).children.some(child => child.tagName.toLowerCase() === 'svg')), 'icons');
 	harness.toolbarButton('bottom').fire('click');
 	assert.equal(harness.settingsValues.splitStripPosition, 'bottom');
 	assert.deepEqual(pressed(), [ 'bottom' ]);
@@ -884,7 +890,8 @@ test('the layout toolbar sits on the split area, not in the chat header', () => 
 	assert.doesNotMatch(read('player.html'), /id=split-layout|id=split-strip/, 'the old header buttons are gone');
 	const css = read('player.css');
 	assert.match(css, /#split-toolbar\{position:absolute;[^}]*left:50%/);
-	assert.match(css, /#split-toolbar\{[^}]*top:2\.75rem/, 'below the stream names and close buttons');
+	assert.match(css, /#split-toolbar\{[^}]*bottom:2\.75rem/, 'at the bottom, above the stream controls');
+	assert.doesNotMatch(css, /#split-toolbar\{[^}]*top:/);
 });
 
 test('focus layout CSS has a bottom strip', () => {

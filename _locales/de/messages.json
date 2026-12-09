@@ -1268,7 +1268,7 @@
 		"message": "Diesen Stream schließen."
 	},
 	"A1618": {
-		"message": "Fokus-Layout: ein großer Stream, die anderen daneben."
+		"message": "Fokus-Layout: ein großer Stream, die anderen kleiner."
 	},
 	"A1619": {
 		"message": "Raster-Layout: alle Streams gleich groß."
@@ -1284,20 +1284,5 @@
 	},
 	"A1623": {
 		"message": "Ziehen, um die kleinen Streams zu vergrößern oder zu verkleinern."
-	},
-	"F1624": {
-		"message": "Raster"
-	},
-	"F1625": {
-		"message": "Fokus"
-	},
-	"F1626": {
-		"message": "Auto"
-	},
-	"F1627": {
-		"message": "Seitlich"
-	},
-	"F1628": {
-		"message": "Unten"
 	}
 }

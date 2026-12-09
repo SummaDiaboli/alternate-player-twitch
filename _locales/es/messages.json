@@ -1268,7 +1268,7 @@
 		"message": "Cerrar esta transmisión."
 	},
 	"A1618": {
-		"message": "Diseño de enfoque: una transmisión grande y las demás al lado."
+		"message": "Diseño de enfoque: una transmisión grande y las demás más pequeñas."
 	},
 	"A1619": {
 		"message": "Diseño en cuadrícula: todas las transmisiones del mismo tamaño."
@@ -1284,20 +1284,5 @@
 	},
 	"A1623": {
 		"message": "Arrastra para cambiar el tamaño de las transmisiones pequeñas."
-	},
-	"F1624": {
-		"message": "Cuadrícula"
-	},
-	"F1625": {
-		"message": "Enfoque"
-	},
-	"F1626": {
-		"message": "Auto"
-	},
-	"F1627": {
-		"message": "Lado"
-	},
-	"F1628": {
-		"message": "Abajo"
 	}
 }

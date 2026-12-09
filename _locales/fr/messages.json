@@ -1268,7 +1268,7 @@
 		"message": "Fermer ce stream."
 	},
 	"A1618": {
-		"message": "Disposition focus : un grand stream, les autres à côté."
+		"message": "Disposition focus : un grand stream, les autres plus petits."
 	},
 	"A1619": {
 		"message": "Disposition en grille : tous les streams de la même taille."
@@ -1284,20 +1284,5 @@
 	},
 	"A1623": {
 		"message": "Faites glisser pour redimensionner les petits streams."
-	},
-	"F1624": {
-		"message": "Grille"
-	},
-	"F1625": {
-		"message": "Focus"
-	},
-	"F1626": {
-		"message": "Auto"
-	},
-	"F1627": {
-		"message": "Côté"
-	},
-	"F1628": {
-		"message": "Bas"
 	}
 }
