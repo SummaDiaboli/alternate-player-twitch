@@ -36,5 +36,5 @@ body.split-mode{background:#000}
 .split-dialog-error{min-height:1.5em;color:#ff8a8a;white-space:normal}
 .split-dialog-actions{display:flex;justify-content:flex-end;gap:.5rem}
 #split-channel-input{width:100%}
-.split-child #toggle-chat,.split-child #toggle-split,.split-child #chat-size,.split-child #chat{display:none}
+.split-child #toggle-chat,.split-child #toggle-split,.split-child #chat-size,.split-child #chat{display:none}.split-child #toggle-fullscreen{display:none}
 @media (max-width:700px){#split-chat-panel{flex-basis:42%!important}#split-chat-divider{display:none}}

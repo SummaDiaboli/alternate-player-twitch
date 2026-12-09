@@ -339,6 +339,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	};
 	const toolbar = () => findElement(grid, child => child.id === 'split-toolbar');
 	const toolbarButton = option => findElement(grid, child => child.dataset && child.dataset.splitOption === option);
+	const toolbarAction = action => findElement(grid, child => child.dataset && child.dataset.splitAction === action);
 	const toolbarGroup = name => findElement(grid, child => child.dataset && child.dataset.splitGroup === name);
 	const sendParentMessage = data => windowObject.fire('message', {
 		origin: locationObject.origin,
@@ -356,6 +357,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		toolbar,
 		toolbarButton,
 		toolbarGroup,
+		toolbarAction,
 		runTimers,
 		documentObject,
 		messagesFor,
@@ -1050,4 +1052,25 @@ test('a stream reports when its controls show and hide', () => {
 	observer.callback([]);
 	assert.deepEqual(reports(), [ true, false, true ]);
 	assert.equal(harness.parentPosted.at(-1).origin, 'chrome-extension://test');
+});
+
+test('the toolbar fullscreen button covers the whole split view', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const button = harness.toolbarAction('fullscreen');
+	assert.ok(button, 'fullscreen button on the toolbar');
+	assert.equal(button.title, 'A0511');
+	assert.equal(button.getAttribute('aria-label'), 'A0511');
+	assert.ok(button.children.some(child => child.tagName.toLowerCase() === 'svg'));
+	assert.equal(button.getAttribute('aria-pressed'), 'false');
+	button.fire('click');
+	assert.deepEqual(harness.fullscreenCalls, [ 'enable' ]);
+	harness.events.sendEvent('fullscreen-mode-changed', true);
+	assert.equal(button.getAttribute('aria-pressed'), 'true');
+	button.fire('click');
+	assert.deepEqual(harness.fullscreenCalls, [ 'enable', 'disable' ]);
+});
+
+test('streams in split view do not show their own fullscreen button', () => {
+	assert.match(read('player.css'), /\.split-child #toggle-fullscreen\{display:none\}/);
 });

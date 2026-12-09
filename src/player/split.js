@@ -103,6 +103,7 @@
 			for (const tile of _tiles) {
 				sendFullscreenState(tile);
 			}
+			updateToolbar();
 		}
 
 		function sendAudioState(tile) {
@@ -661,6 +662,16 @@
 			icon.appendChild(shape);
 			return icon;
 		}
+		// Actions for the whole split view: [ action, icon, tooltip, handler ].
+		const toolbarActions = [
+			[ 'fullscreen', 'M1 1h6v2H3v3H1zM13 1h6v5h-2V3h-4zM1 8h2v3h4v2H1zM17 8h2v5h-6v-2h4z', 'A0511', () => {
+				if (_isFullscreen) {
+					fullscreenMode.disable();
+				} else {
+					fullscreenMode.enable();
+				}
+			} ]
+		];
 		let _toolbar = null;
 		let _toolbarHideTimer = 0;
 		let _isToolbarHeld = false;
@@ -690,6 +701,18 @@
 			_toolbar.setAttribute('role', 'toolbar');
 			_toolbar.appendChild(createToolbarGroup('layout', layoutChoices, setLayout));
 			_toolbar.appendChild(createToolbarGroup('strip', stripChoices, setStripPosition));
+			const actionGroup = document.createElement('div');
+			actionGroup.className = 'split-toolbar-group';
+			actionGroup.dataset.splitGroup = 'actions';
+			for (const [ action, iconPath, titleKey, handler ] of toolbarActions) {
+				const button = createButton('split-toolbar-button', '', TW5.messages.getMessageText(titleKey));
+				button.setAttribute('aria-label', button.title);
+				button.appendChild(createToolbarIcon(iconPath));
+				button.dataset.splitAction = action;
+				button.addEventListener('click', wrapErrors(handler));
+				actionGroup.appendChild(button);
+			}
+			_toolbar.appendChild(actionGroup);
 			getGridElement().appendChild(_toolbar);
 			_toolbar.addEventListener('pointerenter', () => holdToolbar(true));
 			_toolbar.addEventListener('pointerleave', () => holdToolbar(false));
@@ -730,6 +753,14 @@
 			const layout = settings.get('splitLayout');
 			const position = settings.get('splitStripPosition');
 			for (const group of _toolbar.children) {
+				if (group.dataset.splitGroup === 'actions') {
+					for (const button of group.children) {
+						if (button.dataset.splitAction === 'fullscreen') {
+							button.setAttribute('aria-pressed', String(_isFullscreen));
+						}
+					}
+					continue;
+				}
 				const current = group.dataset.splitGroup === 'layout' ? layout : position;
 				for (const button of group.children) {
 					button.setAttribute('aria-pressed', String(button.dataset.splitOption === current));
