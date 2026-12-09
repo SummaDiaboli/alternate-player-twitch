@@ -14,6 +14,8 @@
 		const splitControlsMessage = 'tw5-split-controls';
 		// The split view asks the selected stream to open its settings window.
 		const splitOpenSettingsMessage = 'tw5-split-open-settings';
+		// A stream tells the split view when one of its windows (settings, menu) opens or closes.
+		const splitWindowMessage = 'tw5-split-window';
 		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
@@ -665,11 +667,19 @@
 			[ 'bottom', 'M1 1h18v8H1zM1 11h8v2H1zM11 11h8v2h-8z', 'A1622' ]
 		];
 
+		// A path drawn in a 20 by 14 box, or '#id' to reuse one of the player's own icons.
 		function createToolbarIcon(path) {
 			const namespace = 'http://www.w3.org/2000/svg';
 			const icon = document.createElementNS(namespace, 'svg');
-			icon.setAttribute('viewBox', '0 0 20 14');
 			icon.setAttribute('aria-hidden', 'true');
+			if (path.startsWith('#')) {
+				icon.setAttribute('class', 'split-toolbar-player-icon');
+				const use = document.createElementNS(namespace, 'use');
+				use.setAttribute('href', path);
+				icon.appendChild(use);
+				return icon;
+			}
+			icon.setAttribute('viewBox', '0 0 20 14');
 			const shape = document.createElementNS(namespace, 'path');
 			shape.setAttribute('d', path);
 			icon.appendChild(shape);
@@ -684,7 +694,7 @@
 					fullscreenMode.enable();
 				}
 			} ],
-			[ 'settings', 'M2 3h10v2H2zM15 3h3v2h-3zM12 1h3v6h-3zM2 9h3v2H2zM8 9h10v2H8zM5 7h3v6H5z', 'A0510', () => {
+			[ 'settings', '#svg-settings', 'A0510', () => {
 				const tile = _tiles[_selectedIndex];
 				if (tile) {
 					postToChild(tile, { type: splitOpenSettingsMessage });
@@ -922,6 +932,10 @@
 				selectTile(_tiles.indexOf(tile));
 				break;
 
+			  case splitWindowMessage:
+				tile.element.classList.toggle('tile-window-open', Boolean(event.data.open));
+				break;
+
 			  case splitControlsMessage:
 				tile.isControlsVisible = Boolean(event.data.visible);
 				updateToolbarVisibility();
@@ -1054,16 +1068,23 @@
 				}
 			}));
 			// The player hides its controls by adding auto-hide to the page.
+			// An open window (settings, menu) is marked with data-window-opened.
 			let isControlsVisible = null;
+			let isWindowOpen = null;
 			const reportControls = () => {
 				const isVisible = !document.body.classList.contains('auto-hide');
 				if (isVisible !== isControlsVisible) {
 					isControlsVisible = isVisible;
 					window.parent.postMessage({ type: splitControlsMessage, visible: isVisible }, location.origin);
 				}
+				const isOpen = Boolean(document.body.getAttribute('data-window-opened'));
+				if (isOpen !== isWindowOpen) {
+					isWindowOpen = isOpen;
+					window.parent.postMessage({ type: splitWindowMessage, open: isOpen }, location.origin);
+				}
 			};
 			if (typeof MutationObserver == 'function') {
-				new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class' ] });
+				new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class', 'data-window-opened' ] });
 			}
 			reportControls();
 			fullscreenMode.delegateToParent(isEnabled => {

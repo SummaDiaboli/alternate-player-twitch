@@ -1050,7 +1050,7 @@ test('a stream reports when its controls show and hide', () => {
 	harness.split.startChild(() => {});
 	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-controls').map(entry => entry.message.visible);
 	assert.equal(observer.target, harness.body);
-	assert.deepEqual([ ...observer.options.attributeFilter ], [ 'class' ]);
+	assert.deepEqual([ ...observer.options.attributeFilter ], [ 'class', 'data-window-opened' ]);
 	assert.deepEqual(reports(), [ true ], 'shown when the stream starts');
 	harness.body.classList.add('auto-hide');
 	observer.callback([]);
@@ -1127,4 +1127,47 @@ test('the split view reloads when the language is changed in a stream', () => {
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	harness.events.sendEvent('settings-synced', [ 'interfaceLanguage' ]);
 	assert.equal(harness.locationObject.reloads, 1);
+});
+
+test('the toolbar settings button uses the player settings icon', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const icon = harness.toolbarAction('settings').children.find(child => child.tagName.toLowerCase() === 'svg');
+	const use = icon.children.find(child => child.tagName.toLowerCase() === 'use');
+	assert.ok(use, 'refers to the shared icon');
+	assert.equal(use.getAttribute('href'), '#svg-settings');
+	assert.match(read('player.html'), /<symbol id=svg-settings /);
+});
+
+test('a stream reports when one of its windows opens and closes', () => {
+	let observer = null;
+	class MutationObserver {
+		constructor(callback) { this.callback = callback; }
+		observe(target, options) { observer = { target, options, callback: this.callback }; }
+	}
+	const harness = createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
+	harness.split.startChild(() => {});
+	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-window').map(entry => entry.message.open);
+	assert.deepEqual(reports(), [ false ]);
+	harness.body.setAttribute('data-window-opened', 'settings');
+	observer.callback([]);
+	observer.callback([]);
+	assert.deepEqual(reports(), [ false, true ], 'only changes are reported');
+	harness.body.removeAttribute('data-window-opened');
+	observer.callback([]);
+	assert.deepEqual(reports(), [ false, true, false ]);
+});
+
+test('a stream with an open window is lifted above the toolbar', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const [ alpha, beta ] = harness.tiles();
+	harness.sendChildMessage(beta, { type: 'tw5-split-window', open: true });
+	assert.ok(beta.classList.contains('tile-window-open'));
+	assert.ok(!alpha.classList.contains('tile-window-open'));
+	harness.sendChildMessage(beta, { type: 'tw5-split-window', open: false });
+	assert.ok(!beta.classList.contains('tile-window-open'));
+	const css = read('player.css');
+	assert.match(css, /#split-toolbar\{position:absolute;z-index:4;/);
+	assert.match(css, /#split-grid \.split-tile\.tile-window-open\{z-index:5\}/);
 });
