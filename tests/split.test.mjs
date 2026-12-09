@@ -817,7 +817,7 @@ test('focus layout CSS places the main stream large and the others in a strip', 
 
 const isMuted = (harness, tile) => harness.audioMessagesFor(tile).at(-1).message.muted;
 
-test('in focus, clicking a small stream makes it the main one, with its audio, without reloading', () => {
+test('in focus, clicking a small stream makes it the main one, with its audio, without reloading or muting the old one', () => {
 	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
@@ -828,12 +828,12 @@ test('in focus, clicking a small stream makes it the main one, with its audio, w
 	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-select' });
 	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'gamma' ]);
 	assert.equal(harness.selectedChat(), 'gamma', 'its chat shows');
-	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ true, true, false ], 'audio follows the main stream');
+	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ false, true, false ], 'the old main stream keeps its sound');
 	assert.deepEqual(harness.grid.children, order);
 	assert.deepEqual(harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src), sources);
 });
 
-test('switching to focus gives the audio to the selected stream', () => {
+test('switching to focus unmutes the selected stream and keeps the others', () => {
 	const harness = createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
@@ -842,7 +842,7 @@ test('switching to focus gives the audio to the selected stream', () => {
 	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
 	assert.equal(isMuted(harness, harness.tiles()[1]), true, 'grid: selecting does not change audio');
 	harness.toolbarButton('focus').fire('click');
-	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ true, false, true ]);
+	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ false, false, true ]);
 });
 
 test('a small stream can still be unmuted on its own in focus', () => {
@@ -1247,22 +1247,37 @@ test('the toolbar fullscreen button uses the player icons and shows how to exit'
 	assert.equal(iconUse().getAttribute('href'), '#svg-fullscreen-false');
 });
 
-test('a speaker badge shows which streams have sound', () => {
+test('every stream has a speaker button that shows and toggles its sound', () => {
 	const harness = createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	for (const tile of harness.tiles()) {
-		const badge = tile.children.find(child => child.classList.contains('split-tile-audio'));
-		assert.ok(badge, 'on the stream itself, not in the header that hides');
-		assert.equal(badge.title, 'A1624');
-		assert.equal(badge.getAttribute('role'), 'img');
-		assert.equal(badge.getAttribute('aria-label'), 'A1624');
-		const use = badge.children.find(child => child.tagName.toLowerCase() === 'svg').children[0];
-		assert.equal(use.getAttribute('href'), '#svg-mute-false');
+		harness.fireFrameLoad(tile);
 	}
+	const speaker = tile => tile.children.find(child => child.classList.contains('split-tile-audio'));
+	const iconOf = tile => speaker(tile).children.find(child => child.tagName.toLowerCase() === 'svg').children[0].getAttribute('href');
+	const [ alpha, beta ] = harness.tiles();
+	assert.equal(speaker(alpha).tagName, 'BUTTON', 'on the stream itself, not in the header that hides');
+	assert.equal(iconOf(alpha), '#svg-mute-false');
+	assert.equal(speaker(alpha).title, 'A1629');
+	assert.equal(speaker(alpha).getAttribute('aria-label'), 'A1629');
+	assert.equal(iconOf(beta), '#svg-mute-true');
+	assert.equal(speaker(beta).title, 'A1630');
+	let isPropagated = true;
+	speaker(beta).fire('click', { stopPropagation() { isPropagated = false; } });
+	assert.equal(isPropagated, false, 'the click does not pick the stream');
+	assert.equal(harness.selectedChat(), 'alpha');
+	assert.equal(isMuted(harness, beta), false);
+	assert.equal(isMuted(harness, alpha), false, 'both play');
+	assert.equal(iconOf(beta), '#svg-mute-false');
+	assert.equal(speaker(beta).title, 'A1629');
+	speaker(alpha).fire('click', { stopPropagation() {} });
+	assert.equal(isMuted(harness, alpha), true);
+	assert.equal(iconOf(alpha), '#svg-mute-true');
+	harness.sendChildMessage(alpha, { type: 'tw5-split-mute', muted: false });
+	assert.equal(iconOf(alpha), '#svg-mute-false', 'follows the stream\'s own controls');
 	const css = read('player.css');
-	assert.match(css, /\.split-tile-audio\{display:none;position:absolute;/);
-	assert.match(css, /\.split-tile:not\(\.tile-muted\) \.split-tile-audio\{display:block\}/);
-	assert.match(css, /\.split-tile:not\(\.tile-muted\) \.split-tile-header\{padding-left:1\.9rem\}/);
+	assert.match(css, /\.split-tile-audio\{position:absolute;/);
+	assert.match(css, /\.split-tile-header\{[^}]*padding:[^}]*1\.9rem/);
 });
 
 const toolbarTip = harness => harness.toolbar().children.find(child => child.id === 'split-toolbar-tip');

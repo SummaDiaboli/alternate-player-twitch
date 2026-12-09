@@ -1285,9 +1285,6 @@
 	"A1623": {
 		"message": "Arrastra para cambiar el tamaño de las transmisiones pequeñas."
 	},
-	"A1624": {
-		"message": "Esta transmisión tiene sonido."
-	},
 	"F1625": {
 		"message": "Aquí puedes cambiar el diseño, abrir la configuración o pasar a pantalla completa."
 	},
@@ -1299,5 +1296,11 @@
 	},
 	"F1628": {
 		"message": "Se reproducirá automáticamente cuando el canal esté en directo."
+	},
+	"A1629": {
+		"message": "Silenciar esta transmisión."
+	},
+	"A1630": {
+		"message": "Activar el sonido de esta transmisión."
 	}
 }

@@ -1285,9 +1285,6 @@
 	"A1623": {
 		"message": "Ziehen, um die kleinen Streams zu vergrößern oder zu verkleinern."
 	},
-	"A1624": {
-		"message": "Dieser Stream ist hörbar."
-	},
 	"F1625": {
 		"message": "Hier änderst du das Layout, öffnest die Einstellungen oder wechselst in den Vollbildmodus."
 	},
@@ -1299,5 +1296,11 @@
 	},
 	"F1628": {
 		"message": "Startet automatisch, sobald der Kanal live geht."
+	},
+	"A1629": {
+		"message": "Diesen Stream stummschalten."
+	},
+	"A1630": {
+		"message": "Ton dieses Streams einschalten."
 	}
 }

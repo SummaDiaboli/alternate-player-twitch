@@ -517,6 +517,10 @@
 
 		function updateTileMutedState(tile) {
 			tile.element.classList.toggle('tile-muted', tile.isMuted);
+			const messageText = TW5.messages.getMessageText(tile.isMuted ? 'A1630' : 'A1629');
+			tile.speakerButton.title = messageText;
+			tile.speakerButton.setAttribute('aria-label', messageText);
+			tile.speakerIcon.setAttribute('href', `#svg-mute-${tile.isMuted}`);
 		}
 
 		function toggleTileMuted(tile) {
@@ -584,14 +588,16 @@
 			}
 			tileElement.appendChild(offlineLabel);
 
-			// Always visible while this stream has sound (CSS), so it is clear which one is heard.
-			const audioBadge = document.createElement('div');
-			audioBadge.className = 'split-tile-audio';
-			audioBadge.title = TW5.messages.getMessageText('A1624');
-			audioBadge.setAttribute('role', 'img');
-			audioBadge.setAttribute('aria-label', audioBadge.title);
-			audioBadge.appendChild(createToolbarIcon('#svg-mute-false'));
-			tileElement.appendChild(audioBadge);
+			// Always visible, so it is clear which streams are heard, and a click mutes or
+			// unmutes a stream without picking it.
+			const speakerButton = createButton('split-tile-audio', '');
+			const speakerIconElement = createToolbarIcon('#svg-mute-false');
+			speakerButton.appendChild(speakerIconElement);
+			speakerButton.addEventListener('click', event => {
+				event.stopPropagation();
+				toggleTileMuted(tile);
+			});
+			tileElement.appendChild(speakerButton);
 
 			const tile = {
 				channel,
@@ -599,6 +605,8 @@
 				frame,
 				header,
 				nameElement,
+				speakerButton,
+				speakerIcon: speakerIconElement.children[0],
 				isMuted
 			};
 			tileElement.addEventListener('click', () => {
@@ -808,21 +816,13 @@
 		function applyLayout() {
 			const isFocus = settings.get('splitLayout') === 'focus';
 			getGridElement().classList.toggle('split-layout-focus', isFocus);
-			// The audio follows the main stream, but only when it changes: a small stream
-			// the user unmuted stays unmuted when, say, another stream is added. When several
-			// streams already play together, the new main one joins them and none is muted.
+			// A new main stream is unmuted when it changes, and no stream is muted for it:
+			// each stream's speaker button mutes it.
 			const mainChannel = isFocus ? _channels[_selectedIndex] || '' : '';
 			if (mainChannel !== _mainChannel) {
 				_mainChannel = mainChannel;
-				if (isFocus) {
-					const isMixing = _tiles.filter(tile => !tile.isMuted).length > 1;
-					for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
-						if (tileIndex === _selectedIndex) {
-							setTileMuted(_tiles[tileIndex], false);
-						} else if (!isMixing) {
-							setTileMuted(_tiles[tileIndex], true);
-						}
-					}
+				if (isFocus && _tiles[_selectedIndex]) {
+					setTileMuted(_tiles[_selectedIndex], false);
 				}
 			}
 			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {

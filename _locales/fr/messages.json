@@ -1285,9 +1285,6 @@
 	"A1623": {
 		"message": "Faites glisser pour redimensionner les petits streams."
 	},
-	"A1624": {
-		"message": "Ce stream a le son."
-	},
 	"F1625": {
 		"message": "Changez la disposition, ouvrez les paramètres ou passez en plein écran ici."
 	},
@@ -1299,5 +1296,11 @@
 	},
 	"F1628": {
 		"message": "Démarre automatiquement quand la chaîne passe en direct."
+	},
+	"A1629": {
+		"message": "Couper le son de ce stream."
+	},
+	"A1630": {
+		"message": "Remettre le son de ce stream."
 	}
 }
