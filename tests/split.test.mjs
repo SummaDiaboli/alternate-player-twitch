@@ -146,7 +146,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	};
 	for (const [ tagName, id ] of [
 		[ 'div', 'split-view' ], [ 'div', 'split-grid' ], [ 'div', 'split-chat-panel' ],
-		[ 'select', 'split-chat-channel' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
+		[ 'div', 'split-chat-tabs' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
 		[ 'button', 'split-chat-hide' ],
 		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
 		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
@@ -314,7 +314,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	vm.runInContext(read('src/player/split.js'), context, { filename: 'src/player/split.js' });
 	const split = vm.runInContext('TW5.player.split.create()', context);
 	const grid = registry.get('split-grid');
-	const chatSelect = registry.get('split-chat-channel');
+	const chatTabs = () => registry.get('split-chat-tabs').children;
+	const selectedChat = () => chatTabs().filter(tab => tab.getAttribute('aria-selected') === 'true').map(tab => tab.textContent).join();
 	const tiles = () => grid.children.filter(child => child.classList.contains('split-tile') && !child.classList.contains('split-empty'));
 	const emptyTiles = () => grid.children.filter(child => child.classList.contains('split-empty'));
 	const frameOf = tile => tile.children.find(child => child.tagName === 'IFRAME');
@@ -374,7 +375,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		sendParentMessage,
 		changeStoredValue,
 		chatFrameSrc: () => registry.get('split-chat').src,
-		chatSelect,
+		chatTabs,
+		selectedChat,
 		clickRemove,
 		confirmAdd,
 		currentUrl: () => currentUrl,
@@ -450,8 +452,8 @@ test('split parent renders three streams with an empty cell and default audio', 
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ]);
 	const firstHeader = harness.tiles()[0].children.find(child => child.classList.contains('split-tile-header'));
 	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-chat' ]);
-	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'beta', 'gamma' ]);
-	assert.equal(harness.chatSelect.value, 'alpha');
+	assert.deepEqual(harness.chatTabs().map(tab => tab.textContent), [ 'alpha', 'beta', 'gamma' ]);
+	assert.equal(harness.selectedChat(), 'alpha');
 	assert.ok(harness.tiles()[0].classList.contains('tile-selected'));
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -468,7 +470,7 @@ test('split children select their tile and request per-tile mute changes', () =>
 		harness.fireFrameLoad(tile);
 	}
 	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
-	assert.equal(harness.chatSelect.value, 'beta');
+	assert.equal(harness.selectedChat(), 'beta');
 	assert.ok(harness.tiles()[1].classList.contains('tile-selected'));
 	assert.ok(!harness.tiles()[0].classList.contains('tile-selected'));
 	assert.equal(harness.audioMessagesFor(harness.tiles()[1]).at(-1).message.muted, true, 'selection does not change audio');
@@ -490,8 +492,8 @@ test('split raids replace only the selected tile', () => {
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ], 'existing channel is matched case-insensitively');
 	harness.split.handleRaid('@Delta');
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'delta', 'gamma' ]);
-	assert.equal(harness.chatSelect.value, 'delta');
-	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'delta', 'gamma' ]);
+	assert.equal(harness.selectedChat(), 'delta');
+	assert.deepEqual(harness.chatTabs().map(tab => tab.textContent), [ 'alpha', 'delta', 'gamma' ]);
 	assert.ok(harness.currentUrl().endsWith('alpha,delta,gamma'));
 });
 
@@ -698,7 +700,7 @@ test('each stream has a button that shows the hidden chat with that stream selec
 	harness.tiles()[1].fire('click');
 	assert.ok(!harness.body.classList.contains('split-chat-hidden'));
 	assert.equal(harness.settingsValues.splitChatHidden, false);
-	assert.equal(harness.chatSelect.value, 'beta');
+	assert.equal(harness.selectedChat(), 'beta');
 });
 
 test('the show-chat buttons only appear while the split chat is hidden', () => {
@@ -731,7 +733,7 @@ test('closing a stream does not select it first', () => {
 	harness.removeButtonOf(harness.tiles()[2]).fire('click', { stopPropagation() { isPropagationStopped = true; } });
 	assert.ok(isPropagationStopped);
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta' ]);
-	assert.equal(harness.chatSelect.value, 'alpha', 'the selected stream did not change');
+	assert.equal(harness.selectedChat(), 'alpha', 'the selected stream did not change');
 });
 
 test('the stream name explains that clicking a stream shows its chat', () => {
@@ -818,7 +820,7 @@ test('in focus, clicking a small stream makes it the main one, with its audio, w
 	const sources = harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src);
 	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-select' });
 	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'gamma' ]);
-	assert.equal(harness.chatSelect.value, 'gamma', 'its chat shows');
+	assert.equal(harness.selectedChat(), 'gamma', 'its chat shows');
 	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ true, true, false ], 'audio follows the main stream');
 	assert.deepEqual(harness.grid.children, order);
 	assert.deepEqual(harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src), sources);
@@ -1234,4 +1236,22 @@ test('using the toolbar also dismisses the tip, and it does not come back', () =
 	assert.equal(toolbarTip(again), undefined);
 	assert.match(read('src/shared/settings.js'), /splitToolbarTipShown: setting\.create\(false\)/);
 	assert.match(read('player.css'), /#split-toolbar-tip\{position:absolute;bottom:calc\(100% \+ \.5rem\)/);
+});
+
+test('the split chat has a tab for each stream', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	await new Promise(setImmediate);
+	const tabs = harness.chatTabs();
+	assert.deepEqual(tabs.map(tab => tab.getAttribute('role')), [ 'tab', 'tab', 'tab' ]);
+	assert.deepEqual(tabs.map(tab => tab.title), [ 'alpha', 'beta', 'gamma' ], 'full name when cut short');
+	assert.equal(harness.selectedChat(), 'alpha');
+	tabs[2].fire('click');
+	assert.equal(harness.selectedChat(), 'gamma');
+	assert.match(harness.chatFrameSrc(), /\/gamma\/chat/);
+	assert.ok(harness.tiles()[2].classList.contains('tile-selected'), 'the stream is selected too');
+	const html = read('player.html');
+	assert.match(html, /<div id=split-chat-tabs role=tablist/);
+	assert.doesNotMatch(html, /id=split-chat-channel/, 'the drop-down list is gone');
+	assert.match(read('player.css'), /\.split-chat-tab\[aria-selected=true\]\{/);
 });

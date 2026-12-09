@@ -40,7 +40,7 @@
 		let _isFullscreen = false;
 		// The main stream of the focus layout; '' in the grid layout.
 		let _mainChannel = '';
-		let _chatChannelSelect = null;
+		let _chatTabs = null;
 		let _emptyTile = null;
 		let _dialogIsOpen = false;
 		let _isDialogInitialized = false;
@@ -591,16 +591,29 @@
 			updateDividerVisibility();
 		}
 
+		// One tab per stream above the split chat.
 		function updateChatChannelList() {
-			if (!_chatChannelSelect) {
+			if (!_chatTabs) {
 				return;
 			}
-			_chatChannelSelect.textContent = '';
-			for (const channel of _channels) {
-				_chatChannelSelect.add(new Option(channel, channel, false, false));
+			for (const tab of [ ..._chatTabs.children ]) {
+				tab.remove();
 			}
-			if (_selectedIndex >= 0 && _selectedIndex < _channels.length) {
-				_chatChannelSelect.value = _channels[_selectedIndex];
+			for (const channel of _channels) {
+				const tab = createButton('split-chat-tab', channel, channel);
+				tab.setAttribute('role', 'tab');
+				tab.addEventListener('click', () => selectTile(_channels.indexOf(channel)));
+				_chatTabs.appendChild(tab);
+			}
+			updateChatTabs();
+		}
+
+		function updateChatTabs() {
+			if (!_chatTabs) {
+				return;
+			}
+			for (const tab of _chatTabs.children) {
+				tab.setAttribute('aria-selected', String(tab.textContent === _channels[_selectedIndex]));
 			}
 		}
 
@@ -634,9 +647,7 @@
 			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
 				_tiles[tileIndex].element.classList.toggle('tile-selected', tileIndex === index);
 			}
-			if (_chatChannelSelect) {
-				_chatChannelSelect.value = _channels[index];
-			}
+			updateChatTabs();
 			applyLayout();
 			updateChatFrame();
 		}
@@ -1187,10 +1198,7 @@
 			document.body.classList.add('split-mode');
 			showElement('split-view', true);
 			_chatFrame = element('split-chat');
-			_chatChannelSelect = element('split-chat-channel');
-			_chatChannelSelect.addEventListener('change', () => {
-				selectTile(_channels.indexOf(_chatChannelSelect.value));
-			});
+			_chatTabs = element('split-chat-tabs');
 			setupResizers();
 			element('split-add').addEventListener('click', openDialog);
 			// Hidden, not unloaded: the chat frame keeps running, so showing it again is instant.
