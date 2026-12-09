@@ -86,3 +86,13 @@ test('a split stream updates its button and listeners when the split view change
 	assert.deepEqual(sentEvents.at(-1), [ 'fullscreen-mode-changed', false ]);
 	assert.deepEqual(buttonStates.at(-1), [ 'toggle-fullscreen', false ]);
 });
+
+test('the real fullscreen module has everything the split view calls on it', () => {
+	const { fullscreen } = createFullscreen();
+	// tests/split.test.mjs uses a stand-in, so check the stand-in's calls against the real API.
+	const called = new Set([ ...read('src/player/split.js').matchAll(/fullscreenMode\.(\w+)\(/g) ].map(match => match[1]));
+	assert.ok(called.size > 0);
+	for (const name of called) {
+		assert.equal(typeof fullscreen[name], 'function', `fullscreenMode.${name} is used by split.js`);
+	}
+});

@@ -481,7 +481,7 @@ test('UI modules expose their APIs through factories', () => {
 	const modules = {
 		windows: { variable: 'windowModule', exported: [ 'close', 'open', 'setupScrollIndicator', 'toggle' ] },
 		menu: { variable: 'menu', exported: [ 'setItemAvailability' ] },
-		fullscreen: { variable: 'fullscreenMode', exported: [ 'delegateToParent', 'disable', 'getElement', 'isEnabled2', 'setRemoteState', 'toggle2' ] },
+		fullscreen: { variable: 'fullscreenMode', exported: [ 'delegateToParent', 'disable', 'enable', 'getElement', 'isEnabled2', 'setRemoteState', 'toggle2' ] },
 		pictureInPicture: { variable: 'pictureInPictureModule', exported: [ 'disableControl', 'startInternal', 'toggle' ] },
 		dragger: { variable: 'draggerModule', exported: [ 'cancelDrag' ] },
 		autoHide: { variable: 'autoHide', exported: [ 'hide', 'show', 'start' ] },

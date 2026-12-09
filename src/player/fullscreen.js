@@ -84,6 +84,7 @@
 		update();
 		return {
 			isEnabled2,
+			enable,
 			disable,
 			toggle2,
 			getElement,
