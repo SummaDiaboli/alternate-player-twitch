@@ -24,3 +24,13 @@ test('every first-party script is type checked by a tsconfig', () => {
 	const unchecked = FIRST_PARTY_JS.filter(file => !checked.has(file));
 	assert.deepEqual(unchecked, []);
 });
+
+test('first-party scripts indent with tabs', () => {
+	const spaceIndented = FIRST_PARTY_JS.filter(file => /^ {2,}\S/m.test(readFileSync(file, 'utf8')));
+	assert.deepEqual(spaceIndented, []);
+});
+
+test('Chrome\'s generated rule index is not tracked', () => {
+	const tracked = execFileSync('git', ['ls-files', '_metadata'], { encoding: 'utf8' }).trim();
+	assert.equal(tracked, '');
+});
