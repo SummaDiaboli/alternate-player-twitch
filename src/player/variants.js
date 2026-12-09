@@ -248,6 +248,10 @@
 				this._hasRacedThisBreak = false;
 				this._hasRacedSinceStart = false;
 				this._failureCount = 0;
+				// The backup playing during a break got its own ad: other types are searched once,
+				// and this session is kept in case they all have one too.
+				this._hasRacedThisBackupAd = false;
+				this._fallbackSession = null;
 			}
 			clearAll() {
 				super.clearAll();
@@ -270,6 +274,8 @@
 			activate() {
 				this._isActive = true;
 				this._hasRacedThisBreak = false;
+				this._hasRacedThisBackupAd = false;
+				this._fallbackSession = null;
 				if (this.isRunning() && !this._isWaiting) {
 					// A poll is in flight (e.g. the session opened at page load): it sees the new state
 					// when it finishes, and restarting would throw its progress away.
@@ -279,6 +285,7 @@
 			}
 			deactivate() {
 				this._isActive = false;
+				this._fallbackSession = null;
 				if (this.isRunning()) {
 					this._restart(backupWarmInterval);
 				}
@@ -287,6 +294,7 @@
 				super.stopInternal();
 				this._isActive = false;
 				this._hasRacedSinceStart = false;
+				this._fallbackSession = null;
 				this.clearAll();
 			}
 			selectStreamVariant(options) {
@@ -389,6 +397,14 @@
 					};
 					startNext();
 				})).then(session => {
+					const fallback = this._fallbackSession;
+					this._fallbackSession = null;
+					if (session.endsWithAd && fallback) {
+						// A new session would only add its own preroll: wait out the ad of the one that played.
+						log.logOk(`[List] Every backup player type has an ad, keeping ${fallback.optionList.playerType}`);
+						this._hasSessionShownLive = true;
+						return fallback;
+					}
 					log.logOk(`[List] Backup player type ${session.playerType} chosen in ${log.F0(performance.now() - raceStart)}ms${session.endsWithAd ? ', all types have ads' : ''}`);
 					Twitch.setBackupPlayerType(session.playerType);
 					// If every type had an ad, racing again right away would only find fresh prerolls.
@@ -414,6 +430,9 @@
 			_segmentListUpdated(isShortenedInterval) {
 				this._failureCount = 0;
 				const isListEndingWithAd = thisListEndsWithAd(this.segmentList);
+				if (!isListEndingWithAd) {
+					this._hasRacedThisBackupAd = false;
+				}
 				if (!isListEndingWithAd && !this._hasSessionShownLive) {
 					this._hasSessionShownLive = true;
 					log.logOk(`[List] Backup playlist ${this.optionList.playerType} is live, session age ${log.F0((performance.now() - this.optionList.loadedAt) / 1e3)}s`);
@@ -430,6 +449,18 @@
 					if (!this._hasSessionShownLive && !this._hasRacedThisBreak && !this.optionList.wasRaced) {
 						// The background session is still in its own preroll: race all types right away
 						// for one without an ad. The viewer is looking at a black screen.
+						this.clearAll();
+						return -Infinity;
+					}
+					if (this._hasSessionShownLive && !this._hasRacedThisBackupAd) {
+						// The backup got its own ad in the middle of the break. Waiting for it would leave
+						// the viewer with nothing, so look for another type without one right away.
+						log.logOk(`[List] Backup playlist ${this.optionList.playerType} has its own ad, trying the other types`);
+						this._hasRacedThisBackupAd = true;
+						this._fallbackSession = {
+							optionList: this.optionList,
+							selectedOption: this.selectedOption
+						};
 						this.clearAll();
 						return -Infinity;
 					}
