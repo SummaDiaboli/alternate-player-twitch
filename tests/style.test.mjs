@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { FIRST_PARTY_JS } from './contracts.mjs';
+
+const textExtensions = /\.(?:js|mjs|json|html|css|svg|md|wat)$/;
+const trackedTextFiles = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
+	.split('\n')
+	.filter(file => textExtensions.test(file) && !file.startsWith('vendor/'));
+
+test('text files have no byte order mark', () => {
+	const withBom = trackedTextFiles.filter(file => readFileSync(file).subarray(0, 3).equals(Buffer.from([ 0xef, 0xbb, 0xbf ])));
+	assert.deepEqual(withBom, []);
+});
+
+test('every first-party script is type checked by a tsconfig', () => {
+	const checked = new Set();
+	for (const config of [ 'tsconfig.player.json', 'tsconfig.content.json', 'tsconfig.background.json' ]) {
+		for (const file of JSON.parse(readFileSync(config, 'utf8')).files) {
+			checked.add(file);
+		}
+	}
+	const unchecked = FIRST_PARTY_JS.filter(file => !checked.has(file));
+	assert.deepEqual(unchecked, []);
+});
