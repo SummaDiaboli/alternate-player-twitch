@@ -1060,7 +1060,7 @@ test('a stream reports when its controls show and hide', () => {
 	harness.split.startChild(() => {});
 	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-controls').map(entry => entry.message.visible);
 	assert.equal(observer.target, harness.body);
-	assert.deepEqual([ ...observer.options.attributeFilter ], [ 'class', 'data-window-opened' ]);
+	assert.deepEqual([ ...observer.options.attributeFilter ], [ 'class', 'data-window-opened', 'data-state' ]);
 	assert.deepEqual(reports(), [ true ], 'shown when the stream starts');
 	harness.body.classList.add('auto-hide');
 	observer.callback([]);
@@ -1384,4 +1384,41 @@ test('the layout tooltips mention the G key in every language', () => {
 			assert.ok(messages[key].message.endsWith(`\n${layoutKeyHint}`), `${locale} ${key}`);
 		}
 	}
+});
+
+test('a stream reports when it is offline or has ended, and when it plays again', () => {
+	let observer = null;
+	class MutationObserver {
+		constructor(callback) { this.callback = callback; }
+		observe(target, options) { observer = { target, options, callback: this.callback }; }
+	}
+	const harness = createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
+	harness.split.startChild(() => {});
+	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-state').map(entry => entry.message.ended);
+	assert.deepEqual(reports(), [ false ]);
+	harness.body.setAttribute('data-state', '3');
+	observer.callback([]);
+	observer.callback([]);
+	assert.deepEqual(reports(), [ false, true ], 'the player is in its ended state');
+	harness.body.setAttribute('data-state', '6');
+	observer.callback([]);
+	assert.deepEqual(reports(), [ false, true, false ], 'playing again');
+});
+
+test('an offline stream is labelled and says it will play when the channel is live', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const [ alpha, beta ] = harness.tiles();
+	const label = beta.children.find(child => child.classList.contains('split-tile-offline'));
+	assert.ok(label, 'on the stream itself');
+	assert.equal(label.getAttribute('role'), 'status');
+	assert.deepEqual(label.children.map(child => child.textContent), [ 'F1627', 'F1628' ]);
+	harness.sendChildMessage(beta, { type: 'tw5-split-state', ended: true });
+	assert.ok(beta.classList.contains('tile-offline'));
+	assert.ok(!alpha.classList.contains('tile-offline'));
+	harness.sendChildMessage(beta, { type: 'tw5-split-state', ended: false });
+	assert.ok(!beta.classList.contains('tile-offline'));
+	const css = read('player.css');
+	assert.match(css, /\.split-tile-offline\{display:none;[^}]*pointer-events:none/, 'does not block the stream controls');
+	assert.match(css, /\.tile-offline \.split-tile-offline\{display:flex\}/);
 });

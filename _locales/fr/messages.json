@@ -1293,5 +1293,11 @@
 	},
 	"F1626": {
 		"message": "Compris"
+	},
+	"F1627": {
+		"message": "Hors ligne"
+	},
+	"F1628": {
+		"message": "Démarre automatiquement quand la chaîne passe en direct."
 	}
 }

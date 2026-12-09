@@ -1318,5 +1318,13 @@
 	"F1626": {
 		"message": "Got it",
 		"description": "Button that dismisses the split-view toolbar tip."
+	},
+	"F1627": {
+		"message": "Offline",
+		"description": "Label on a split-view stream whose channel is offline or whose broadcast ended."
+	},
+	"F1628": {
+		"message": "Plays automatically when the channel goes live.",
+		"description": "Explains that an offline split-view stream starts by itself when the channel goes live."
 	}
 }

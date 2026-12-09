@@ -18,6 +18,10 @@
 		const splitWindowMessage = 'tw5-split-window';
 		// A stream passes on the split view's keys: 1 to 4 pick a stream, G switches the layout.
 		const splitKeyMessage = 'tw5-split-key';
+		// A stream tells the split view when it is offline or has ended. The player keeps checking
+		// and plays again by itself when the channel goes live.
+		const splitStateMessage = 'tw5-split-state';
+		const endedStateText = '3';
 		const splitKeyPattern = /^(?:(?:Digit|Numpad)[1-4]|KeyG)$/;
 
 		function getSplitKey(event) {
@@ -565,6 +569,16 @@
 				removeTile(tile);
 			});
 			tileElement.appendChild(removeButton);
+
+			const offlineLabel = document.createElement('div');
+			offlineLabel.className = 'split-tile-offline';
+			offlineLabel.setAttribute('role', 'status');
+			for (const messageKey of [ 'F1627', 'F1628' ]) {
+				const line = document.createElement('span');
+				line.textContent = TW5.messages.getMessageText(messageKey);
+				offlineLabel.appendChild(line);
+			}
+			tileElement.appendChild(offlineLabel);
 
 			// Always visible while this stream has sound (CSS), so it is clear which one is heard.
 			const audioBadge = document.createElement('div');
@@ -1134,6 +1148,10 @@
 				}
 				break;
 
+			  case splitStateMessage:
+				tile.element.classList.toggle('tile-offline', Boolean(event.data.ended));
+				break;
+
 			  case splitWindowMessage:
 				tile.element.classList.toggle('tile-window-open', Boolean(event.data.open));
 				break;
@@ -1279,6 +1297,7 @@
 			// An open window (settings, menu) is marked with data-window-opened.
 			let isControlsVisible = null;
 			let isWindowOpen = null;
+			let isEnded = null;
 			const reportControls = () => {
 				const isVisible = !document.body.classList.contains('auto-hide');
 				if (isVisible !== isControlsVisible) {
@@ -1290,9 +1309,14 @@
 					isWindowOpen = isOpen;
 					window.parent.postMessage({ type: splitWindowMessage, open: isOpen }, location.origin);
 				}
+				const isStreamEnded = document.body.getAttribute('data-state') === endedStateText;
+				if (isStreamEnded !== isEnded) {
+					isEnded = isStreamEnded;
+					window.parent.postMessage({ type: splitStateMessage, ended: isStreamEnded }, location.origin);
+				}
 			};
 			if (typeof MutationObserver == 'function') {
-				new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class', 'data-window-opened' ] });
+				new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class', 'data-window-opened', 'data-state' ] });
 			}
 			reportControls();
 			fullscreenMode.delegateToParent(isEnabled => {

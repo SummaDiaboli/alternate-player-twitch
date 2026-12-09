@@ -1293,5 +1293,11 @@
 	},
 	"F1626": {
 		"message": "Entendido"
+	},
+	"F1627": {
+		"message": "Desconectado"
+	},
+	"F1628": {
+		"message": "Se reproducirá automáticamente cuando el canal esté en directo."
 	}
 }
