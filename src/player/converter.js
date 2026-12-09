@@ -41,7 +41,7 @@
 						loadFmp4Init(fmp4.initAddress);
 						break;
 					}
-					log.logInfo(`[Conversion] fMP4 segment ${segment.number} without conversion`);
+					log.logInfo(`[Conversion] fMP4 segment ${segment.number} without conversion${needsInit ? `, initialization …${fmp4.initAddress.slice(-60)}` : ''}`);
 					const dataValue = {
 						mediaSegmentData: segment.dataValue,
 						hasVideo: fmp4.hasVideo,
