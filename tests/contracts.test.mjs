@@ -796,3 +796,16 @@ test('a media error is logged with the browser\'s reason and reloads before the 
 	assert.match(watchErrors, /log\.logError\(`\[Player\] Media error \$\{mediaError\.code\} \$\{mediaError\.message/);
 	assert.match(watchErrors, /reloadAfterMediaError\(sessionStorage, Date\.now\(\)\)[\s\S]*?finishWork\(false\);[\s\S]*?location\.reload\(\);[\s\S]*?finishAndShowMessage\('J0206'\)/);
 });
+
+test('the ad badge says when no ad-free stream was found', () => {
+	const html = read('player.html');
+	assert.match(html, /<div class=hide-ads><div class=hide-ads-text data-i18n=F0669><\/div><div class=hide-ads-unavailable data-i18n=F1631><\/div><\/div>/);
+	const css = read('player.css');
+	assert.match(css, /\.ad-free-unavailable \.hide-ads-text\{display:none\}/);
+	assert.match(css, /body:not\(\.ad-free-unavailable\) \.hide-ads-unavailable\{display:none\}/);
+	const controls = read('src/player/controls.js');
+	assert.match(controls, /events\.addHandler\('list-ad-free-unavailable', isUnavailable => \{\s*document\.body\.classList\.toggle\('ad-free-unavailable', isUnavailable\);/);
+	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
+		assert.ok(JSON.parse(read(`_locales/${locale}/messages.json`)).F1631, locale);
+	}
+});

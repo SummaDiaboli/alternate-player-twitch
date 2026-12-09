@@ -785,6 +785,10 @@
 			events.addHandler('stream-variant-selected', updateStreamVariantList);
 			events.addHandler('list-ad-start', handleAdStart);
 			events.addHandler('list-ad-end', handleAdEnd);
+			// Every backup stream had an ad too, so this ad is waited out, not hidden.
+			events.addHandler('list-ad-free-unavailable', isUnavailable => {
+				document.body.classList.toggle('ad-free-unavailable', isUnavailable);
+			});
 			events.addHandler('player-buffer-overflow', handleBufferOverflow);
 			events.addHandler('player-pause', handlePause);
 			events.addHandler('settings-buffering-preset-changed', handleBufferingPresetChange);

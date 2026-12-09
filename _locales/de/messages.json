@@ -1302,5 +1302,8 @@
 	},
 	"A1630": {
 		"message": "Ton dieses Streams einschalten."
+	},
+	"F1631": {
+		"message": "Kein werbefreier Stream gefunden, warte auf das Ende der Werbung"
 	}
 }

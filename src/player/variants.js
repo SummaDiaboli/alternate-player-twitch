@@ -286,6 +286,7 @@
 			deactivate() {
 				this._isActive = false;
 				this._fallbackSession = null;
+				setAdFreeUnavailable(false);
 				if (this.isRunning()) {
 					this._restart(backupWarmInterval);
 				}
@@ -295,6 +296,7 @@
 				this._isActive = false;
 				this._hasRacedSinceStart = false;
 				this._fallbackSession = null;
+				setAdFreeUnavailable(false);
 				this.clearAll();
 			}
 			selectStreamVariant(options) {
@@ -432,6 +434,7 @@
 				const isListEndingWithAd = thisListEndsWithAd(this.segmentList);
 				if (!isListEndingWithAd) {
 					this._hasRacedThisBackupAd = false;
+					setAdFreeUnavailable(false);
 				}
 				if (!isListEndingWithAd && !this._hasSessionShownLive) {
 					this._hasSessionShownLive = true;
@@ -465,8 +468,9 @@
 						return -Infinity;
 					}
 					// A session that has shown live video is kept: a new one would start with a
-					// fresh preroll. Its ad will end.
+					// fresh preroll. Its ad will end. Every type was searched, so the viewer is told.
 					log.logInfo(`[List] Waiting for the ad in backup playlist ${this.optionList.playerType} to end`);
+					setAdFreeUnavailable(true);
 					return adPlaylistUpdateInterval;
 				}
 				isShortenedInterval = enqueueSegments(this.optionList, this.segmentList, this.selectedOption) || isShortenedInterval;
@@ -492,6 +496,15 @@
 		const _adFreeListsObj = new updateListsWithoutAds();
 		let _state = stoppedState;
 		let _isAdPlaying = false;
+		// Every backup type had an ad during this break, so the ad is waited out instead of hidden.
+		let _isAdFreeUnavailable = false;
+		function setAdFreeUnavailable(isUnavailable) {
+			if (_isAdFreeUnavailable !== isUnavailable) {
+				_isAdFreeUnavailable = isUnavailable;
+				log[isUnavailable ? 'logError' : 'logOk'](`[List] ${isUnavailable ? 'No ad-free stream found' : 'Ad-free stream available again'}`);
+				events.sendEvent('list-ad-free-unavailable', isUnavailable);
+			}
+		}
 		let _optionListUpdateInterval = -1;
 		let _sessionId = 1;
 		function parseList(isOptionList, absoluteListUrl, parsedList) {
