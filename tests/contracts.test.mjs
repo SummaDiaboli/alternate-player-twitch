@@ -758,3 +758,54 @@ test('the single player still saves its mute state', () => {
 	assert.equal(calls.set.isMuted, true);
 	assert.deepEqual(calls.requests, []);
 });
+
+// Runs the player's own reloadAfterMediaError, taken from playback.js, against a fake storage.
+function loadReloadAfterMediaError(logLines) {
+	const source = read('src/player/playback.js');
+	const start = source.indexOf('function reloadAfterMediaError(');
+	assert.ok(start > 0, 'playback.js has reloadAfterMediaError');
+	const end = source.indexOf('\n\t\t}', start) + 4;
+	const constants = source.match(/const mediaError\w+ = [^;]+;/g).join('\n');
+	return new Function('log', `${constants}\n${source.slice(start, end)}\nreturn reloadAfterMediaError;`)({ getReportData: () => logLines });
+}
+
+function createStorage() {
+	const items = new Map();
+	return { items, getItem: key => items.has(key) ? items.get(key) : null, setItem: (key, value) => items.set(key, String(value)) };
+}
+
+test('a media error reloads the page at most twice in five minutes, keeping the log', () => {
+	const reloadAfterMediaError = loadReloadAfterMediaError([ 'first line', 'Media error 3' ]);
+	const storage = createStorage();
+	assert.equal(reloadAfterMediaError(storage, 1e6), true);
+	assert.equal(storage.getItem('tw5MediaErrorLog'), 'first line\nMedia error 3', 'the log survives the reload');
+	assert.equal(reloadAfterMediaError(storage, 1e6 + 60e3), true);
+	assert.equal(reloadAfterMediaError(storage, 1e6 + 120e3), false, 'a stream that keeps failing shows the message');
+	assert.equal(reloadAfterMediaError(storage, 1e6 + 5 * 60e3 + 1), true, 'older reloads no longer count');
+});
+
+test('a media error is shown when the reload cannot be remembered', () => {
+	const reloadAfterMediaError = loadReloadAfterMediaError([]);
+	assert.equal(reloadAfterMediaError({ getItem() { throw new Error('blocked'); }, setItem() {} }, 0), false);
+	assert.equal(reloadAfterMediaError({ getItem: () => 'not json', setItem() {} }, 0), true, 'bad saved data is ignored');
+});
+
+test('a media error is logged with the browser\'s reason and reloads before the message', () => {
+	const source = read('src/player/playback.js');
+	const watchErrors = source.slice(source.indexOf('function watchErrors()'), source.indexOf('const watchMediaSourceEvents'));
+	assert.match(watchErrors, /log\.logError\(`\[Player\] Media error \$\{mediaError\.code\} \$\{mediaError\.message/);
+	assert.match(watchErrors, /reloadAfterMediaError\(sessionStorage, Date\.now\(\)\)[\s\S]*?finishWork\(false\);[\s\S]*?location\.reload\(\);[\s\S]*?finishAndShowMessage\('J0206'\)/);
+});
+
+test('the ad badge says when no ad-free stream was found', () => {
+	const html = read('player.html');
+	assert.match(html, /<div class=hide-ads><div class=hide-ads-text data-i18n=F0669><\/div><div class=hide-ads-unavailable data-i18n=F1631><\/div><\/div>/);
+	const css = read('player.css');
+	assert.match(css, /\.ad-free-unavailable \.hide-ads-text\{display:none\}/);
+	assert.match(css, /body:not\(\.ad-free-unavailable\) \.hide-ads-unavailable\{display:none\}/);
+	const controls = read('src/player/controls.js');
+	assert.match(controls, /events\.addHandler\('list-ad-free-unavailable', isUnavailable => \{\s*document\.body\.classList\.toggle\('ad-free-unavailable', isUnavailable\);/);
+	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
+		assert.ok(JSON.parse(read(`_locales/${locale}/messages.json`)).F1631, locale);
+	}
+});

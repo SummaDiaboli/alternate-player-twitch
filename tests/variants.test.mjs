@@ -24,6 +24,7 @@ function createPlayer(scenario) {
 	const sessions = new Map();
 	const anonymousSessions = new Set();
 	const tokenRequests = [];
+	const sentEvents = [];
 	let backupIndex = 0;
 	let isBackupUsingLogin = false;
 
@@ -142,7 +143,7 @@ function createPlayer(scenario) {
 		settings: { get: name => ({ variantName: 'chunked', variantBitrate: 1e9, bufferSize: 4 })[name], set() {} },
 		debug: { saveVariantList() {}, saveSegmentList() {}, finishAndShowMessage: code => { throw new Error(code); } },
 		stats: { segmentsQueued() {}, segmentListParsed() {}, segmentsSkipped() {} },
-		events: { sendEvent() {} },
+		events: { sendEvent: (name, value) => sentEvents.push({ name, value, at: now }) },
 		control: { stopWatchingStream() {} },
 		notification: { showButt() {} },
 		i18n: { formatNumber: String },
@@ -240,7 +241,8 @@ function createPlayer(scenario) {
 	const typeOf = segment => /cdn\.test\/([^/]+)\//.exec(segment.dataValue)[1];
 	const heightOf = segment => Number(/cdn\.test\/[^/]+\/\d+\/(\d+)\//.exec(segment.dataValue)[1]);
 	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);
-	return { variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
+	const adFreeReports = () => sentEvents.filter(event => event.name === 'list-ad-free-unavailable').map(({ value, at }) => [ value, at ]);
+	return { adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
 }
 
 test('a preroll on page load plays the next backup type when the preferred one has its own ad, at 360p', async () => {
@@ -410,5 +412,102 @@ test('network errors on the anonymous backup do not switch it to the viewer logi
 	await player.advanceTo(30e3);
 	assert.ok(player.tokens.length > 1 + BACKUP_TYPES.length, 'the backup kept retrying');
 	assert.ok(player.tokens.every(token => !token.endsWith('+login')), 'still anonymous');
+	player.variants.stop();
+});
+
+test('when the backup gets its own ad during a break, another backup type takes over right away', async () => {
+	const player = createPlayer({
+		isFmp4: type => type === 'site',
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 180e3;
+			if (type === 'autoplay') return at >= 140e3 && at < 156e3;
+			if (type === 'picture-by-picture') return at < openedAt + 15e3;
+			return false;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(139e3);
+	assert.equal(player.typeOf(player.media().at(-1)), 'autoplay', 'autoplay is the backup when its own ad starts');
+	await player.advanceTo(200e3);
+	const during = player.media().filter(segment => segment.queuedAt >= 140e3 && segment.queuedAt < 156e3);
+	assert.ok(during.length > 0, 'backup video keeps coming during the backup\'s own ad');
+	assert.ok(during[0].queuedAt <= 144e3, `the next backup starts within a few seconds (at ${during[0].queuedAt}ms)`);
+	assert.ok(during.every(segment => player.typeOf(segment) === 'popout'), 'a type without an ad');
+	assert.ok(player.media().every(segment => !segment.dataValue.includes('/ad/')), 'no ads shown');
+	assert.equal(player.typeOf(player.media().at(-1)), 'site', 'main stream resumes after the ad');
+	player.variants.stop();
+});
+
+test('when every backup type has an ad during a break, the session that was playing is kept', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 180e3;
+			return at < openedAt + 15e3 || at >= 140e3 && at < 150e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(139e3);
+	const tokenCount = player.tokens.length;
+	await player.advanceTo(175e3);
+	assert.equal(player.tokens.length, tokenCount + BACKUP_TYPES.length, 'searched once, not again and again');
+	const after = player.media().filter(segment => segment.queuedAt >= 150e3 && segment.queuedAt < 175e3);
+	assert.ok(after.length > 0, 'backup video resumes when its ad ends');
+	assert.ok(after[0].queuedAt <= 154e3, `without waiting for a new session's preroll (at ${after[0].queuedAt}ms)`);
+	assert.ok(after.every(segment => player.typeOf(segment) === 'autoplay'));
+	assert.ok(player.media().every(segment => !segment.dataValue.includes('/ad/')), 'no ads shown');
+	player.variants.stop();
+});
+
+test('the viewer is told when no backup type is free of ads, and when it is over', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 180e3;
+			return at < openedAt + 15e3 || at >= 140e3 && at < 150e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(139e3);
+	assert.deepEqual(player.adFreeReports(), [], 'not while the backup plays');
+	await player.advanceTo(175e3);
+	const reports = player.adFreeReports();
+	assert.equal(reports.length, 2, JSON.stringify(reports));
+	assert.equal(reports[0][0], true, 'no ad-free stream');
+	assert.ok(reports[0][1] >= 140e3 && reports[0][1] <= 145e3, `soon after the search (at ${reports[0][1]}ms)`);
+	assert.equal(reports[1][0], false, 'the backup shows video again');
+	assert.ok(reports[1][1] >= 150e3 && reports[1][1] <= 154e3, `when its ad ends (at ${reports[1][1]}ms)`);
+	player.variants.stop();
+});
+
+test('the viewer is not told anything when another backup type is free of ads', async () => {
+	const player = createPlayer({
+		isFmp4: type => type === 'site',
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 180e3;
+			if (type === 'autoplay') return at >= 140e3 && at < 156e3;
+			if (type === 'picture-by-picture') return at < openedAt + 15e3;
+			return false;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(200e3);
+	assert.ok(player.adFreeReports().every(([ value ]) => value === false), JSON.stringify(player.adFreeReports()));
+	player.variants.stop();
+});
+
+test('the viewer is told when the ad break ends without an ad-free stream', async () => {
+	const player = createPlayer({
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 150e3;
+			return at < openedAt + 15e3 || at >= 140e3 && at < 200e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(170e3);
+	const reports = player.adFreeReports();
+	assert.deepEqual(reports.map(([ value ]) => value), [ true, false ]);
+	assert.ok(reports[1][1] >= 150e3 && reports[1][1] <= 154e3, `cleared when the main stream is back (at ${reports[1][1]}ms)`);
 	player.variants.stop();
 });

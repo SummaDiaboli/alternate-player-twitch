@@ -1302,5 +1302,8 @@
 	},
 	"A1630": {
 		"message": "Activar el sonido de esta transmisión."
+	},
+	"F1631": {
+		"message": "No se encontró una transmisión sin anuncios, esperando a que termine el anuncio"
 	}
 }

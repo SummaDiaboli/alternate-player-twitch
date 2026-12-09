@@ -1330,5 +1330,9 @@
 	"A1630": {
 		"message": "Unmute this stream.",
 		"description": "Tooltip for the speaker button on a muted split-view stream."
+	},
+	"F1631": {
+		"message": "No ad-free stream found, waiting for the ad to end",
+		"description": "Shown instead of \"Hiding ads\" when every backup stream had an ad too, so the ad is waited out."
 	}
 }
