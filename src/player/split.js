@@ -433,6 +433,14 @@
 			nameElement.textContent = channel;
 			header.appendChild(nameElement);
 
+			// Shown only while the chat is hidden (CSS). The click also selects this stream,
+			// so its chat is the one that appears.
+			const showChatButton = createButton('split-tile-button split-tile-chat', '\u2039');
+			showChatButton.title = TW5.messages.getMessageText('A1615');
+			showChatButton.setAttribute('aria-label', showChatButton.title);
+			showChatButton.addEventListener('click', () => setChatHidden(false));
+			header.appendChild(showChatButton);
+
 			const removeButton = createButton('split-tile-button split-tile-remove', '\u00d7');
 			removeButton.title = TW5.messages.getMessageText('F1604');
 			removeButton.setAttribute('aria-label', removeButton.title);
@@ -771,6 +779,11 @@
 			}));
 		}
 
+		function setChatHidden(isHidden) {
+			document.body.classList.toggle('split-chat-hidden', isHidden);
+			settings.set('splitChatHidden', isHidden);
+		}
+
 		function startParent(channelList) {
 			_isParent = true;
 			const channelsToStart = channelList.slice(0, maxSplitChannels);
@@ -788,6 +801,9 @@
 			});
 			setupResizers();
 			element('split-add').addEventListener('click', openDialog);
+			// Hidden, not unloaded: the chat frame keeps running, so showing it again is instant.
+			document.body.classList.toggle('split-chat-hidden', settings.get('splitChatHidden'));
+			element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
 			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);

@@ -147,6 +147,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	for (const [ tagName, id ] of [
 		[ 'div', 'split-view' ], [ 'div', 'split-grid' ], [ 'div', 'split-chat-panel' ],
 		[ 'select', 'split-chat-channel' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
+		[ 'button', 'split-chat-hide' ],
 		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
 		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
 		[ 'button', 'toggle-split' ]
@@ -195,7 +196,9 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		splitRowRatio: .5,
 		splitChatPanelWidth: 340,
 		isFullChat: false,
-		shouldDimChat: false
+		shouldDimChat: false,
+		splitChatHidden: false,
+		...options.settingsValues
 	};
 	const settingsObject = {
 		get(key) { return settingsValues[key]; },
@@ -301,12 +304,15 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	});
 	const clickRemove = tile => tile.children
 		.find(child => child.tagName === 'DIV' && child.classList.contains('split-tile-header'))
-		.children[1].fire('click', { stopPropagation() {} });
+		.children.find(child => child.classList.contains('split-tile-remove')).fire('click', { stopPropagation() {} });
 	const openAddDialog = () => registry.get('split-add').fire('click');
 	const confirmAdd = value => {
 		registry.get('split-channel-input').value = value;
 		registry.get('split-channel-add').fire('click');
 	};
+	const headerButton = (tile, className) => tile.children
+		.find(child => child.classList.contains('split-tile-header'))
+		.children.find(child => child.classList.contains(className));
 	const sendParentMessage = data => windowObject.fire('message', {
 		origin: locationObject.origin,
 		data,
@@ -315,8 +321,10 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	const messagesFor = (tile, type) => frameOf(tile).contentWindow.posted.filter(entry => entry.message.type === type).map(entry => entry.message);
 	return {
 		audioMessagesFor,
+		body,
 		fullscreenCalls,
 		fullscreenObject,
+		headerButton,
 		messagesFor,
 		parentPosted,
 		sendParentMessage,
@@ -392,7 +400,7 @@ test('split parent renders three streams with an empty cell and default audio', 
 	assert.ok(harness.grid.classList.contains('split-count-3'));
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ]);
 	const firstHeader = harness.tiles()[0].children.find(child => child.classList.contains('split-tile-header'));
-	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-remove' ]);
+	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-chat', 'split-tile-button split-tile-remove' ]);
 	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(harness.chatSelect.value, 'alpha');
 	assert.ok(harness.tiles()[0].classList.contains('tile-selected'));
@@ -616,4 +624,38 @@ test('a reloaded split stream gets the current fullscreen state', () => {
 	harness.events.sendEvent('fullscreen-mode-changed', true);
 	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-ready' });
 	assert.deepEqual(harness.messagesFor(harness.tiles()[0], 'tw5-split-fullscreen-state').map(message => message.enabled), [ true, true ]);
+});
+
+test('the split chat can be hidden from its header and stays hidden in settings', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	const chatSrc = harness.chatFrameSrc();
+	assert.ok(!harness.body.classList.contains('split-chat-hidden'));
+	harness.registry.get('split-chat-hide').fire('click');
+	assert.ok(harness.body.classList.contains('split-chat-hidden'));
+	assert.equal(harness.settingsValues.splitChatHidden, true);
+	assert.equal(harness.chatFrameSrc(), chatSrc, 'the chat stays loaded while hidden');
+});
+
+test('each stream has a button that shows the hidden chat with that stream selected', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { settingsValues: { splitChatHidden: true } });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	assert.ok(harness.body.classList.contains('split-chat-hidden'), 'restored from the setting');
+	const showButton = harness.headerButton(harness.tiles()[1], 'split-tile-chat');
+	assert.ok(showButton, 'show-chat button in the stream header');
+	showButton.fire('click', { stopPropagation() {} });
+	harness.tiles()[1].fire('click');
+	assert.ok(!harness.body.classList.contains('split-chat-hidden'));
+	assert.equal(harness.settingsValues.splitChatHidden, false);
+	assert.equal(harness.chatSelect.value, 'beta');
+});
+
+test('the show-chat buttons only appear while the split chat is hidden', () => {
+	const css = read('player.css');
+	assert.match(css, /\.split-tile-chat\{[^}]*display:none/);
+	assert.match(css, /\.split-chat-hidden \.split-tile-chat\{[^}]*display:flex/);
+	assert.match(css, /\.split-chat-hidden #split-chat-panel,\.split-chat-hidden #split-chat-divider\{display:none\}/);
+	assert.match(read('player.html'), /<button id=split-chat-hide [^>]*data-i18n=\^A\d{4}>/);
 });

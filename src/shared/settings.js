@@ -202,6 +202,7 @@ const settings = (() => {
 		splitColumnRatio: setting.createRange(.5, .05, .95),
 		splitRowRatio: setting.createRange(.5, .05, .95),
 		splitChatPanelWidth: setting.createRange(340, 180, maxSettingValue),
+		splitChatHidden: setting.create(false),
 		isFullChat: setting.create(true),
 		shouldDimChat: setting.create(false),
 		followRaids: setting.create(false),
