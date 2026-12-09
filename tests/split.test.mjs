@@ -201,6 +201,15 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		get(key) { return settingsValues[key]; },
 		set(key, value) { settingsValues[key] = value; }
 	};
+	const storedValues = { ...options.storedValues };
+	const storageListeners = [];
+	const changeStoredValue = (key, value) => {
+		const oldValue = storedValues[key];
+		storedValues[key] = value;
+		for (const listener of storageListeners) {
+			listener({ [key]: { oldValue, newValue: value } }, 'local');
+		}
+	};
 	const eventHandlers = new Map();
 	const eventsObject = {
 		addHandler(name, handler) {
@@ -248,7 +257,19 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 				element.setAttribute('hidden', '');
 			}
 		},
-		chrome: { runtime: { getURL: resource => `chrome-extension://test/${resource}` } }
+		chrome: {
+			runtime: { getURL: resource => `chrome-extension://test/${resource}` },
+			storage: {
+				// Like Chrome: the callback runs later, not during the call.
+				local: {
+					get(key, callback) {
+						const values = key in storedValues ? { [key]: storedValues[key] } : {};
+						setImmediate(() => callback(values));
+					}
+				},
+				onChanged: { addListener(listener) { storageListeners.push(listener); } }
+			}
+		}
 	});
 	context.globalThis = context;
 	vm.runInContext(read('src/shared/helpers.js'), context, { filename: 'src/shared/helpers.js' });
@@ -276,6 +297,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	};
 	return {
 		audioMessagesFor,
+		changeStoredValue,
+		chatFrameSrc: () => registry.get('split-chat').src,
 		chatSelect,
 		clickRemove,
 		confirmAdd,
@@ -294,6 +317,49 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		windowObject
 	};
 }
+
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('split chat uses the saved Twitch dark theme, also after switching streams', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?.*darkpopout/);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
+	assert.match(harness.chatFrameSrc(), /\/popout\/beta\/chat\?.*darkpopout/);
+});
+
+test('split chat waits for the theme instead of loading light first', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	assert.equal(harness.chatFrameSrc(), '', 'no chat before the theme is known');
+	await flush();
+	assert.match(harness.chatFrameSrc(), /darkpopout/);
+});
+
+test('split chat follows a Twitch theme change', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	harness.changeStoredValue('tw5ChatTheme', 'light');
+	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?/);
+	assert.doesNotMatch(harness.chatFrameSrc(), /darkpopout/);
+	harness.changeStoredValue('unrelated', 'x');
+	harness.changeStoredValue('tw5ChatTheme', 'dark');
+	assert.match(harness.chatFrameSrc(), /darkpopout/);
+});
+
+test('split chat is light when no theme was saved', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?/);
+	assert.doesNotMatch(harness.chatFrameSrc(), /darkpopout/);
+});
 
 test('split parent renders three streams with an empty cell and default audio', () => {
 	const harness = createSplitHarness();

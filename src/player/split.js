@@ -7,6 +7,7 @@
 		const splitAudioMessage = 'tw5-split-audio';
 		const splitSelectMessage = 'tw5-split-select';
 		const splitMuteMessage = 'tw5-split-mute';
+		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
 		const splitDividerChatId = 'split-chat-divider';
@@ -20,6 +21,9 @@
 		let _tiles = [];
 		let _selectedIndex = 0;
 		let _chatFrame = null;
+		// The Twitch site theme, saved by the content script (src/content/chatTheme.js).
+		// null until read: the chat waits for it, so it doesn't load in the wrong theme first.
+		let _isDarkTheme = null;
 		let _chatChannelSelect = null;
 		let _emptyTile = null;
 		let _dialogIsOpen = false;
@@ -468,11 +472,11 @@
 		}
 
 		function updateChatFrame() {
-			if (!_chatFrame || _selectedIndex < 0 || _selectedIndex >= _channels.length) {
+			if (!_chatFrame || _isDarkTheme === null || _selectedIndex < 0 || _selectedIndex >= _channels.length) {
 				return;
 			}
 			const channel = _channels[_selectedIndex];
-			const address = getChatUrl(channel, settings.get('isFullChat'), false, settings.get('shouldDimChat'));
+			const address = getChatUrl(channel, settings.get('isFullChat'), _isDarkTheme, settings.get('shouldDimChat'));
 			if (_chatFrame.src !== address) {
 				_chatFrame.src = address;
 			}
@@ -715,6 +719,20 @@
 			}, location.origin);
 		}
 
+		function setDarkTheme(themeValue) {
+			_isDarkTheme = themeValue === 'dark';
+			updateChatFrame();
+		}
+
+		function startThemeSync() {
+			chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => setDarkTheme(values[chatThemeStorageKey])));
+			chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
+				if (areaName === 'local' && changes[chatThemeStorageKey]) {
+					setDarkTheme(changes[chatThemeStorageKey].newValue);
+				}
+			}));
+		}
+
 		function startParent(channelList) {
 			_isParent = true;
 			const channelsToStart = channelList.slice(0, maxSplitChannels);
@@ -734,6 +752,7 @@
 			element('split-add').addEventListener('click', openDialog);
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
+			startThemeSync();
 			for (let index = 0; index < channelsToStart.length; ++index) {
 				addTile(channelsToStart[index], index !== 0);
 			}
