@@ -160,6 +160,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		registry.get(id).hidden = true;
 	}
 	const body = new FakeElement('body');
+	// The stream's own settings button, hidden in split view but still clickable.
+	const settingsToggle = { clicks: 0, click() { this.clicks++; } };
 	const documentObject = {
 		currentScript: void 0,
 		body,
@@ -176,6 +178,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		},
 		createElementNS(namespace, tagName) { return this.createElement(tagName); },
 		getElementById(id) { return registry.get(id) || null; },
+		querySelector(selector) { return selector === '[data-window-toggle="settings"]' ? settingsToggle : null; },
 		addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
 		fire(type, event) { for (const handler of this.listeners[type] || []) handler(event); }
 	};
@@ -358,6 +361,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		toolbarButton,
 		toolbarGroup,
 		toolbarAction,
+		settingsToggle,
+		frameOf,
 		runTimers,
 		documentObject,
 		messagesFor,
@@ -1073,4 +1078,32 @@ test('the toolbar fullscreen button covers the whole split view', () => {
 
 test('streams in split view do not show their own fullscreen button', () => {
 	assert.match(read('player.css'), /\.split-child #toggle-fullscreen\{display:none\}/);
+});
+
+const openSettingsMessages = (harness, tile) => harness.frameOf(tile).contentWindow.posted.filter(entry => entry.message.type === 'tw5-split-open-settings');
+
+test('the toolbar settings button opens the settings of the selected stream', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	const button = harness.toolbarAction('settings');
+	assert.ok(button, 'settings button on the toolbar');
+	assert.equal(button.title, 'A0510');
+	assert.equal(button.getAttribute('aria-label'), 'A0510');
+	assert.ok(button.children.some(child => child.tagName.toLowerCase() === 'svg'));
+	const [ alpha, beta ] = harness.tiles();
+	button.fire('click');
+	assert.equal(openSettingsMessages(harness, alpha).length, 1, 'the main stream');
+	assert.equal(openSettingsMessages(harness, alpha)[0].origin, 'chrome-extension://test');
+	harness.sendChildMessage(beta, { type: 'tw5-split-select' });
+	button.fire('click');
+	assert.equal(openSettingsMessages(harness, beta).length, 1, 'follows the newly selected stream');
+	assert.equal(openSettingsMessages(harness, alpha).length, 1);
+});
+
+test('a stream opens its settings when the split view asks', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	harness.sendParentMessage({ type: 'tw5-split-open-settings' });
+	assert.equal(harness.settingsToggle.clicks, 1);
+	assert.match(read('player.css'), /\.split-child \[data-window-toggle=settings\]\{display:none\}/);
 });

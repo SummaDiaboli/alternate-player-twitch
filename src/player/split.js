@@ -12,6 +12,8 @@
 		const splitFullscreenStateMessage = 'tw5-split-fullscreen-state';
 		// A stream tells the split view when its controls show or hide, so the layout toolbar matches them.
 		const splitControlsMessage = 'tw5-split-controls';
+		// The split view asks the selected stream to open its settings window.
+		const splitOpenSettingsMessage = 'tw5-split-open-settings';
 		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
@@ -670,6 +672,12 @@
 				} else {
 					fullscreenMode.enable();
 				}
+			} ],
+			[ 'settings', 'M2 3h10v2H2zM15 3h3v2h-3zM12 1h3v6h-3zM2 9h3v2H2zM8 9h10v2H8zM5 7h3v6H5z', 'A0510', () => {
+				const tile = _tiles[_selectedIndex];
+				if (tile) {
+					postToChild(tile, { type: splitOpenSettingsMessage });
+				}
 			} ]
 		];
 		let _toolbar = null;
@@ -1026,6 +1034,12 @@
 					applyMutedState();
 				} else if (event.data.type === splitFullscreenStateMessage) {
 					fullscreenMode.setRemoteState(Boolean(event.data.enabled));
+				} else if (event.data.type === splitOpenSettingsMessage) {
+					// The button is hidden in split view; clicking it keeps the usual window handling.
+					const settingsButton = document.querySelector('[data-window-toggle="settings"]');
+					if (settingsButton) {
+						settingsButton.click();
+					}
 				}
 			}));
 			// The player hides its controls by adding auto-hide to the page.
