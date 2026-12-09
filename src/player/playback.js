@@ -10,6 +10,11 @@
 		const assertPlaybackStarted = -2;
 		const assertPlayback = -3;
 		const ASSERT_PLAYBACK_STOP = -4;
+		// A media error means the browser could not play what it was given. Reloading the page, what
+		// the viewer would do, usually gets the stream going again, so it is done for them, but only
+		// a few times, so a stream that keeps failing still shows the message.
+		const mediaErrorReloadLimit = 2;
+		const mediaErrorReloadWindowMs = 5 * 60e3;
 		const playbackImpossible = 0;
 		const playbackPossible = 1;
 		const playbackPossibleAfterSeek = 2;
@@ -213,8 +218,43 @@
 			createMediaSource();
 			connectMediaSourceToMediaElement();
 		}
+		// Whether to reload the page after a media error. The log is kept for the next page, so the
+		// cause can still be reported.
+		function reloadAfterMediaError(storage, nowMs) {
+			try {
+				// Without storage the reloads cannot be counted, so none is done.
+				const savedText = storage.getItem('tw5MediaErrorReloads');
+				let reloadTimes = [];
+				try {
+					reloadTimes = JSON.parse(savedText || '[]');
+				} catch (_) {}
+				if (!Array.isArray(reloadTimes)) {
+					reloadTimes = [];
+				}
+				reloadTimes = reloadTimes.filter(time => typeof time == 'number' && nowMs - time < mediaErrorReloadWindowMs);
+				if (reloadTimes.length >= mediaErrorReloadLimit) {
+					return false;
+				}
+				reloadTimes.push(nowMs);
+				storage.setItem('tw5MediaErrorReloads', JSON.stringify(reloadTimes));
+				storage.setItem('tw5MediaErrorLog', (log.getReportData() || []).join('\n'));
+				return true;
+			} catch (_) {
+				return false;
+			}
+		}
 		function watchErrors() {
-			if (_oMediaElement.error) {
+			const mediaError = _oMediaElement.error;
+			if (mediaError) {
+				if (!globalIsWorkFinished) {
+					log.logError(`[Player] Media error ${mediaError.code} ${mediaError.message || ''}`);
+					if (reloadAfterMediaError(sessionStorage, Date.now())) {
+						log.logOk('[Player] Reloading the page after a media error');
+						finishWork(false);
+						location.reload();
+						throw void 0;
+					}
+				}
 				debug.finishAndShowMessage('J0206');
 			}
 		}
