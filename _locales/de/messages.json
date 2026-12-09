@@ -1260,5 +1260,11 @@
 	},
 	"A1615": {
 		"message": "Chat für diesen Stream anzeigen."
+	},
+	"A1616": {
+		"message": "Klicke auf einen Stream, um seinen Chat anzuzeigen."
+	},
+	"A1617": {
+		"message": "Diesen Stream schließen."
 	}
 }

@@ -1260,5 +1260,11 @@
 	},
 	"A1615": {
 		"message": "Afficher le chat de ce stream."
+	},
+	"A1616": {
+		"message": "Cliquez sur un stream pour afficher son chat."
+	},
+	"A1617": {
+		"message": "Fermer ce stream."
 	}
 }

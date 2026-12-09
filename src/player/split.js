@@ -431,6 +431,7 @@
 			const nameElement = document.createElement('span');
 			nameElement.className = 'split-tile-name';
 			nameElement.textContent = channel;
+			nameElement.title = TW5.messages.getMessageText('A1616');
 			header.appendChild(nameElement);
 
 			// Shown only while the chat is hidden (CSS). The click also selects this stream,
@@ -441,15 +442,18 @@
 			showChatButton.addEventListener('click', () => setChatHidden(false));
 			header.appendChild(showChatButton);
 
+			tileElement.appendChild(header);
+
+			// On the tile itself rather than in the header, which only shows on hover, so closing
+			// a stream is always visible.
 			const removeButton = createButton('split-tile-button split-tile-remove', '\u00d7');
-			removeButton.title = TW5.messages.getMessageText('F1604');
+			removeButton.title = TW5.messages.getMessageText('A1617');
 			removeButton.setAttribute('aria-label', removeButton.title);
 			removeButton.addEventListener('click', event => {
 				event.stopPropagation();
 				removeTile(tile);
 			});
-			header.appendChild(removeButton);
-			tileElement.appendChild(header);
+			tileElement.appendChild(removeButton);
 
 			const tile = {
 				channel,

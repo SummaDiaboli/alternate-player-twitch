@@ -1274,5 +1274,13 @@
 	"A1615": {
 		"message": "Show the chat for this stream.",
 		"description": "Tooltip for the split-view stream button that shows the hidden chat panel."
+	},
+	"A1616": {
+		"message": "Click a stream to show its chat.",
+		"description": "Tooltip on a split-view stream name."
+	},
+	"A1617": {
+		"message": "Close this stream.",
+		"description": "Tooltip for the button that closes a stream in the split view."
 	}
 }

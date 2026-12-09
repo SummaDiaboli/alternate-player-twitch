@@ -1260,5 +1260,11 @@
 	},
 	"A1615": {
 		"message": "Mostrar el chat de esta transmisión."
+	},
+	"A1616": {
+		"message": "Haz clic en una transmisión para ver su chat."
+	},
+	"A1617": {
+		"message": "Cerrar esta transmisión."
 	}
 }

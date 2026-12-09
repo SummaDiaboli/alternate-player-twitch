@@ -302,9 +302,8 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		data,
 		source: frameOf(tile).contentWindow
 	});
-	const clickRemove = tile => tile.children
-		.find(child => child.tagName === 'DIV' && child.classList.contains('split-tile-header'))
-		.children.find(child => child.classList.contains('split-tile-remove')).fire('click', { stopPropagation() {} });
+	const removeButtonOf = tile => tile.children.find(child => child.classList.contains('split-tile-remove'));
+	const clickRemove = tile => removeButtonOf(tile).fire('click', { stopPropagation() {} });
 	const openAddDialog = () => registry.get('split-add').fire('click');
 	const confirmAdd = value => {
 		registry.get('split-channel-input').value = value;
@@ -325,6 +324,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		fullscreenCalls,
 		fullscreenObject,
 		headerButton,
+		removeButtonOf,
 		messagesFor,
 		parentPosted,
 		sendParentMessage,
@@ -400,7 +400,7 @@ test('split parent renders three streams with an empty cell and default audio', 
 	assert.ok(harness.grid.classList.contains('split-count-3'));
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ]);
 	const firstHeader = harness.tiles()[0].children.find(child => child.classList.contains('split-tile-header'));
-	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-chat', 'split-tile-button split-tile-remove' ]);
+	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-chat' ]);
 	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(harness.chatSelect.value, 'alpha');
 	assert.ok(harness.tiles()[0].classList.contains('tile-selected'));
@@ -658,4 +658,38 @@ test('the show-chat buttons only appear while the split chat is hidden', () => {
 	assert.match(css, /\.split-chat-hidden \.split-tile-chat\{[^}]*display:flex/);
 	assert.match(css, /\.split-chat-hidden #split-chat-panel,\.split-chat-hidden #split-chat-divider\{display:none\}/);
 	assert.match(read('player.html'), /<button id=split-chat-hide [^>]*data-i18n=\^A\d{4}>/);
+});
+
+test('the close button sits on the stream itself, not in the header that hides', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		const removeButton = harness.removeButtonOf(tile);
+		assert.ok(removeButton, 'close button is a direct child of the tile');
+		assert.equal(harness.headerButton(tile, 'split-tile-remove'), undefined, 'not inside the header');
+		assert.equal(removeButton.title, 'A1617');
+		assert.equal(removeButton.getAttribute('aria-label'), 'A1617');
+	}
+	const css = read('player.css');
+	assert.match(css, /\.split-tile-remove\{position:absolute;[^}]*opacity:\.6/, 'visible without hovering');
+	assert.match(css, /\.split-tile:hover \.split-tile-remove[^{]*\{opacity:1\}/);
+});
+
+test('closing a stream does not select it first', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	let isPropagationStopped = false;
+	harness.removeButtonOf(harness.tiles()[2]).fire('click', { stopPropagation() { isPropagationStopped = true; } });
+	assert.ok(isPropagationStopped);
+	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta' ]);
+	assert.equal(harness.chatSelect.value, 'alpha', 'the selected stream did not change');
+});
+
+test('the stream name explains that clicking a stream shows its chat', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const nameElement = harness.tiles()[0].children
+		.find(child => child.classList.contains('split-tile-header'))
+		.children.find(child => child.classList.contains('split-tile-name'));
+	assert.equal(nameElement.title, 'A1616');
 });
