@@ -54,15 +54,33 @@
 			rootElement.classList.toggle('tw-root--theme-light', themeValue === 'light');
 		}
 
+		// A theme change this soon after a click or key press in the chat is the user's choice.
+		const userChoiceWindowMs = 2000;
+
 		function startFrameSync() {
+			let lastInputTime = -Infinity;
+			const noteInput = () => {
+				lastInputTime = performance.now();
+			};
+			document.addEventListener('pointerdown', noteInput, true);
+			document.addEventListener('keydown', noteInput, true);
 			const applySavedTheme = () => chrome.storage.local.get(storageKey, values => applyFrameTheme(values[storageKey]));
+			// The last choice wins: a switch made in the player's chat is saved like one made on twitch.tv.
+			// Other changes, such as Twitch setting up the chat, get the saved theme applied again.
+			const handleClassChange = () => {
+				if (performance.now() - lastInputTime <= userChoiceWindowMs) {
+					saveThemeValue(getSiteThemeValue());
+				} else {
+					applySavedTheme();
+				}
+			};
 			applySavedTheme();
 			chrome.storage.onChanged.addListener((changes, areaName) => {
 				if (areaName === 'local' && changes[storageKey]) {
 					applyFrameTheme(changes[storageKey].newValue);
 				}
 			});
-			observeClassChanges(applySavedTheme);
+			observeClassChanges(handleClassChange);
 		}
 
 		function start() {
