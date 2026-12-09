@@ -28,6 +28,8 @@
 		// null until read: the chat waits for it, so it doesn't load in the wrong theme first.
 		let _isDarkTheme = null;
 		let _isFullscreen = false;
+		// The main stream of the focus layout; '' in the grid layout.
+		let _mainChannel = '';
 		let _chatChannelSelect = null;
 		let _emptyTile = null;
 		let _dialogIsOpen = false;
@@ -532,6 +534,17 @@
 		function applyLayout() {
 			const isFocus = settings.get('splitLayout') === 'focus';
 			getGridElement().classList.toggle('split-layout-focus', isFocus);
+			// The audio follows the main stream, but only when it changes: a small stream
+			// the user unmuted stays unmuted when, say, another stream is added.
+			const mainChannel = isFocus ? _channels[_selectedIndex] || '' : '';
+			if (mainChannel !== _mainChannel) {
+				_mainChannel = mainChannel;
+				if (isFocus) {
+					for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
+						setTileMuted(_tiles[tileIndex], tileIndex !== _selectedIndex);
+					}
+				}
+			}
 			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
 				_tiles[tileIndex].element.classList.toggle('tile-main', isFocus && tileIndex === _selectedIndex);
 			}

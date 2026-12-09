@@ -754,3 +754,56 @@ test('focus layout CSS places the main stream large and the others in a strip', 
 	assert.match(read('player.html'), /<button id=split-layout [^>]*>/);
 	assert.match(read('src/shared/settings.js'), /splitLayout: setting\.createEnum\('grid', \[ 'grid', 'focus' \]\)/);
 });
+
+const isMuted = (harness, tile) => harness.audioMessagesFor(tile).at(-1).message.muted;
+
+test('in focus, clicking a small stream makes it the main one, with its audio, without reloading', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	const order = harness.grid.children.slice();
+	const sources = harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src);
+	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-select' });
+	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'gamma' ]);
+	assert.equal(harness.chatSelect.value, 'gamma', 'its chat shows');
+	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ true, true, false ], 'audio follows the main stream');
+	assert.deepEqual(harness.grid.children, order);
+	assert.deepEqual(harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src), sources);
+});
+
+test('switching to focus gives the audio to the selected stream', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
+	assert.equal(isMuted(harness, harness.tiles()[1]), true, 'grid: selecting does not change audio');
+	harness.registry.get('split-layout').fire('click');
+	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ true, false, true ]);
+});
+
+test('a small stream can still be unmuted on its own in focus', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-mute', muted: false });
+	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ false, true, false ]);
+	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'alpha' ], 'unmuting does not change the main stream');
+});
+
+test('closing the main stream in focus makes another the main one, with its audio', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		harness.fireFrameLoad(tile);
+	}
+	harness.clickRemove(harness.tiles()[0]);
+	assert.equal(mainTiles(harness).length, 1);
+	const main = mainTiles(harness)[0];
+	assert.equal(isMuted(harness, main), false);
+});
