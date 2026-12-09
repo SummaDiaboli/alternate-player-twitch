@@ -1254,5 +1254,17 @@
 	},
 	"A1613": {
 		"message": "Utilisée dans le chat lorsque FrankerFaceZ et BetterTTV sont tous deux installés et activés. Si une seule est installée, c’est elle qui est utilisée. Le chat se recharge lorsque vous la changez."
+	},
+	"A1614": {
+		"message": "Masquer le chat."
+	},
+	"A1615": {
+		"message": "Afficher le chat de ce stream."
+	},
+	"A1616": {
+		"message": "Cliquez sur un stream pour afficher son chat."
+	},
+	"A1617": {
+		"message": "Fermer ce stream."
 	}
 }

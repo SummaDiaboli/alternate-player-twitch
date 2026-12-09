@@ -51,6 +51,8 @@ wrapErrors(() => {
 
 	if (pageState.parseAddress(location).page === 'CHANNEL_CHAT') {
 		raid.start();
+		// The player's chat follows the saved theme and saves switches made in it.
+		chatTheme.start();
 		return;
 	}
 	removeOldVersionLeftovers();

@@ -1254,5 +1254,17 @@
 	},
 	"A1613": {
 		"message": "Se usa en el chat cuando FrankerFaceZ y BetterTTV están instalados y activados. Si solo hay una instalada, se usa esa. El chat se recarga al cambiarla."
+	},
+	"A1614": {
+		"message": "Ocultar el chat."
+	},
+	"A1615": {
+		"message": "Mostrar el chat de esta transmisión."
+	},
+	"A1616": {
+		"message": "Haz clic en una transmisión para ver su chat."
+	},
+	"A1617": {
+		"message": "Cerrar esta transmisión."
 	}
 }

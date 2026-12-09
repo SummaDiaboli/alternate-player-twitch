@@ -22,6 +22,7 @@
 		let _watchTrackingTimerId = 0;
 		let _isRaidHandled = false;
 		let _isSiteDarkTheme = false;
+		const chatThemeStorageKey = 'tw5ChatTheme';
 		function isPlaybackPaused() {
 			const state = control.getState();
 			const mediaElement = document.getElementById('eye');
@@ -615,7 +616,25 @@
 						parseCookie(removed ? 3 : 2, cookie);
 					}
 				}));
+				return readStoredChatTheme();
 			});
+		}
+		// The last theme chosen, on twitch.tv or in the player's chat (src/content/chatTheme.js).
+		// It wins over the cookie, which only twitch.tv writes. Later changes are used for the
+		// next chat load without a reload: the open chat restyles itself.
+		function readStoredChatTheme() {
+			chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
+				if (areaName === 'local' && changes[chatThemeStorageKey]) {
+					_isSiteDarkTheme = changes[chatThemeStorageKey].newValue === 'dark';
+				}
+			}));
+			return new Promise(resolve => chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => {
+				const themeValue = values[chatThemeStorageKey];
+				if (themeValue === 'dark' || themeValue === 'light') {
+					_isSiteDarkTheme = themeValue === 'dark';
+				}
+				resolve();
+			})));
 		}
 		function updateViewerAndChannelMetadata() {
 			assert(_channelId);

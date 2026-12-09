@@ -147,6 +147,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	for (const [ tagName, id ] of [
 		[ 'div', 'split-view' ], [ 'div', 'split-grid' ], [ 'div', 'split-chat-panel' ],
 		[ 'select', 'split-chat-channel' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
+		[ 'button', 'split-chat-hide' ],
 		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
 		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
 		[ 'button', 'toggle-split' ]
@@ -195,11 +196,22 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		splitRowRatio: .5,
 		splitChatPanelWidth: 340,
 		isFullChat: false,
-		shouldDimChat: false
+		shouldDimChat: false,
+		splitChatHidden: false,
+		...options.settingsValues
 	};
 	const settingsObject = {
 		get(key) { return settingsValues[key]; },
 		set(key, value) { settingsValues[key] = value; }
+	};
+	const storedValues = { ...options.storedValues };
+	const storageListeners = [];
+	const changeStoredValue = (key, value) => {
+		const oldValue = storedValues[key];
+		storedValues[key] = value;
+		for (const listener of storageListeners) {
+			listener({ [key]: { oldValue, newValue: value } }, 'local');
+		}
 	};
 	const eventHandlers = new Map();
 	const eventsObject = {
@@ -217,9 +229,20 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 			}
 		}
 	};
+	const parentPosted = [];
+	// Stands in for src/player/fullscreen.js; tests/fullscreen.test.mjs covers the real one.
+	const fullscreenCalls = [];
+	const fullscreenObject = {
+		delegate: null,
+		remoteStates: [],
+		enable() { fullscreenCalls.push('enable'); return true; },
+		disable() { fullscreenCalls.push('disable'); return true; },
+		delegateToParent(request) { this.delegate = request; },
+		setRemoteState(isEnabled) { this.remoteStates.push(isEnabled); }
+	};
 	const windowObject = {
 		listeners: {},
-		parent: { postMessage() {} },
+		parent: { postMessage(message, origin) { parentPosted.push({ message, origin }); } },
 		addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
 		fire(type, event) { for (const handler of this.listeners[type] || []) handler(event); }
 	};
@@ -232,6 +255,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		history: historyObject,
 		settings: settingsObject,
 		events: eventsObject,
+		fullscreenMode: fullscreenObject,
 		log: { logOk() {}, logInfo() {}, logError() {} },
 		Option: FakeOption,
 		URL,
@@ -248,7 +272,19 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 				element.setAttribute('hidden', '');
 			}
 		},
-		chrome: { runtime: { getURL: resource => `chrome-extension://test/${resource}` } }
+		chrome: {
+			runtime: { getURL: resource => `chrome-extension://test/${resource}` },
+			storage: {
+				// Like Chrome: the callback runs later, not during the call.
+				local: {
+					get(key, callback) {
+						const values = key in storedValues ? { [key]: storedValues[key] } : {};
+						setImmediate(() => callback(values));
+					}
+				},
+				onChanged: { addListener(listener) { storageListeners.push(listener); } }
+			}
+		}
 	});
 	context.globalThis = context;
 	vm.runInContext(read('src/shared/helpers.js'), context, { filename: 'src/shared/helpers.js' });
@@ -266,16 +302,34 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		data,
 		source: frameOf(tile).contentWindow
 	});
-	const clickRemove = tile => tile.children
-		.find(child => child.tagName === 'DIV' && child.classList.contains('split-tile-header'))
-		.children[1].fire('click', { stopPropagation() {} });
+	const removeButtonOf = tile => tile.children.find(child => child.classList.contains('split-tile-remove'));
+	const clickRemove = tile => removeButtonOf(tile).fire('click', { stopPropagation() {} });
 	const openAddDialog = () => registry.get('split-add').fire('click');
 	const confirmAdd = value => {
 		registry.get('split-channel-input').value = value;
 		registry.get('split-channel-add').fire('click');
 	};
+	const headerButton = (tile, className) => tile.children
+		.find(child => child.classList.contains('split-tile-header'))
+		.children.find(child => child.classList.contains(className));
+	const sendParentMessage = data => windowObject.fire('message', {
+		origin: locationObject.origin,
+		data,
+		source: windowObject.parent
+	});
+	const messagesFor = (tile, type) => frameOf(tile).contentWindow.posted.filter(entry => entry.message.type === type).map(entry => entry.message);
 	return {
 		audioMessagesFor,
+		body,
+		fullscreenCalls,
+		fullscreenObject,
+		headerButton,
+		removeButtonOf,
+		messagesFor,
+		parentPosted,
+		sendParentMessage,
+		changeStoredValue,
+		chatFrameSrc: () => registry.get('split-chat').src,
 		chatSelect,
 		clickRemove,
 		confirmAdd,
@@ -295,6 +349,54 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	};
 }
 
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('split chat uses the saved Twitch dark theme, also after switching streams', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?.*darkpopout/);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
+	assert.match(harness.chatFrameSrc(), /\/popout\/beta\/chat\?.*darkpopout/);
+});
+
+test('split chat waits for the theme instead of loading light first', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	assert.equal(harness.chatFrameSrc(), '', 'no chat before the theme is known');
+	await flush();
+	assert.match(harness.chatFrameSrc(), /darkpopout/);
+});
+
+test('a theme change does not reload the split chat, and the next chat uses it', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	const darkSrc = harness.chatFrameSrc();
+	// The chat frame restyles itself from storage (src/content/chatTheme.js); reloading would lose the chat.
+	harness.changeStoredValue('tw5ChatTheme', 'light');
+	assert.equal(harness.chatFrameSrc(), darkSrc, 'not reloaded');
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
+	assert.match(harness.chatFrameSrc(), /\/popout\/beta\/chat\?/);
+	assert.doesNotMatch(harness.chatFrameSrc(), /darkpopout/);
+	harness.changeStoredValue('unrelated', 'x');
+	harness.changeStoredValue('tw5ChatTheme', 'dark');
+	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-select' });
+	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?.*darkpopout/);
+});
+
+test('split chat is light when no theme was saved', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.settingsValues.isFullChat = true;
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?/);
+	assert.doesNotMatch(harness.chatFrameSrc(), /darkpopout/);
+});
+
 test('split parent renders three streams with an empty cell and default audio', () => {
 	const harness = createSplitHarness();
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
@@ -303,7 +405,7 @@ test('split parent renders three streams with an empty cell and default audio', 
 	assert.ok(harness.grid.classList.contains('split-count-3'));
 	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma' ]);
 	const firstHeader = harness.tiles()[0].children.find(child => child.classList.contains('split-tile-header'));
-	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-remove' ]);
+	assert.deepEqual(firstHeader.children.map(child => child.className), [ 'split-tile-name', 'split-tile-button split-tile-chat' ]);
 	assert.deepEqual(harness.chatSelect.options.map(option => option.value), [ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(harness.chatSelect.value, 'alpha');
 	assert.ok(harness.tiles()[0].classList.contains('tile-selected'));
@@ -460,4 +562,156 @@ test('split dividers tolerate a missing optional tooltip message', () => {
 	assert.ok(columnDivider);
 	assert.equal(columnDivider.title, '');
 	assert.equal(columnDivider.getAttribute('aria-label'), null);
+});
+
+// Returns the markup inside the <div> with the given id, by matching its closing tag.
+function divContent(htmlText, id) {
+	const start = htmlText.search(new RegExp(`<div id=${id}[\s>]`));
+	assert.notEqual(start, -1, `#${id} not found`);
+	const tagPattern = /<div[\s>]|<\/div>/g;
+	tagPattern.lastIndex = start;
+	let depth = 0;
+	for (let match; (match = tagPattern.exec(htmlText)) !== null;) {
+		depth += match[0] === '</div>' ? -1 : 1;
+		if (depth === 0) {
+			return htmlText.slice(start, match.index);
+		}
+	}
+	assert.fail(`#${id} is not closed`);
+}
+
+test('the add-stream dialog is inside the fullscreen element, so it shows in fullscreen', () => {
+	const playerHtml = read('player.html');
+	assert.match(read('src/player/fullscreen.js'), /return element\('player-and-chat'\);/);
+	assert.match(divContent(playerHtml, 'player-and-chat'), /<div id=split-dialog[\s>]/);
+	assert.equal(playerHtml.match(/id=split-dialog[\s>]/g).length, 1);
+});
+
+test('a split stream sends its fullscreen requests to the split view', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	assert.equal(typeof harness.fullscreenObject.delegate, 'function', 'fullscreen is handed to the split view');
+	harness.fullscreenObject.delegate(true);
+	harness.fullscreenObject.delegate(false);
+	const requests = harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-fullscreen');
+	assert.deepEqual(requests.map(entry => entry.message.enabled), [ true, false ]);
+	assert.ok(requests.every(entry => entry.origin === 'chrome-extension://test'));
+});
+
+test('a split stream follows the fullscreen state the split view reports', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	harness.sendParentMessage({ type: 'tw5-split-fullscreen-state', enabled: true });
+	harness.sendParentMessage({ type: 'tw5-split-fullscreen-state', enabled: false });
+	assert.deepEqual(harness.fullscreenObject.remoteStates, [ true, false ]);
+	harness.windowObject.fire('message', { origin: 'https://evil.test', data: { type: 'tw5-split-fullscreen-state', enabled: true } });
+	assert.deepEqual(harness.fullscreenObject.remoteStates, [ true, false ], 'other origins are ignored');
+});
+
+test('the split view goes fullscreen when a stream asks, and tells every stream', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-fullscreen', enabled: true });
+	assert.deepEqual(harness.fullscreenCalls, [ 'enable' ]);
+	harness.events.sendEvent('fullscreen-mode-changed', true);
+	for (const tile of harness.tiles()) {
+		assert.deepEqual({ ...harness.messagesFor(tile, 'tw5-split-fullscreen-state').at(-1) }, { type: 'tw5-split-fullscreen-state', enabled: true });
+	}
+	harness.sendChildMessage(harness.tiles()[2], { type: 'tw5-split-fullscreen', enabled: false });
+	assert.deepEqual(harness.fullscreenCalls, [ 'enable', 'disable' ]);
+	harness.events.sendEvent('fullscreen-mode-changed', false);
+	assert.equal(harness.messagesFor(harness.tiles()[0], 'tw5-split-fullscreen-state').at(-1).enabled, false);
+});
+
+test('a reloaded split stream gets the current fullscreen state', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.events.sendEvent('fullscreen-mode-changed', true);
+	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-ready' });
+	assert.deepEqual(harness.messagesFor(harness.tiles()[0], 'tw5-split-fullscreen-state').map(message => message.enabled), [ true, true ]);
+});
+
+test('the split chat can be hidden from its header and stays hidden in settings', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	const chatSrc = harness.chatFrameSrc();
+	assert.ok(!harness.body.classList.contains('split-chat-hidden'));
+	harness.registry.get('split-chat-hide').fire('click');
+	assert.ok(harness.body.classList.contains('split-chat-hidden'));
+	assert.equal(harness.settingsValues.splitChatHidden, true);
+	assert.equal(harness.chatFrameSrc(), chatSrc, 'the chat stays loaded while hidden');
+});
+
+test('each stream has a button that shows the hidden chat with that stream selected', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { settingsValues: { splitChatHidden: true } });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await flush();
+	assert.ok(harness.body.classList.contains('split-chat-hidden'), 'restored from the setting');
+	const showButton = harness.headerButton(harness.tiles()[1], 'split-tile-chat');
+	assert.ok(showButton, 'show-chat button in the stream header');
+	showButton.fire('click', { stopPropagation() {} });
+	harness.tiles()[1].fire('click');
+	assert.ok(!harness.body.classList.contains('split-chat-hidden'));
+	assert.equal(harness.settingsValues.splitChatHidden, false);
+	assert.equal(harness.chatSelect.value, 'beta');
+});
+
+test('the show-chat buttons only appear while the split chat is hidden', () => {
+	const css = read('player.css');
+	assert.match(css, /\.split-tile-chat\{[^}]*display:none/);
+	assert.match(css, /\.split-chat-hidden \.split-tile-chat\{[^}]*display:flex/);
+	assert.match(css, /\.split-chat-hidden #split-chat-panel,\.split-chat-hidden #split-chat-divider\{display:none\}/);
+	assert.match(read('player.html'), /<button id=split-chat-hide [^>]*data-i18n=\^A\d{4}>/);
+});
+
+test('the close button sits on the stream itself, not in the header that hides', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	for (const tile of harness.tiles()) {
+		const removeButton = harness.removeButtonOf(tile);
+		assert.ok(removeButton, 'close button is a direct child of the tile');
+		assert.equal(harness.headerButton(tile, 'split-tile-remove'), undefined, 'not inside the header');
+		assert.equal(removeButton.title, 'A1617');
+		assert.equal(removeButton.getAttribute('aria-label'), 'A1617');
+	}
+	const css = read('player.css');
+	assert.match(css, /\.split-tile-remove\{position:absolute;[^}]*opacity:\.6/, 'visible without hovering');
+	assert.match(css, /\.split-tile:hover \.split-tile-remove[^{]*\{opacity:1\}/);
+});
+
+test('closing a stream does not select it first', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	let isPropagationStopped = false;
+	harness.removeButtonOf(harness.tiles()[2]).fire('click', { stopPropagation() { isPropagationStopped = true; } });
+	assert.ok(isPropagationStopped);
+	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta' ]);
+	assert.equal(harness.chatSelect.value, 'alpha', 'the selected stream did not change');
+});
+
+test('the stream name explains that clicking a stream shows its chat', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const nameElement = harness.tiles()[0].children
+		.find(child => child.classList.contains('split-tile-header'))
+		.children.find(child => child.classList.contains('split-tile-name'));
+	assert.equal(nameElement.title, 'A1616');
+});
+
+test('split header buttons keep a white icon on hover, readable on the selection colour', () => {
+	const css = read('player.css');
+	// Beats `.clickable:not(:disabled):not(select):hover`, which tints the icon with the selection colour.
+	assert.match(css, /#split-chat-header \.split-header-button:hover\{[^}]*color:#fff!important/);
+	assert.match(css, /\.split-header-button:hover\{background:rgb\(var\(--selection-color,145,71,255\)\)!important\}/);
+});
+
+test('the empty cell fills its space with a centred plus and no dashed border', () => {
+	const rule = /\.split-empty\{([^}]*)\}/.exec(read('player.css'));
+	assert.ok(rule, '.split-empty rule exists');
+	// The global button rule sets a fixed height, which put the plus at the top of the cell.
+	assert.match(rule[1], /height:auto/);
+	assert.match(rule[1], /align-self:stretch/);
+	assert.match(rule[1], /align-items:center;justify-content:center/);
+	assert.doesNotMatch(read('player.css'), /\.split-empty[^{]*\{[^}]*dashed/);
 });

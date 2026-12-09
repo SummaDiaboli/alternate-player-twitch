@@ -7,6 +7,10 @@
 		const splitAudioMessage = 'tw5-split-audio';
 		const splitSelectMessage = 'tw5-split-select';
 		const splitMuteMessage = 'tw5-split-mute';
+		// A stream asks the split view to enter or leave fullscreen; the split view reports its state.
+		const splitFullscreenMessage = 'tw5-split-fullscreen';
+		const splitFullscreenStateMessage = 'tw5-split-fullscreen-state';
+		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
 		const splitDividerChatId = 'split-chat-divider';
@@ -20,6 +24,10 @@
 		let _tiles = [];
 		let _selectedIndex = 0;
 		let _chatFrame = null;
+		// The Twitch site theme, saved by the content script (src/content/chatTheme.js).
+		// null until read: the chat waits for it, so it doesn't load in the wrong theme first.
+		let _isDarkTheme = null;
+		let _isFullscreen = false;
 		let _chatChannelSelect = null;
 		let _emptyTile = null;
 		let _dialogIsOpen = false;
@@ -68,6 +76,20 @@
 		function postToChild(tile, message) {
 			if (tile.frame.contentWindow) {
 				tile.frame.contentWindow.postMessage(message, location.origin);
+			}
+		}
+
+		function sendFullscreenState(tile) {
+			postToChild(tile, {
+				type: splitFullscreenStateMessage,
+				enabled: _isFullscreen
+			});
+		}
+
+		function handleFullscreenChange(isEnabled) {
+			_isFullscreen = isEnabled;
+			for (const tile of _tiles) {
+				sendFullscreenState(tile);
 			}
 		}
 
@@ -409,17 +431,29 @@
 			const nameElement = document.createElement('span');
 			nameElement.className = 'split-tile-name';
 			nameElement.textContent = channel;
+			nameElement.title = TW5.messages.getMessageText('A1616');
 			header.appendChild(nameElement);
 
+			// Shown only while the chat is hidden (CSS). The click also selects this stream,
+			// so its chat is the one that appears.
+			const showChatButton = createButton('split-tile-button split-tile-chat', '\u2039');
+			showChatButton.title = TW5.messages.getMessageText('A1615');
+			showChatButton.setAttribute('aria-label', showChatButton.title);
+			showChatButton.addEventListener('click', () => setChatHidden(false));
+			header.appendChild(showChatButton);
+
+			tileElement.appendChild(header);
+
+			// On the tile itself rather than in the header, which only shows on hover, so closing
+			// a stream is always visible.
 			const removeButton = createButton('split-tile-button split-tile-remove', '\u00d7');
-			removeButton.title = TW5.messages.getMessageText('F1604');
+			removeButton.title = TW5.messages.getMessageText('A1617');
 			removeButton.setAttribute('aria-label', removeButton.title);
 			removeButton.addEventListener('click', event => {
 				event.stopPropagation();
 				removeTile(tile);
 			});
-			header.appendChild(removeButton);
-			tileElement.appendChild(header);
+			tileElement.appendChild(removeButton);
 
 			const tile = {
 				channel,
@@ -468,11 +502,11 @@
 		}
 
 		function updateChatFrame() {
-			if (!_chatFrame || _selectedIndex < 0 || _selectedIndex >= _channels.length) {
+			if (!_chatFrame || _isDarkTheme === null || _selectedIndex < 0 || _selectedIndex >= _channels.length) {
 				return;
 			}
 			const channel = _channels[_selectedIndex];
-			const address = getChatUrl(channel, settings.get('isFullChat'), false, settings.get('shouldDimChat'));
+			const address = getChatUrl(channel, settings.get('isFullChat'), _isDarkTheme, settings.get('shouldDimChat'));
 			if (_chatFrame.src !== address) {
 				_chatFrame.src = address;
 			}
@@ -581,6 +615,16 @@
 			switch (event.data.type) {
 			  case splitReadyMessage:
 				sendAudioState(tile);
+				sendFullscreenState(tile);
+				break;
+
+			  case splitFullscreenMessage:
+				// The stream's click allows this frame to request fullscreen too.
+				if (event.data.enabled) {
+					fullscreenMode.enable();
+				} else {
+					fullscreenMode.disable();
+				}
 				break;
 
 			  case splitSelectMessage:
@@ -697,12 +741,22 @@
 				}
 			}
 			window.addEventListener('message', wrapErrors(event => {
-				if (event.origin !== location.origin || !isObject(event.data) || event.data.type !== splitAudioMessage) {
+				if (event.origin !== location.origin || !isObject(event.data)) {
 					return;
 				}
-				TW5.player.splitAudio.isMuted = Boolean(event.data.muted);
-				applyMutedState();
+				if (event.data.type === splitAudioMessage) {
+					TW5.player.splitAudio.isMuted = Boolean(event.data.muted);
+					applyMutedState();
+				} else if (event.data.type === splitFullscreenStateMessage) {
+					fullscreenMode.setRemoteState(Boolean(event.data.enabled));
+				}
 			}));
+			fullscreenMode.delegateToParent(isEnabled => {
+				window.parent.postMessage({
+					type: splitFullscreenMessage,
+					enabled: isEnabled
+				}, location.origin);
+			});
 			document.addEventListener('pointerdown', reportSelect, {
 				capture: true,
 				passive: true
@@ -713,6 +767,25 @@
 				type: splitReadyMessage,
 				channel: getLocationChannelList()[0] || ''
 			}, location.origin);
+		}
+
+		function startThemeSync() {
+			chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => {
+				_isDarkTheme = values[chatThemeStorageKey] === 'dark';
+				updateChatFrame();
+			}));
+			// Later changes are only remembered for the next chat load: the open chat frame
+			// restyles itself (src/content/chatTheme.js), and reloading it would lose the chat.
+			chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
+				if (areaName === 'local' && changes[chatThemeStorageKey]) {
+					_isDarkTheme = changes[chatThemeStorageKey].newValue === 'dark';
+				}
+			}));
+		}
+
+		function setChatHidden(isHidden) {
+			document.body.classList.toggle('split-chat-hidden', isHidden);
+			settings.set('splitChatHidden', isHidden);
 		}
 
 		function startParent(channelList) {
@@ -732,8 +805,13 @@
 			});
 			setupResizers();
 			element('split-add').addEventListener('click', openDialog);
+			// Hidden, not unloaded: the chat frame keeps running, so showing it again is instant.
+			document.body.classList.toggle('split-chat-hidden', settings.get('splitChatHidden'));
+			element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
+			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
+			startThemeSync();
 			for (let index = 0; index < channelsToStart.length; ++index) {
 				addTile(channelsToStart[index], index !== 0);
 			}

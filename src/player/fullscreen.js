@@ -13,6 +13,10 @@
 			_sFullscreenElement = 'webkitFullscreenElement';
 			_sFullscreenchange = 'webkitfullscreenchange';
 		}
+		// In split view each stream is a player in an iframe: it asks the split view to go
+		// fullscreen, so the whole layout fills the screen, and follows the state it reports.
+		let _requestParentFullscreen = null;
+		let _isParentFullscreen = false;
 		const handleModeChange2 = wrapErrors(() => {
 			events.sendEvent('fullscreen-mode-changed', update());
 		});
@@ -26,7 +30,7 @@
 			return element('player-and-chat');
 		}
 		function isEnabled2() {
-			return !!document[_sFullscreenElement];
+			return _requestParentFullscreen ? _isParentFullscreen : !!document[_sFullscreenElement];
 		}
 		function update() {
 			const isEnabled = isEnabled2();
@@ -40,8 +44,16 @@
 			}
 			log.logInfo('[Fullscreen] Enabling mode');
 			autoHide.hide(false);
+			if (_requestParentFullscreen) {
+				_requestParentFullscreen(true);
+				return true;
+			}
 			pictureInPictureModule.disableControl();
-			getElement()[_sRequestFullscreen]();
+			const result = getElement()[_sRequestFullscreen]();
+			if (result && typeof result.catch == 'function') {
+				// A request without a recent click is refused.
+				result.catch(error => log.logError(`[Fullscreen] Request refused. ${error}`));
+			}
 			return true;
 		}
 		function disable() {
@@ -50,20 +62,34 @@
 			}
 			log.logInfo('[Fullscreen] Disabling mode');
 			autoHide.hide(false);
+			if (_requestParentFullscreen) {
+				_requestParentFullscreen(false);
+				return true;
+			}
 			document[_sExitFullscreen]();
 			return true;
 		}
 		function toggle2() {
 			enable() || disable();
 		}
+		function delegateToParent(requestFullscreen) {
+			_requestParentFullscreen = requestFullscreen;
+		}
+		function setRemoteState(isEnabled) {
+			_isParentFullscreen = isEnabled;
+			handleModeChange2();
+		}
 		document.addEventListener(_sFullscreenchange, handleModeChange2);
 		element('eye').addEventListener('dblclick', handleDoubleClick);
 		update();
 		return {
 			isEnabled2,
+			enable,
 			disable,
 			toggle2,
-			getElement
+			getElement,
+			delegateToParent,
+			setRemoteState
 		};
 	})();
 
