@@ -203,6 +203,14 @@ const settings = (() => {
 		splitRowRatio: setting.createRange(.5, .05, .95),
 		splitChatPanelWidth: setting.createRange(340, 180, maxSettingValue),
 		splitChatHidden: setting.create(false),
+		// grid: all streams the same size; focus: the selected stream large, the others in a strip.
+		splitLayout: setting.createEnum('grid', [ 'grid', 'focus' ]),
+		// Where the small streams of the focus layout go; auto picks by the window's shape.
+		splitStripPosition: setting.createEnum('auto', [ 'auto', 'side', 'bottom' ]),
+		// Share of the split area the focus layout's small streams take.
+		splitStripRatio: setting.createRange(.24, .1, .45),
+		// The one-time tip that points out the split view toolbar.
+		splitToolbarTipShown: setting.create(false),
 		isFullChat: setting.create(true),
 		shouldDimChat: setting.create(false),
 		followRaids: setting.create(false),
@@ -528,7 +536,32 @@ const settings = (() => {
 		}
 	}
 	window.addEventListener('beforeunload', flushChanges);
+	// Each stream in split view has its own volume, so it is not shared.
+	const _unsyncedSettings = new Set([ 'volume2', 'isMuted' ]);
+	// Picks up settings another page saved, so the streams of a split view stay alike.
+	function startSync(onSynced) {
+		chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
+			if (areaName !== 'local') {
+				return;
+			}
+			const names = [];
+			for (const name of Object.keys(changes)) {
+				if (!_settings.hasOwnProperty(name) || _unsyncedSettings.has(name) || !changes[name].hasOwnProperty('newValue')) {
+					continue;
+				}
+				const value = _settings[name].fixValue(changes[name].newValue);
+				if (value !== _settings[name].currentValue) {
+					_settings[name].currentValue = value;
+					names.push(name);
+				}
+			}
+			if (names.length !== 0) {
+				onSynced(names);
+			}
+		}));
+	}
 	return {
+		startSync,
 		restore,
 		reset,
 		exportSettings,

@@ -10,10 +10,38 @@
 		// A stream asks the split view to enter or leave fullscreen; the split view reports its state.
 		const splitFullscreenMessage = 'tw5-split-fullscreen';
 		const splitFullscreenStateMessage = 'tw5-split-fullscreen-state';
+		// A stream tells the split view when its controls show or hide, so the layout toolbar matches them.
+		const splitControlsMessage = 'tw5-split-controls';
+		// The split view asks the selected stream to open its settings window.
+		const splitOpenSettingsMessage = 'tw5-split-open-settings';
+		// A stream tells the split view when one of its windows (settings, menu) opens or closes.
+		const splitWindowMessage = 'tw5-split-window';
+		// A stream passes on the split view's keys: 1 to 4 pick a stream, G switches the layout.
+		const splitKeyMessage = 'tw5-split-key';
+		// A stream tells the split view when it is offline or has ended. The player keeps checking
+		// and plays again by itself when the channel goes live.
+		const splitStateMessage = 'tw5-split-state';
+		const endedStateText = '3';
+		const splitKeyPattern = /^(?:(?:Digit|Numpad)[1-4]|KeyG)$/;
+
+		function getSplitKey(event) {
+			if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
+				return '';
+			}
+			const target = event.target;
+			if (target && (/^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) {
+				return '';
+			}
+			return splitKeyPattern.test(event.code) ? event.code : '';
+		}
 		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
 		const splitDividerChatId = 'split-chat-divider';
+		const splitDividerStripId = 'split-divider-strip';
+		const defaultStripRatio = .24;
+		const minStripRatio = .1;
+		const maxStripRatio = .45;
 		const defaultSplitRatio = .5;
 		const defaultSplitChatWidth = 340;
 		const minSplitPaneSize = 100;
@@ -28,13 +56,22 @@
 		// null until read: the chat waits for it, so it doesn't load in the wrong theme first.
 		let _isDarkTheme = null;
 		let _isFullscreen = false;
-		let _chatChannelSelect = null;
+		// The main stream of the focus layout; '' in the grid layout.
+		let _mainChannel = '';
+		let _chatTabs = null;
 		let _emptyTile = null;
+		// Set by a drag that just ended, so its click does not also select the stream.
+		let _isTileClickSuppressed = false;
+		const tileDragThreshold = 5;
 		let _dialogIsOpen = false;
 		let _isDialogInitialized = false;
 		let _columnDivider = null;
 		let _rowDivider = null;
 		let _chatDivider = null;
+		let _stripDivider = null;
+		let _stripRatio = defaultStripRatio;
+		let _stripDragStartSize = 0;
+		let _stripDragStartRatio = defaultStripRatio;
 		let _columnRatio = defaultSplitRatio;
 		let _rowRatio = defaultSplitRatio;
 		let _chatWidth = defaultSplitChatWidth;
@@ -56,10 +93,14 @@
 			return _isParent;
 		}
 
-		function reportSelect() {
+		// A click on the stream's controls, such as its volume, is marked so the focus layout
+		// can leave the main stream as it is.
+		function reportSelect(event) {
 			if (_isChild) {
+				const target = event && event.target;
 				window.parent.postMessage({
-					type: splitSelectMessage
+					type: splitSelectMessage,
+					fromControls: Boolean(target && typeof target.closest == 'function' && target.closest('.panel'))
 				}, location.origin);
 			}
 		}
@@ -91,6 +132,7 @@
 			for (const tile of _tiles) {
 				sendFullscreenState(tile);
 			}
+			updateToolbar();
 		}
 
 		function sendAudioState(tile) {
@@ -201,8 +243,77 @@
 			updateDividerAccessibility();
 		}
 
+		function setStripRatio(ratio) {
+			if (!Number.isFinite(ratio)) {
+				ratio = defaultStripRatio;
+			}
+			_stripRatio = roundSplitRatio(Math.min(Math.max(ratio, minStripRatio), maxStripRatio));
+			getGridElement().style.setProperty('--split-strip', `${Math.round(_stripRatio * 1e4) / 100}%`);
+			if (_stripDivider) {
+				_stripDivider.setAttribute('aria-valuenow', String(Math.round(_stripRatio * 100)));
+			}
+		}
+
+		function saveStripRatio() {
+			settings.set('splitStripRatio', _stripRatio);
+		}
+
+		function isSideStrip() {
+			return getGridElement().classList.contains('split-strip-side');
+		}
+
+		// The strip is on the right or at the bottom, so dragging towards it makes it smaller.
+		function handleStripDrag(params) {
+			const rect = getGridElement().getBoundingClientRect();
+			switch (params.step) {
+			  case 1:
+				_stripDragStartSize = isSideStrip() ? rect.width : rect.height;
+				_stripDragStartRatio = _stripRatio;
+				break;
+
+			  case 2:
+				if (_stripDragStartSize > 0) {
+					if (isSideStrip() && params.hasXChanged) {
+						setStripRatio(_stripDragStartRatio - params.deltaX / _stripDragStartSize);
+					} else if (!isSideStrip() && params.hasYChanged) {
+						setStripRatio(_stripDragStartRatio - params.deltaY / _stripDragStartSize);
+					}
+				}
+				break;
+
+			  case 3:
+				saveStripRatio();
+				_stripDragStartSize = 0;
+				break;
+			}
+		}
+
+		function resetStripRatio() {
+			setStripRatio(defaultStripRatio);
+			saveStripRatio();
+		}
+
+		function handleStripKeydown(event) {
+			const step = event.shiftKey ? .1 : .02;
+			const growKey = isSideStrip() ? 'ArrowLeft' : 'ArrowUp';
+			const shrinkKey = isSideStrip() ? 'ArrowRight' : 'ArrowDown';
+			if (event.key === 'Home') {
+				setStripRatio(defaultStripRatio);
+			} else if (event.key === growKey) {
+				setStripRatio(_stripRatio + step);
+			} else if (event.key === shrinkKey) {
+				setStripRatio(_stripRatio - step);
+			} else {
+				return;
+			}
+			saveStripRatio();
+			event.preventDefault();
+			event.stopPropagation();
+		}
+
 		function applySplitSizes() {
 			const gridElement = getGridElement();
+			setStripRatio(settings.get('splitStripRatio'));
 			const rect = gridElement.getBoundingClientRect();
 			_columnRatio = clampSplitRatio(settings.get('splitColumnRatio'), rect.width);
 			_rowRatio = clampSplitRatio(settings.get('splitRowRatio'), rect.height);
@@ -370,6 +481,13 @@
 			_chatDivider = createDivider(splitDividerChatId, 'split-chat-divider', 'A0532');
 			gridElement.appendChild(_columnDivider);
 			gridElement.appendChild(_rowDivider);
+			_stripDivider = createDivider(splitDividerStripId, 'split-divider-strip', 'A1623');
+			_stripDivider.setAttribute('aria-valuemin', String(minStripRatio * 100));
+			_stripDivider.setAttribute('aria-valuemax', String(maxStripRatio * 100));
+			gridElement.appendChild(_stripDivider);
+			events.addHandler(`drag-handle-dragging-${splitDividerStripId}`, handleStripDrag);
+			_stripDivider.addEventListener('dblclick', resetStripRatio);
+			_stripDivider.addEventListener('keydown', handleStripKeydown);
 			if (chatPanelElement.parentNode === splitViewElement) {
 				splitViewElement.insertBefore(_chatDivider, chatPanelElement);
 			} else {
@@ -394,10 +512,15 @@
 			draggerModule.cancelDrag(splitDividerColumnId);
 			draggerModule.cancelDrag(splitDividerRowId);
 			draggerModule.cancelDrag(splitDividerChatId);
+			draggerModule.cancelDrag(splitDividerStripId);
 		}
 
 		function updateTileMutedState(tile) {
 			tile.element.classList.toggle('tile-muted', tile.isMuted);
+			const messageText = TW5.messages.getMessageText(tile.isMuted ? 'A1630' : 'A1629');
+			tile.speakerButton.title = messageText;
+			tile.speakerButton.setAttribute('aria-label', messageText);
+			tile.speakerIcon.setAttribute('href', `#svg-mute-${tile.isMuted}`);
 		}
 
 		function toggleTileMuted(tile) {
@@ -455,15 +578,43 @@
 			});
 			tileElement.appendChild(removeButton);
 
+			const offlineLabel = document.createElement('div');
+			offlineLabel.className = 'split-tile-offline';
+			offlineLabel.setAttribute('role', 'status');
+			for (const messageKey of [ 'F1627', 'F1628' ]) {
+				const line = document.createElement('span');
+				line.textContent = TW5.messages.getMessageText(messageKey);
+				offlineLabel.appendChild(line);
+			}
+			tileElement.appendChild(offlineLabel);
+
+			// Always visible, so it is clear which streams are heard, and a click mutes or
+			// unmutes a stream without picking it.
+			const speakerButton = createButton('split-tile-audio', '');
+			const speakerIconElement = createToolbarIcon('#svg-mute-false');
+			speakerButton.appendChild(speakerIconElement);
+			speakerButton.addEventListener('click', event => {
+				event.stopPropagation();
+				toggleTileMuted(tile);
+			});
+			tileElement.appendChild(speakerButton);
+
 			const tile = {
 				channel,
 				element: tileElement,
 				frame,
 				header,
 				nameElement,
+				speakerButton,
+				speakerIcon: speakerIconElement.children[0],
 				isMuted
 			};
-			tileElement.addEventListener('click', () => selectTile(_tiles.indexOf(tile)));
+			tileElement.addEventListener('click', () => {
+				if (!_isTileClickSuppressed) {
+					selectTile(_tiles.indexOf(tile));
+				}
+			});
+			nameElement.addEventListener('pointerdown', wrapErrors(event => startTileDrag(tile, event)));
 			frame.addEventListener('load', () => sendAudioState(tile));
 			updateTileMutedState(tile);
 			return tile;
@@ -485,19 +636,130 @@
 				_emptyTile.addEventListener('click', openDialog);
 				gridElement.appendChild(_emptyTile);
 			}
+			applyTileOrder();
 			updateDividerVisibility();
 		}
 
-		function updateChatChannelList() {
-			if (!_chatChannelSelect) {
+		// Streams are placed with CSS order, never moved in the page, so they keep playing.
+		function applyTileOrder() {
+			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
+				_tiles[tileIndex].element.style.order = String(tileIndex);
+			}
+			if (_emptyTile) {
+				_emptyTile.style.order = String(_tiles.length);
+			}
+		}
+
+		function findTileAt(x, y) {
+			for (let node = document.elementFromPoint(x, y); node; node = node.parentNode) {
+				const tile = _tiles.find(candidate => candidate.element === node);
+				if (tile) {
+					return tile;
+				}
+			}
+			return null;
+		}
+
+		function swapTiles(firstTile, secondTile) {
+			const selectedTile = _tiles[_selectedIndex];
+			const firstIndex = _tiles.indexOf(firstTile);
+			const secondIndex = _tiles.indexOf(secondTile);
+			_tiles[firstIndex] = secondTile;
+			_tiles[secondIndex] = firstTile;
+			_channels[firstIndex] = secondTile.channel;
+			_channels[secondIndex] = firstTile.channel;
+			_selectedIndex = _tiles.indexOf(selectedTile);
+			applyTileOrder();
+			updateChatChannelList();
+			syncUrl();
+		}
+
+		// Dragging a stream's name onto another stream swaps the two. The name keeps the pointer,
+		// so the streams' frames do not take the movement.
+		function startTileDrag(tile, event) {
+			if (event.button !== 0) {
 				return;
 			}
-			_chatChannelSelect.textContent = '';
-			for (const channel of _channels) {
-				_chatChannelSelect.add(new Option(channel, channel, false, false));
+			const nameElement = tile.nameElement;
+			const startX = event.clientX;
+			const startY = event.clientY;
+			let isDragging = false;
+			let target = null;
+			if (typeof nameElement.setPointerCapture == 'function') {
+				nameElement.setPointerCapture(event.pointerId);
 			}
-			if (_selectedIndex >= 0 && _selectedIndex < _channels.length) {
-				_chatChannelSelect.value = _channels[_selectedIndex];
+			const setTarget = newTarget => {
+				if (newTarget !== target) {
+					if (target) {
+						target.element.classList.remove('tile-drop-target');
+					}
+					target = newTarget;
+					if (target) {
+						target.element.classList.add('tile-drop-target');
+					}
+				}
+			};
+			const handleMove = wrapErrors(moveEvent => {
+				if (!isDragging) {
+					if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < tileDragThreshold) {
+						return;
+					}
+					isDragging = true;
+					getGridElement().classList.add('split-dragging');
+					tile.element.classList.add('tile-dragged');
+				}
+				const over = findTileAt(moveEvent.clientX, moveEvent.clientY);
+				setTarget(over === tile ? null : over);
+			});
+			const finish = isDropped => wrapErrors(() => {
+				nameElement.removeEventListener('pointermove', handleMove);
+				nameElement.removeEventListener('pointerup', handleUp);
+				nameElement.removeEventListener('pointercancel', handleCancel);
+				if (!isDragging) {
+					return;
+				}
+				const dropTarget = target;
+				setTarget(null);
+				getGridElement().classList.remove('split-dragging');
+				tile.element.classList.remove('tile-dragged');
+				if (isDropped && dropTarget && _tiles.includes(dropTarget)) {
+					swapTiles(tile, dropTarget);
+				}
+				_isTileClickSuppressed = true;
+				setTimeout(() => {
+					_isTileClickSuppressed = false;
+				}, 0);
+			});
+			const handleUp = finish(true);
+			const handleCancel = finish(false);
+			nameElement.addEventListener('pointermove', handleMove);
+			nameElement.addEventListener('pointerup', handleUp);
+			nameElement.addEventListener('pointercancel', handleCancel);
+		}
+
+		// One tab per stream above the split chat.
+		function updateChatChannelList() {
+			if (!_chatTabs) {
+				return;
+			}
+			for (const tab of [ ..._chatTabs.children ]) {
+				tab.remove();
+			}
+			for (const channel of _channels) {
+				const tab = createButton('split-chat-tab', channel, channel);
+				tab.setAttribute('role', 'tab');
+				tab.addEventListener('click', () => selectTile(_channels.indexOf(channel)));
+				_chatTabs.appendChild(tab);
+			}
+			updateChatTabs();
+		}
+
+		function updateChatTabs() {
+			if (!_chatTabs) {
+				return;
+			}
+			for (const tab of _chatTabs.children) {
+				tab.setAttribute('aria-selected', String(tab.textContent === _channels[_selectedIndex]));
 			}
 		}
 
@@ -512,6 +774,30 @@
 			}
 		}
 
+		function handleSplitKey(code) {
+			if (code === 'KeyG') {
+				setLayout(settings.get('splitLayout') === 'focus' ? 'grid' : 'focus');
+				return true;
+			}
+			const index = Number(code.slice(-1)) - 1;
+			if (index >= _channels.length) {
+				return false;
+			}
+			selectTile(index);
+			return true;
+		}
+
+		// A setting changed in one of the streams' settings windows.
+		function handleSettingsSynced(names) {
+			if (names.includes('interfaceLanguage')) {
+				location.reload();
+				return;
+			}
+			if (names.includes('isFullChat') || names.includes('shouldDimChat')) {
+				updateChatFrame();
+			}
+		}
+
 		function selectTile(index) {
 			if (index < 0 || index >= _channels.length) {
 				return;
@@ -520,10 +806,244 @@
 			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
 				_tiles[tileIndex].element.classList.toggle('tile-selected', tileIndex === index);
 			}
-			if (_chatChannelSelect) {
-				_chatChannelSelect.value = _channels[index];
-			}
+			updateChatTabs();
+			applyLayout();
 			updateChatFrame();
+		}
+
+		// In the focus layout the selected stream is the main one. Streams are placed with CSS
+		// classes, never moved in the page: moving an iframe reloads its stream.
+		function applyLayout() {
+			const isFocus = settings.get('splitLayout') === 'focus';
+			getGridElement().classList.toggle('split-layout-focus', isFocus);
+			// A new main stream is unmuted when it changes, and no stream is muted for it:
+			// each stream's speaker button mutes it.
+			const mainChannel = isFocus ? _channels[_selectedIndex] || '' : '';
+			if (mainChannel !== _mainChannel) {
+				_mainChannel = mainChannel;
+				if (isFocus && _tiles[_selectedIndex]) {
+					setTileMuted(_tiles[_selectedIndex], false);
+				}
+			}
+			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
+				_tiles[tileIndex].element.classList.toggle('tile-main', isFocus && tileIndex === _selectedIndex);
+			}
+			applyStripPosition();
+		}
+
+		// Small streams go beside the main one on wide windows (16:9 and wider) and below it otherwise.
+		const sideStripMinAspectRatio = 1.5;
+		// The layout toolbar: [ value, icon drawn in a 20 by 14 box, tooltip ] for each choice.
+		const layoutChoices = [
+			[ 'grid', 'M1 1h8v5H1zM11 1h8v5h-8zM1 8h8v5H1zM11 8h8v5h-8z', 'A1619' ],
+			[ 'focus', 'M1 1h12v12H1zM15 1h4v3h-4zM15 5.5h4v3h-4zM15 10h4v3h-4z', 'A1618' ]
+		];
+		const stripChoices = [
+			[ 'auto', 'M1 1h12v8H1zM15 1h4v8h-4zM1 11h18v2H1z', 'A1620' ],
+			[ 'side', 'M1 1h13v12H1zM16 1h3v5h-3zM16 8h3v5h-3z', 'A1621' ],
+			[ 'bottom', 'M1 1h18v8H1zM1 11h8v2H1zM11 11h8v2h-8z', 'A1622' ]
+		];
+
+		// A path drawn in a 20 by 14 box, or '#id' to reuse one of the player's own icons.
+		function createToolbarIcon(path) {
+			const namespace = 'http://www.w3.org/2000/svg';
+			const icon = document.createElementNS(namespace, 'svg');
+			icon.setAttribute('aria-hidden', 'true');
+			if (path.startsWith('#')) {
+				icon.setAttribute('class', 'split-toolbar-player-icon');
+				const use = document.createElementNS(namespace, 'use');
+				use.setAttribute('href', path);
+				icon.appendChild(use);
+				return icon;
+			}
+			icon.setAttribute('viewBox', '0 0 20 14');
+			const shape = document.createElementNS(namespace, 'path');
+			shape.setAttribute('d', path);
+			icon.appendChild(shape);
+			return icon;
+		}
+		// Actions for the whole split view: [ action, icon, tooltip, handler ].
+		const toolbarActions = [
+			[ 'fullscreen', '#svg-fullscreen-false', 'A0511', () => {
+				if (_isFullscreen) {
+					fullscreenMode.disable();
+				} else {
+					fullscreenMode.enable();
+				}
+			} ],
+			[ 'settings', '#svg-settings', 'A0510', () => {
+				const tile = _tiles[_selectedIndex];
+				if (tile) {
+					postToChild(tile, { type: splitOpenSettingsMessage });
+				}
+			} ]
+		];
+		let _toolbar = null;
+		let _toolbarHideTimer = 0;
+		let _toolbarTip = null;
+
+		// Shown once, the first time split view opens, so the toolbar is noticed.
+		function showToolbarTip() {
+			_toolbarTip = document.createElement('div');
+			_toolbarTip.id = 'split-toolbar-tip';
+			_toolbarTip.setAttribute('role', 'status');
+			const text = document.createElement('span');
+			text.textContent = TW5.messages.getMessageText('F1625');
+			_toolbarTip.appendChild(text);
+			const gotItButton = createButton('split-toolbar-tip-button', TW5.messages.getMessageText('F1626'));
+			gotItButton.addEventListener('click', event => {
+				event.stopPropagation();
+				dismissToolbarTip();
+			});
+			_toolbarTip.appendChild(gotItButton);
+			_toolbar.appendChild(_toolbarTip);
+		}
+
+		function dismissToolbarTip() {
+			if (!_toolbarTip) {
+				return;
+			}
+			_toolbarTip.remove();
+			_toolbarTip = null;
+			settings.set('splitToolbarTipShown', true);
+			updateToolbarVisibility();
+		}
+		let _isToolbarHeld = false;
+
+		function createToolbarGroup(name, choices, onChoose) {
+			const group = document.createElement('div');
+			group.className = 'split-toolbar-group';
+			group.dataset.splitGroup = name;
+			for (const [ value, iconPath, titleKey ] of choices) {
+				const button = createButton('split-toolbar-button', '', TW5.messages.getMessageText(titleKey));
+				button.setAttribute('aria-label', button.title);
+				button.appendChild(createToolbarIcon(iconPath));
+				button.dataset.splitOption = value;
+				button.setAttribute('aria-pressed', 'false');
+				button.addEventListener('click', () => {
+					dismissToolbarTip();
+					onChoose(value);
+				});
+				group.appendChild(button);
+			}
+			return group;
+		}
+
+		function setupToolbar() {
+			if (_toolbar) {
+				return;
+			}
+			_toolbar = document.createElement('div');
+			_toolbar.id = 'split-toolbar';
+			_toolbar.setAttribute('role', 'toolbar');
+			_toolbar.appendChild(createToolbarGroup('layout', layoutChoices, setLayout));
+			_toolbar.appendChild(createToolbarGroup('strip', stripChoices, setStripPosition));
+			const actionGroup = document.createElement('div');
+			actionGroup.className = 'split-toolbar-group';
+			actionGroup.dataset.splitGroup = 'actions';
+			for (const [ action, iconPath, titleKey, handler ] of toolbarActions) {
+				const button = createButton('split-toolbar-button', '', TW5.messages.getMessageText(titleKey));
+				button.setAttribute('aria-label', button.title);
+				button.appendChild(createToolbarIcon(iconPath));
+				button.dataset.splitAction = action;
+				button.addEventListener('click', wrapErrors(() => {
+					dismissToolbarTip();
+					handler();
+				}));
+				actionGroup.appendChild(button);
+			}
+			_toolbar.appendChild(actionGroup);
+			getGridElement().appendChild(_toolbar);
+			_toolbar.addEventListener('pointerenter', () => holdToolbar(true));
+			_toolbar.addEventListener('pointerleave', () => holdToolbar(false));
+			_toolbar.addEventListener('focusin', () => holdToolbar(true));
+			_toolbar.addEventListener('focusout', () => holdToolbar(false));
+			getGridElement().addEventListener('pointermove', showToolbar);
+			if (!settings.get('splitToolbarTipShown')) {
+				showToolbarTip();
+			}
+			updateToolbarVisibility();
+		}
+
+		// Shown while any stream shows its controls, or while the toolbar is in use.
+		function updateToolbarVisibility() {
+			if (!_toolbar) {
+				return;
+			}
+			const isShown = _isToolbarHeld || _toolbarTip !== null || _toolbarHideTimer !== 0 || _tiles.some(tile => tile.isControlsVisible);
+			_toolbar.classList.toggle('split-toolbar-idle', !isShown);
+		}
+
+		// Over the split area outside the streams (gaps, the toolbar), use the player's auto-hide delay.
+		function showToolbar() {
+			clearTimeout(_toolbarHideTimer);
+			_toolbarHideTimer = setTimeout(wrapErrors(() => {
+				_toolbarHideTimer = 0;
+				updateToolbarVisibility();
+			}), settings.get('autoHideInterval') * 1e3);
+			updateToolbarVisibility();
+		}
+
+		function holdToolbar(isHeld) {
+			_isToolbarHeld = isHeld;
+			updateToolbarVisibility();
+		}
+
+		function updateToolbar() {
+			if (!_toolbar) {
+				return;
+			}
+			const layout = settings.get('splitLayout');
+			const position = settings.get('splitStripPosition');
+			for (const group of _toolbar.children) {
+				if (group.dataset.splitGroup === 'actions') {
+					for (const button of group.children) {
+						if (button.dataset.splitAction === 'fullscreen') {
+							button.setAttribute('aria-pressed', String(_isFullscreen));
+							// The player's own icons: enter while windowed, exit while fullscreen.
+							for (const icon of button.children) {
+								for (const use of icon.children) {
+									use.setAttribute('href', `#svg-fullscreen-${_isFullscreen}`);
+								}
+							}
+						}
+					}
+					continue;
+				}
+				const current = group.dataset.splitGroup === 'layout' ? layout : position;
+				for (const button of group.children) {
+					button.setAttribute('aria-pressed', String(button.dataset.splitOption === current));
+				}
+				if (group.dataset.splitGroup === 'strip') {
+					group.hidden = layout !== 'focus';
+				}
+			}
+		}
+
+		function applyStripPosition() {
+			const isFocus = settings.get('splitLayout') === 'focus';
+			const position = settings.get('splitStripPosition');
+			let isSide = position === 'side';
+			if (position === 'auto') {
+				const rect = getGridElement().getBoundingClientRect();
+				isSide = rect.height > 0 && rect.width / rect.height >= sideStripMinAspectRatio;
+			}
+			getGridElement().classList.toggle('split-strip-side', isFocus && isSide);
+			getGridElement().classList.toggle('split-strip-bottom', isFocus && !isSide);
+			if (_stripDivider) {
+				_stripDivider.setAttribute('aria-orientation', isSide ? 'vertical' : 'horizontal');
+			}
+			updateToolbar();
+		}
+
+		function setStripPosition(position) {
+			settings.set('splitStripPosition', position);
+			applyStripPosition();
+		}
+
+		function setLayout(layout) {
+			settings.set('splitLayout', layout);
+			applyLayout();
 		}
 
 		function syncUrl() {
@@ -566,6 +1086,7 @@
 			updateChatChannelList();
 			selectTile(_selectedIndex);
 			syncUrl();
+			updateToolbarVisibility();
 		}
 
 		function handleRaid(channel) {
@@ -628,7 +1149,28 @@
 				break;
 
 			  case splitSelectMessage:
-				selectTile(_tiles.indexOf(tile));
+				if (!(event.data.fromControls && settings.get('splitLayout') === 'focus')) {
+					selectTile(_tiles.indexOf(tile));
+				}
+				break;
+
+			  case splitKeyMessage:
+				if (typeof event.data.code == 'string' && splitKeyPattern.test(event.data.code)) {
+					handleSplitKey(event.data.code);
+				}
+				break;
+
+			  case splitStateMessage:
+				tile.element.classList.toggle('tile-offline', Boolean(event.data.ended));
+				break;
+
+			  case splitWindowMessage:
+				tile.element.classList.toggle('tile-window-open', Boolean(event.data.open));
+				break;
+
+			  case splitControlsMessage:
+				tile.isControlsVisible = Boolean(event.data.visible);
+				updateToolbarVisibility();
 				break;
 
 			  case splitMuteMessage:
@@ -749,19 +1291,69 @@
 					applyMutedState();
 				} else if (event.data.type === splitFullscreenStateMessage) {
 					fullscreenMode.setRemoteState(Boolean(event.data.enabled));
+				} else if (event.data.type === splitOpenSettingsMessage) {
+					// The button is hidden in split view; clicking it keeps the usual window handling.
+					const settingsButton = document.querySelector('[data-window-toggle="settings"]');
+					if (settingsButton) {
+						settingsButton.click();
+					}
 				}
 			}));
+			// The player hides its controls by adding auto-hide to the page.
+			document.addEventListener('keydown', wrapErrors(event => {
+				const code = getSplitKey(event);
+				if (code) {
+					window.parent.postMessage({ type: splitKeyMessage, code }, location.origin);
+				}
+			}));
+			// An open window (settings, menu) is marked with data-window-opened.
+			let isControlsVisible = null;
+			let isWindowOpen = null;
+			let isEnded = null;
+			const reportControls = () => {
+				const isVisible = !document.body.classList.contains('auto-hide');
+				if (isVisible !== isControlsVisible) {
+					isControlsVisible = isVisible;
+					window.parent.postMessage({ type: splitControlsMessage, visible: isVisible }, location.origin);
+				}
+				const isOpen = Boolean(document.body.getAttribute('data-window-opened'));
+				if (isOpen !== isWindowOpen) {
+					isWindowOpen = isOpen;
+					window.parent.postMessage({ type: splitWindowMessage, open: isOpen }, location.origin);
+				}
+				const isStreamEnded = document.body.getAttribute('data-state') === endedStateText;
+				if (isStreamEnded !== isEnded) {
+					isEnded = isStreamEnded;
+					window.parent.postMessage({ type: splitStateMessage, ended: isStreamEnded }, location.origin);
+				}
+			};
+			if (typeof MutationObserver == 'function') {
+				new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class', 'data-window-opened', 'data-state' ] });
+			}
+			reportControls();
 			fullscreenMode.delegateToParent(isEnabled => {
 				window.parent.postMessage({
 					type: splitFullscreenMessage,
 					enabled: isEnabled
 				}, location.origin);
 			});
-			document.addEventListener('pointerdown', reportSelect, {
+			// A click also focuses the stream; that focus was already reported by the click.
+			let isPointerPressed = false;
+			document.addEventListener('pointerdown', event => {
+				isPointerPressed = true;
+				setTimeout(() => {
+					isPointerPressed = false;
+				}, 0);
+				reportSelect(event);
+			}, {
 				capture: true,
 				passive: true
 			});
-			window.addEventListener('focus', reportSelect);
+			window.addEventListener('focus', () => {
+				if (!isPointerPressed) {
+					reportSelect();
+				}
+			});
 			applyMutedState();
 			window.parent.postMessage({
 				type: splitReadyMessage,
@@ -799,18 +1391,29 @@
 			document.body.classList.add('split-mode');
 			showElement('split-view', true);
 			_chatFrame = element('split-chat');
-			_chatChannelSelect = element('split-chat-channel');
-			_chatChannelSelect.addEventListener('change', () => {
-				selectTile(_channels.indexOf(_chatChannelSelect.value));
-			});
+			_chatTabs = element('split-chat-tabs');
 			setupResizers();
 			element('split-add').addEventListener('click', openDialog);
 			// Hidden, not unloaded: the chat frame keeps running, so showing it again is instant.
 			document.body.classList.toggle('split-chat-hidden', settings.get('splitChatHidden'));
 			element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
+			setupToolbar();
+			// The split area also changes shape when the chat is hidden or resized, not only with the window.
+			if (typeof ResizeObserver == 'function') {
+				new ResizeObserver(wrapErrors(applyStripPosition)).observe(getGridElement());
+			} else {
+				window.addEventListener('resize', wrapErrors(applyStripPosition));
+			}
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
 			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
+			events.addHandler('settings-synced', handleSettingsSynced);
+			document.addEventListener('keydown', wrapErrors(event => {
+				const code = getSplitKey(event);
+				if (code && handleSplitKey(code)) {
+					event.preventDefault();
+				}
+			}));
 			startThemeSync();
 			for (let index = 0; index < channelsToStart.length; ++index) {
 				addTile(channelsToStart[index], index !== 0);

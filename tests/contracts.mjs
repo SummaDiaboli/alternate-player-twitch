@@ -107,7 +107,8 @@ export const SETTING_API = [
 	'flushChanges',
 	'getSettingParam',
 	'setupPresetLists',
-	'getReportData'
+	'getReportData',
+	'startSync'
 ];
 
 // Stable logical names mapped to the current source/storage key.

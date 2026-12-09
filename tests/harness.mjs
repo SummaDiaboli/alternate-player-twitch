@@ -58,6 +58,12 @@ function makeChrome(messages, storageData, calls) {
 					}
 					callback?.();
 				}
+			},
+			// Tests fire changes saved by another page through calls.storageListeners.
+			onChanged: {
+				addListener(listener) {
+					calls.storageListeners.push(listener);
+				}
 			}
 		}
 	};
@@ -70,7 +76,7 @@ export function loadCommon({ locale = 'en', storage = {} } = {}) {
 	const messages = readJson(`_locales/${locale}/messages.json`);
 	const storageData = { ...storage };
 	const sessionData = {};
-	const calls = { writes: [], logs: [], timers: [] };
+	const calls = { writes: [], logs: [], timers: [], storageListeners: [] };
 	let nextTimer = 1;
 
 	const context = {

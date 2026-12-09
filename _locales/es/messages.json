@@ -1266,5 +1266,41 @@
 	},
 	"A1617": {
 		"message": "Cerrar esta transmisión."
+	},
+	"A1618": {
+		"message": "Diseño de enfoque: una transmisión grande y las demás más pequeñas.\nLa tecla G del teclado."
+	},
+	"A1619": {
+		"message": "Diseño en cuadrícula: todas las transmisiones del mismo tamaño.\nLa tecla G del teclado."
+	},
+	"A1620": {
+		"message": "Transmisiones pequeñas: automático, al lado en ventanas anchas y debajo en ventanas altas."
+	},
+	"A1621": {
+		"message": "Transmisiones pequeñas: al lado de la principal."
+	},
+	"A1622": {
+		"message": "Transmisiones pequeñas: debajo de la principal."
+	},
+	"A1623": {
+		"message": "Arrastra para cambiar el tamaño de las transmisiones pequeñas."
+	},
+	"F1625": {
+		"message": "Aquí puedes cambiar el diseño, abrir la configuración o pasar a pantalla completa."
+	},
+	"F1626": {
+		"message": "Entendido"
+	},
+	"F1627": {
+		"message": "Desconectado"
+	},
+	"F1628": {
+		"message": "Se reproducirá automáticamente cuando el canal esté en directo."
+	},
+	"A1629": {
+		"message": "Silenciar esta transmisión."
+	},
+	"A1630": {
+		"message": "Activar el sonido de esta transmisión."
 	}
 }

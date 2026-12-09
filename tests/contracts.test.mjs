@@ -708,3 +708,53 @@ test('CSS class selectors refer to classes declared in markup or script', () => 
 		assert.ok(declared.has(selector), `CSS selector .${selector} has no matching class`);
 	}
 });
+
+test('split pages share setting changes and each part re-applies them', () => {
+	const playerEntry = read('src/entries/player.js');
+	assert.match(playerEntry, /if \(isSplitParent \|\| isSplitChild\) \{\s*settings\.startSync\(names => events\.sendEvent\('settings-synced', names\)\);/);
+	assert.match(read('src/player/controls.js'), /events\.addHandler\('settings-synced', handleSettingsSynced\)/);
+	assert.match(read('src/player/theme.js'), /events\.addHandler\('settings-synced', handleSettingsSynced\)/);
+});
+
+// Runs the player's own saveAndApplyVolume, taken from controls.js, against stubs.
+function runSaveAndApplyVolume({ isChild, isMuted, args }) {
+	const source = read('src/player/controls.js');
+	const start = source.indexOf('function saveAndApplyVolume(');
+	const end = source.indexOf('function updateVolume()', start);
+	assert.ok(start > 0 && end > start);
+	const calls = { set: {}, requests: [], applied: 0, updated: 0 };
+	const TW5 = {
+		player: {
+			splitState: { isChild: () => isChild, requestMute: value => calls.requests.push(value) },
+			splitAudio: { isChild, isMuted }
+		}
+	};
+	const run = new Function('TW5', 'document', 'settings', 'player', 'updateVolume', 'autoHide', 'assert', 'limit', 'getMaxVolume', 'minVolume', 'args',
+		`${source.slice(start, end)}; saveAndApplyVolume(...args);`);
+	run(TW5, { body: { classList: { contains: () => false } } }, { set: (name, value) => { calls.set[name] = value; } },
+		{ applyVolume: () => ++calls.applied }, () => ++calls.updated, { show() {} }, assert,
+		(value, low, high) => Math.min(Math.max(value, low), high), () => 100, 0, args);
+	return { calls, splitAudio: TW5.player.splitAudio };
+}
+
+test('a split stream unmutes itself and tells the split view when its volume is changed', () => {
+	const { calls, splitAudio } = runSaveAndApplyVolume({ isChild: true, isMuted: true, args: [ false, 40 ] });
+	assert.equal(splitAudio.isMuted, false, 'moving the slider unmutes, as in the single player');
+	assert.deepEqual(calls.requests, [ false ], 'the speaker button follows');
+	assert.equal(calls.set.volume2, 40);
+	assert.equal('isMuted' in calls.set, false, 'other streams keep their own mute state');
+	assert.equal(calls.updated, 1);
+});
+
+test('a split stream changing only its volume keeps its mute state', () => {
+	const { calls, splitAudio } = runSaveAndApplyVolume({ isChild: true, isMuted: true, args: [ void 0, 40 ] });
+	assert.equal(splitAudio.isMuted, true);
+	assert.deepEqual(calls.requests, []);
+	assert.equal(calls.set.volume2, 40);
+});
+
+test('the single player still saves its mute state', () => {
+	const { calls } = runSaveAndApplyVolume({ isChild: false, isMuted: false, args: [ true ] });
+	assert.equal(calls.set.isMuted, true);
+	assert.deepEqual(calls.requests, []);
+});

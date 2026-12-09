@@ -1282,5 +1282,53 @@
 	"A1617": {
 		"message": "Close this stream.",
 		"description": "Tooltip for the button that closes a stream in the split view."
+	},
+	"A1618": {
+		"message": "Focus layout: one large stream with the others smaller.\nThe G key on the keyboard.",
+		"description": "Tooltip for the split-view button that switches to the focus layout."
+	},
+	"A1619": {
+		"message": "Grid layout: all streams the same size.\nThe G key on the keyboard.",
+		"description": "Tooltip for the split-view button that switches back to the grid layout."
+	},
+	"A1620": {
+		"message": "Small streams: placed automatically, beside on wide windows and below on tall ones.",
+		"description": "Tooltip for the split-view strip button when small streams are placed automatically."
+	},
+	"A1621": {
+		"message": "Small streams: beside the main stream.",
+		"description": "Tooltip for the split-view strip button when small streams are beside the main stream."
+	},
+	"A1622": {
+		"message": "Small streams: below the main stream.",
+		"description": "Tooltip for the split-view strip button when small streams are below the main stream."
+	},
+	"A1623": {
+		"message": "Drag to resize the small streams.",
+		"description": "Tooltip for the divider that resizes the focus layout's small streams."
+	},
+	"F1625": {
+		"message": "Change the layout, open settings or go fullscreen here.",
+		"description": "One-time tip pointing at the split-view toolbar."
+	},
+	"F1626": {
+		"message": "Got it",
+		"description": "Button that dismisses the split-view toolbar tip."
+	},
+	"F1627": {
+		"message": "Offline",
+		"description": "Label on a split-view stream whose channel is offline or whose broadcast ended."
+	},
+	"F1628": {
+		"message": "Plays automatically when the channel goes live.",
+		"description": "Explains that an offline split-view stream starts by itself when the channel goes live."
+	},
+	"A1629": {
+		"message": "Mute this stream.",
+		"description": "Tooltip for the speaker button on a split-view stream that has sound."
+	},
+	"A1630": {
+		"message": "Unmute this stream.",
+		"description": "Tooltip for the speaker button on a muted split-view stream."
 	}
 }

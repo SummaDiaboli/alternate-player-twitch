@@ -1266,5 +1266,41 @@
 	},
 	"A1617": {
 		"message": "Fermer ce stream."
+	},
+	"A1618": {
+		"message": "Disposition focus : un grand stream, les autres plus petits.\nLa touche G du clavier."
+	},
+	"A1619": {
+		"message": "Disposition en grille : tous les streams de la même taille.\nLa touche G du clavier."
+	},
+	"A1620": {
+		"message": "Petits streams : placement automatique, à côté dans une fenêtre large et en dessous dans une fenêtre haute."
+	},
+	"A1621": {
+		"message": "Petits streams : à côté du stream principal."
+	},
+	"A1622": {
+		"message": "Petits streams : sous le stream principal."
+	},
+	"A1623": {
+		"message": "Faites glisser pour redimensionner les petits streams."
+	},
+	"F1625": {
+		"message": "Changez la disposition, ouvrez les paramètres ou passez en plein écran ici."
+	},
+	"F1626": {
+		"message": "Compris"
+	},
+	"F1627": {
+		"message": "Hors ligne"
+	},
+	"F1628": {
+		"message": "Démarre automatiquement quand la chaîne passe en direct."
+	},
+	"A1629": {
+		"message": "Couper le son de ce stream."
+	},
+	"A1630": {
+		"message": "Remettre le son de ce stream."
 	}
 }

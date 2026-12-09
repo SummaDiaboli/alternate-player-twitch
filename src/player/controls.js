@@ -130,15 +130,15 @@
 				return;
 			}
 			const isSplitChild = !!(TW5.player.splitState && TW5.player.splitState.isChild());
-			if (volume === void 0 && isMuted !== void 0 && isSplitChild) {
-				TW5.player.splitAudio.isMuted = isMuted;
-				player.applyVolume();
-				updateVolume();
-				TW5.player.splitState.requestMute(isMuted);
-				return;
-			}
-			if (isMuted !== void 0 && !isSplitChild) {
-				settings.set('isMuted', isMuted);
+			if (isMuted !== void 0) {
+				// A split stream keeps its own mute state and tells the split view, whose
+				// speaker button shows it; the volume level is still shared.
+				if (isSplitChild) {
+					TW5.player.splitAudio.isMuted = isMuted;
+					TW5.player.splitState.requestMute(isMuted);
+				} else {
+					settings.set('isMuted', isMuted);
+				}
 			}
 			if (volume !== void 0) {
 				settings.set('volume2', limit(Math.round(volume), minVolume, getMaxVolume()));
@@ -645,6 +645,27 @@
 			updateSettingsWindow();
 			stats.clearHistory();
 		}
+		// Settings changed in another stream of the split view; most are read when used.
+		function handleSettingsSynced(names) {
+			if (names.includes('interfaceLanguage')) {
+				window.location.reload();
+				return;
+			}
+			updateSettingsWindow();
+			if (names.includes('volumeBoostEnabled')) {
+				player.applyVolume();
+				updateVolume();
+			}
+			if (names.includes('isUiAnimationEnabled')) {
+				applyUiAnimation();
+			}
+			if (names.includes('shouldScaleImage')) {
+				applyImageScaling();
+			}
+			if (names.includes('shouldChangeVolumeWithWheel') || names.includes('wheelVolumeStep')) {
+				startWheelVolumeChange();
+			}
+		}
 		function getReplaySpeed() {
 			const speedElement = element('speed');
 			if (speedElement.options[0].text === '') {
@@ -767,6 +788,7 @@
 			events.addHandler('player-buffer-overflow', handleBufferOverflow);
 			events.addHandler('player-pause', handlePause);
 			events.addHandler('settings-buffering-preset-changed', handleBufferingPresetChange);
+			events.addHandler('settings-synced', handleSettingsSynced);
 			events.addHandler('twitch-channel-metadata-received', showChannelMetadata);
 			events.addHandler('twitch-viewer-metadata-received', showViewerMetadata);
 			events.addHandler('twitch-stream-metadata-received', showStreamMetadata);

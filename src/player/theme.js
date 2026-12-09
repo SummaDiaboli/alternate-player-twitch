@@ -31,6 +31,11 @@
 			updateSettingsWindow();
 			updateStyles();
 		}
+		// Colours, transparency or size changed in another stream of the split view.
+		function handleSettingsSynced() {
+			handleThemePresetChange();
+			applyUiSize();
+		}
 		function updateSettingsWindow() {
 			for (let buttonElement of document.querySelectorAll(colorButtonSelector)) {
 				buttonElement.value = settings.get(getColorSettingName(buttonElement));
@@ -57,6 +62,7 @@
 			document.addEventListener('input', handleColorInput);
 			document.addEventListener('change', handleColorChange);
 			events.addHandler('settings-appearance-preset-changed', handleThemePresetChange);
+			events.addHandler('settings-synced', handleSettingsSynced);
 			handleThemePresetChange();
 			new numberInput('uiSize', 1, 0, 'interface-size').afterChange = applyUiSize;
 			applyUiSize();
