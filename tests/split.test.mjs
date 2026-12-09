@@ -147,7 +147,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	for (const [ tagName, id ] of [
 		[ 'div', 'split-view' ], [ 'div', 'split-grid' ], [ 'div', 'split-chat-panel' ],
 		[ 'select', 'split-chat-channel' ], [ 'iframe', 'split-chat' ], [ 'button', 'split-add' ],
-		[ 'button', 'split-chat-hide' ],
+		[ 'button', 'split-chat-hide' ], [ 'button', 'split-layout' ],
 		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
 		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
 		[ 'button', 'toggle-split' ]
@@ -198,6 +198,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		isFullChat: false,
 		shouldDimChat: false,
 		splitChatHidden: false,
+		splitLayout: 'grid',
 		...options.settingsValues
 	};
 	const settingsObject = {
@@ -714,4 +715,42 @@ test('the empty cell fills its space with a centred plus and no dashed border', 
 	assert.match(rule[1], /align-self:stretch/);
 	assert.match(rule[1], /align-items:center;justify-content:center/);
 	assert.doesNotMatch(read('player.css'), /\.split-empty[^{]*\{[^}]*dashed/);
+});
+
+const mainTiles = harness => harness.tiles().filter(tile => tile.classList.contains('tile-main'));
+
+test('focus layout is restored from the setting with the selected stream as the main one', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.ok(harness.grid.classList.contains('split-layout-focus'));
+	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'alpha' ]);
+});
+
+test('the layout button switches between grid and focus without moving or reloading streams', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	const order = harness.grid.children.slice();
+	const sources = harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src);
+	const layoutButton = harness.registry.get('split-layout');
+	assert.ok(!harness.grid.classList.contains('split-layout-focus'), 'grid by default');
+	assert.equal(layoutButton.title, 'A1618', 'offers the focus layout');
+	layoutButton.fire('click');
+	assert.ok(harness.grid.classList.contains('split-layout-focus'));
+	assert.equal(harness.settingsValues.splitLayout, 'focus');
+	assert.equal(mainTiles(harness).length, 1);
+	assert.equal(layoutButton.title, 'A1619', 'offers the grid layout');
+	layoutButton.fire('click');
+	assert.ok(!harness.grid.classList.contains('split-layout-focus'));
+	assert.equal(harness.settingsValues.splitLayout, 'grid');
+	assert.equal(mainTiles(harness).length, 0);
+	assert.deepEqual(harness.grid.children, order, 'streams were not moved in the page');
+	assert.deepEqual(harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src), sources);
+});
+
+test('focus layout CSS places the main stream large and the others in a strip', () => {
+	const css = read('player.css');
+	assert.match(css, /#split-grid\.split-layout-focus \.tile-main\{[^}]*grid-(row|column):1\/-1/);
+	assert.match(css, /#split-grid\.split-layout-focus \.split-empty,#split-grid\.split-layout-focus \.split-divider-column,#split-grid\.split-layout-focus \.split-divider-row\{display:none\}/);
+	assert.match(read('player.html'), /<button id=split-layout [^>]*>/);
+	assert.match(read('src/shared/settings.js'), /splitLayout: setting\.createEnum\('grid', \[ 'grid', 'focus' \]\)/);
 });

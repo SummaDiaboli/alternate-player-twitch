@@ -1266,5 +1266,11 @@
 	},
 	"A1617": {
 		"message": "Cerrar esta transmisión."
+	},
+	"A1618": {
+		"message": "Diseño de enfoque: una transmisión grande y las demás al lado."
+	},
+	"A1619": {
+		"message": "Diseño en cuadrícula: todas las transmisiones del mismo tamaño."
 	}
 }

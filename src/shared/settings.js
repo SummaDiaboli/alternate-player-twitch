@@ -203,6 +203,8 @@ const settings = (() => {
 		splitRowRatio: setting.createRange(.5, .05, .95),
 		splitChatPanelWidth: setting.createRange(340, 180, maxSettingValue),
 		splitChatHidden: setting.create(false),
+		// grid: all streams the same size; focus: the selected stream large, the others in a strip.
+		splitLayout: setting.createEnum('grid', [ 'grid', 'focus' ]),
 		isFullChat: setting.create(true),
 		shouldDimChat: setting.create(false),
 		followRaids: setting.create(false),

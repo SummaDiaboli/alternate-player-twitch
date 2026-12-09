@@ -1266,5 +1266,11 @@
 	},
 	"A1617": {
 		"message": "Fermer ce stream."
+	},
+	"A1618": {
+		"message": "Disposition focus : un grand stream, les autres à côté."
+	},
+	"A1619": {
+		"message": "Disposition en grille : tous les streams de la même taille."
 	}
 }

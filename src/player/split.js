@@ -523,7 +523,29 @@
 			if (_chatChannelSelect) {
 				_chatChannelSelect.value = _channels[index];
 			}
+			applyLayout();
 			updateChatFrame();
+		}
+
+		// In the focus layout the selected stream is the main one. Streams are placed with CSS
+		// classes, never moved in the page: moving an iframe reloads its stream.
+		function applyLayout() {
+			const isFocus = settings.get('splitLayout') === 'focus';
+			getGridElement().classList.toggle('split-layout-focus', isFocus);
+			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
+				_tiles[tileIndex].element.classList.toggle('tile-main', isFocus && tileIndex === _selectedIndex);
+			}
+			const layoutButton = element('split-layout');
+			if (layoutButton) {
+				layoutButton.textContent = isFocus ? '⊞' : '▣';
+				layoutButton.title = TW5.messages.getMessageText(isFocus ? 'A1619' : 'A1618');
+				layoutButton.setAttribute('aria-label', layoutButton.title);
+			}
+		}
+
+		function toggleLayout() {
+			settings.set('splitLayout', settings.get('splitLayout') === 'focus' ? 'grid' : 'focus');
+			applyLayout();
 		}
 
 		function syncUrl() {
@@ -808,6 +830,7 @@
 			// Hidden, not unloaded: the chat frame keeps running, so showing it again is instant.
 			document.body.classList.toggle('split-chat-hidden', settings.get('splitChatHidden'));
 			element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
+			element('split-layout').addEventListener('click', toggleLayout);
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
 			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);

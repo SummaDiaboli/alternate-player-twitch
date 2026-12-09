@@ -1266,5 +1266,11 @@
 	},
 	"A1617": {
 		"message": "Diesen Stream schließen."
+	},
+	"A1618": {
+		"message": "Fokus-Layout: ein großer Stream, die anderen daneben."
+	},
+	"A1619": {
+		"message": "Raster-Layout: alle Streams gleich groß."
 	}
 }

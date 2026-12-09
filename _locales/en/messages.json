@@ -1282,5 +1282,13 @@
 	"A1617": {
 		"message": "Close this stream.",
 		"description": "Tooltip for the button that closes a stream in the split view."
+	},
+	"A1618": {
+		"message": "Focus layout: one large stream with the others beside it.",
+		"description": "Tooltip for the split-view button that switches to the focus layout."
+	},
+	"A1619": {
+		"message": "Grid layout: all streams the same size.",
+		"description": "Tooltip for the split-view button that switches back to the grid layout."
 	}
 }
