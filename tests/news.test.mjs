@@ -51,6 +51,7 @@ function createNews(options = {}) {
 		loader: {
 			loadJson(promiseCancellation, url) {
 				calls.loads.push(url);
+				if (options.loadThrows) throw options.loadThrows;
 				const remote = options.remote ?? { version: '2026.12.9' };
 				return remote instanceof Error || typeof remote == 'string' ? Promise.reject(remote instanceof Error ? remote.message : remote) : Promise.resolve(remote);
 			}
@@ -145,4 +146,22 @@ test('what changed is not shown by itself on a fresh install, without news, or i
 		await flush();
 		assert.equal(newsOpened(calls), 0, name);
 	}
+});
+
+test('the player is allowed to load the update check from this repo, and nothing else on GitHub', async () => {
+	const { createTwitch } = await import('./twitch-harness.mjs');
+	const { twitch } = createTwitch(() => ({}));
+	assert.doesNotThrow(() => twitch.checkUrlAvailability(`${MANIFEST_URL}?1796831119810`));
+	assert.throws(() => twitch.checkUrlAvailability('https://raw.githubusercontent.com/someone-else/repo/main/manifest.json'), /Unknown URL/);
+	assert.throws(() => twitch.checkUrlAvailability('https://coolcmd.github.io/tw5/version.json'), /Unknown URL/, 'the old update site is no longer used');
+	const news = read('src/player/news.js');
+	assert.ok(news.includes(`const updateManifestUrl = '${MANIFEST_URL}';`), 'the same address the check uses');
+});
+
+test('an unexpected failure of the update check is logged and the player keeps going', async () => {
+	const { news, calls, flush } = createNews({ loadThrows: new Error('Unknown URL: https://example.test/') });
+	news.start();
+	await flush();
+	assert.ok(!calls.opened.includes('extension-update'));
+	assert.ok(calls.logs.some(text => text.includes('Failed to check for extension update') && text.includes('Unknown URL')));
 });

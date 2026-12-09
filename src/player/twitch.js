@@ -70,7 +70,8 @@
 			return `https://www.twitch.tv/team/${encodeURIComponent(commandName)}`;
 		}
 		function checkUrlAvailability(address) {
-			if (address.startsWith('https://coolcmd.github.io/')) {
+			// The update check reads this repo's manifest (news.js).
+			if (address.startsWith('https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/')) {
 				return;
 			}
 			if (!/^https?:\/\/(?:[^/]+\.)?(?:twitch\.tv|twitchcdn\.net|ttvnw\.net|jtvnw\.net|live-video\.net|akamaized\.net|cloudfront\.net)\//.test(address)) {

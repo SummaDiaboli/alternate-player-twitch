@@ -134,13 +134,14 @@
 					windowModule.open('extension-update');
 				}
 			}).catch(wrapErrors(reasonValue => {
-				if (typeof reasonValue == 'string') {
-					log.logError(`[News] Failed to check for extension update. ${reasonValue}`);
-					settings.set('lastExtensionUpdateCheck', now);
-					settings.flushChanges();
-				} else {
-					throw reasonValue;
+				// The player has already finished its work.
+				if (reasonValue === void 0) {
+					return;
 				}
+				// The update check is optional: whatever goes wrong, the player keeps going.
+				log.logError(`[News] Failed to check for extension update. ${reasonValue instanceof Error ? reasonValue.message : String(reasonValue)}`);
+				settings.set('lastExtensionUpdateCheck', now);
+				settings.flushChanges();
 			}));
 		}
 		function start() {
