@@ -693,3 +693,10 @@ test('the stream name explains that clicking a stream shows its chat', () => {
 		.children.find(child => child.classList.contains('split-tile-name'));
 	assert.equal(nameElement.title, 'A1616');
 });
+
+test('split header buttons keep a white icon on hover, readable on the selection colour', () => {
+	const css = read('player.css');
+	// Beats `.clickable:not(:disabled):not(select):hover`, which tints the icon with the selection colour.
+	assert.match(css, /#split-chat-header \.split-header-button:hover\{[^}]*color:#fff!important/);
+	assert.match(css, /\.split-header-button:hover\{background:rgb\(var\(--selection-color,145,71,255\)\)!important\}/);
+});
