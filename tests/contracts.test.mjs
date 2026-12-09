@@ -854,3 +854,11 @@ test('the update banner says how to update from GitHub', () => {
 		assert.match(JSON.parse(read(`_locales/${locale}/messages.json`)).F1632.message, /commits\/main/, locale);
 	}
 });
+
+test('this version has a what\'s new entry in every language', () => {
+	assert.equal(JSON.parse(read('manifest.json')).version, '2026.12.9');
+	assert.match(read('src/player/news.js'), /const _newsModule = \[ \[ '2026\.12\.9', 'J1010', 'F1633' \], /);
+	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
+		assert.match(JSON.parse(read(`_locales/${locale}/messages.json`)).F1633.message, /^<ul><li>/, locale);
+	}
+});

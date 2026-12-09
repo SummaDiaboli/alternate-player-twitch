@@ -1338,5 +1338,9 @@
 	"F1632": {
 		"message": "<strong>A new version of Alternate Player is available on GitHub.</strong> To update, pull the latest changes (git pull), then click the reload button for the extension on the chrome://extensions page. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>See what changed</a>",
 		"description": "Update banner: a newer version is on GitHub, and how to install it."
+	},
+	"F1633": {
+		"message": "<ul><li>Watch up to four streams side by side. Make one stream big and the others small, switch the layout from the bar at the bottom, and choose which streams you hear.<li>Ads are hidden again. During an ad you keep watching in lower quality, and the player tells you when there is no way around an ad and it is waiting for it to end.<li>If a stream stops with a playback error, the player restarts it for you.<li>Sharper picture on streams that offer higher quality.<li>Chat can show BetterTTV emotes when FrankerFaceZ is not installed.<li>The player tells you when a new version is available.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }

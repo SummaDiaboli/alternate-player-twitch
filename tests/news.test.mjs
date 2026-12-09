@@ -118,3 +118,31 @@ test('a failed or odd answer from GitHub does not open the banner', async () => 
 		assert.ok(calls.logs.some(text => text.includes('Failed to check for extension update')), JSON.stringify(remote));
 	}
 });
+
+const newsOpened = calls => calls.opened.filter(name => name === 'news').length;
+const checkedToday = { lastExtensionUpdateCheck: 100 * 24 * 60 * 60e3 };
+
+test('after updating, what changed is shown once by itself', async () => {
+	const { news, calls, settingsValues, element, flush } = createNews({ version: '2026.12.9', settings: { ...checkedToday, previousVersionName: '2025.6.16' } });
+	news.start();
+	await flush();
+	assert.equal(newsOpened(calls), 1);
+	const body = element('news-body');
+	assert.ok(body.children.some(child => child.key === 'F1633'), 'the new entry is listed');
+	assert.ok(!element('postpone-news').hidden, 'with the button that marks it as read');
+	assert.equal(settingsValues.previousVersionName, '2025.6.16', 'not marked as read until the viewer says so');
+});
+
+test('what changed is not shown by itself on a fresh install, without news, or in split view', async () => {
+	const cases = [
+		[ 'fresh install', { version: '2026.12.9', settings: { ...checkedToday, previousVersionName: '2000.1.1' } } ],
+		[ 'already read', { version: '2026.12.9', settings: { ...checkedToday, previousVersionName: '2026.12.9' } } ],
+		[ 'split view stream', { version: '2026.12.9', isSplitChild: true, settings: { ...checkedToday, previousVersionName: '2025.6.16' } } ]
+	];
+	for (const [ name, options ] of cases) {
+		const { news, calls, flush } = createNews(options);
+		news.start();
+		await flush();
+		assert.equal(newsOpened(calls), 0, name);
+	}
+});
