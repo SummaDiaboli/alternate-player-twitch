@@ -527,3 +527,26 @@ test('split dividers tolerate a missing optional tooltip message', () => {
 	assert.equal(columnDivider.title, '');
 	assert.equal(columnDivider.getAttribute('aria-label'), null);
 });
+
+// Returns the markup inside the <div> with the given id, by matching its closing tag.
+function divContent(htmlText, id) {
+	const start = htmlText.search(new RegExp(`<div id=${id}[\s>]`));
+	assert.notEqual(start, -1, `#${id} not found`);
+	const tagPattern = /<div[\s>]|<\/div>/g;
+	tagPattern.lastIndex = start;
+	let depth = 0;
+	for (let match; (match = tagPattern.exec(htmlText)) !== null;) {
+		depth += match[0] === '</div>' ? -1 : 1;
+		if (depth === 0) {
+			return htmlText.slice(start, match.index);
+		}
+	}
+	assert.fail(`#${id} is not closed`);
+}
+
+test('the add-stream dialog is inside the fullscreen element, so it shows in fullscreen', () => {
+	const playerHtml = read('player.html');
+	assert.match(read('src/player/fullscreen.js'), /return element\('player-and-chat'\);/);
+	assert.match(divContent(playerHtml, 'player-and-chat'), /<div id=split-dialog[\s>]/);
+	assert.equal(playerHtml.match(/id=split-dialog[\s>]/g).length, 1);
+});
