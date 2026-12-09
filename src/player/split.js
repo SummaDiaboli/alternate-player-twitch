@@ -687,7 +687,7 @@
 		}
 		// Actions for the whole split view: [ action, icon, tooltip, handler ].
 		const toolbarActions = [
-			[ 'fullscreen', 'M1 1h6v2H3v3H1zM13 1h6v5h-2V3h-4zM1 8h2v3h4v2H1zM17 8h2v5h-6v-2h4z', 'A0511', () => {
+			[ 'fullscreen', '#svg-fullscreen-false', 'A0511', () => {
 				if (_isFullscreen) {
 					fullscreenMode.disable();
 				} else {
@@ -786,6 +786,12 @@
 					for (const button of group.children) {
 						if (button.dataset.splitAction === 'fullscreen') {
 							button.setAttribute('aria-pressed', String(_isFullscreen));
+							// The player's own icons: enter while windowed, exit while fullscreen.
+							for (const icon of button.children) {
+								for (const use of icon.children) {
+									use.setAttribute('href', `#svg-fullscreen-${_isFullscreen}`);
+								}
+							}
 						}
 					}
 					continue;

@@ -1171,3 +1171,16 @@ test('a stream with an open window is lifted above the toolbar', () => {
 	assert.match(css, /#split-toolbar\{position:absolute;z-index:4;/);
 	assert.match(css, /#split-grid \.split-tile\.tile-window-open\{z-index:5\}/);
 });
+
+test('the toolbar fullscreen button uses the player icons and shows how to exit', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const iconUse = () => harness.toolbarAction('fullscreen').children
+		.find(child => child.tagName.toLowerCase() === 'svg').children
+		.find(child => child.tagName.toLowerCase() === 'use');
+	assert.equal(iconUse().getAttribute('href'), '#svg-fullscreen-false');
+	harness.events.sendEvent('fullscreen-mode-changed', true);
+	assert.equal(iconUse().getAttribute('href'), '#svg-fullscreen-true');
+	harness.events.sendEvent('fullscreen-mode-changed', false);
+	assert.equal(iconUse().getAttribute('href'), '#svg-fullscreen-false');
+});
