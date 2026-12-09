@@ -10,9 +10,8 @@
 		// A stream asks the split view to enter or leave fullscreen; the split view reports its state.
 		const splitFullscreenMessage = 'tw5-split-fullscreen';
 		const splitFullscreenStateMessage = 'tw5-split-fullscreen-state';
-		// A stream tells the split view the mouse moved over it, so the layout toolbar can show.
-		const splitActivityMessage = 'tw5-split-activity';
-		const activityMessageIntervalMs = 500;
+		// A stream tells the split view when its controls show or hide, so the layout toolbar matches them.
+		const splitControlsMessage = 'tw5-split-controls';
 		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
@@ -697,25 +696,31 @@
 			_toolbar.addEventListener('focusin', () => holdToolbar(true));
 			_toolbar.addEventListener('focusout', () => holdToolbar(false));
 			getGridElement().addEventListener('pointermove', showToolbar);
-			showToolbar();
+			updateToolbarVisibility();
 		}
 
-		// Shown on mouse movement and hidden after the player's auto-hide delay, unless in use.
-		function showToolbar() {
+		// Shown while any stream shows its controls, or while the toolbar is in use.
+		function updateToolbarVisibility() {
 			if (!_toolbar) {
 				return;
 			}
-			_toolbar.classList.remove('split-toolbar-idle');
+			const isShown = _isToolbarHeld || _toolbarHideTimer !== 0 || _tiles.some(tile => tile.isControlsVisible);
+			_toolbar.classList.toggle('split-toolbar-idle', !isShown);
+		}
+
+		// Over the split area outside the streams (gaps, the toolbar), use the player's auto-hide delay.
+		function showToolbar() {
 			clearTimeout(_toolbarHideTimer);
-			_toolbarHideTimer = _isToolbarHeld ? 0 : setTimeout(wrapErrors(() => {
+			_toolbarHideTimer = setTimeout(wrapErrors(() => {
 				_toolbarHideTimer = 0;
-				_toolbar.classList.add('split-toolbar-idle');
+				updateToolbarVisibility();
 			}), settings.get('autoHideInterval') * 1e3);
+			updateToolbarVisibility();
 		}
 
 		function holdToolbar(isHeld) {
 			_isToolbarHeld = isHeld;
-			showToolbar();
+			updateToolbarVisibility();
 		}
 
 		function updateToolbar() {
@@ -801,6 +806,7 @@
 			updateChatChannelList();
 			selectTile(_selectedIndex);
 			syncUrl();
+			updateToolbarVisibility();
 		}
 
 		function handleRaid(channel) {
@@ -866,8 +872,9 @@
 				selectTile(_tiles.indexOf(tile));
 				break;
 
-			  case splitActivityMessage:
-				showToolbar();
+			  case splitControlsMessage:
+				tile.isControlsVisible = Boolean(event.data.visible);
+				updateToolbarVisibility();
 				break;
 
 			  case splitMuteMessage:
@@ -990,17 +997,19 @@
 					fullscreenMode.setRemoteState(Boolean(event.data.enabled));
 				}
 			}));
-			let isActivityCoolingDown = false;
-			document.addEventListener('pointermove', () => {
-				if (isActivityCoolingDown) {
-					return;
+			// The player hides its controls by adding auto-hide to the page.
+			let isControlsVisible = null;
+			const reportControls = () => {
+				const isVisible = !document.body.classList.contains('auto-hide');
+				if (isVisible !== isControlsVisible) {
+					isControlsVisible = isVisible;
+					window.parent.postMessage({ type: splitControlsMessage, visible: isVisible }, location.origin);
 				}
-				isActivityCoolingDown = true;
-				window.parent.postMessage({ type: splitActivityMessage }, location.origin);
-				setTimeout(() => {
-					isActivityCoolingDown = false;
-				}, activityMessageIntervalMs);
-			}, { passive: true });
+			};
+			if (typeof MutationObserver == 'function') {
+				new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class' ] });
+			}
+			reportControls();
 			fullscreenMode.delegateToParent(isEnabled => {
 				window.parent.postMessage({
 					type: splitFullscreenMessage,

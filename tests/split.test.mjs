@@ -276,6 +276,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		URL,
 		URLSearchParams,
 		ResizeObserver: options.ResizeObserver,
+		MutationObserver: options.MutationObserver,
 		NodeList: class NodeList {},
 		HTMLCollection: class HTMLCollection {},
 		navigator: { userAgent: 'Chrome/120', userAgentData: { brands: [], mobile: false } },
@@ -978,55 +979,75 @@ test('the strip divider only shows in focus, on the edge of the strip', () => {
 
 const isToolbarShown = harness => !harness.toolbar().classList.contains('split-toolbar-idle');
 
-test('the toolbar shows at first, then hides with the player controls', () => {
+const controls = (harness, tile, visible) => harness.sendChildMessage(tile, { type: 'tw5-split-controls', visible });
+
+test('the toolbar shows exactly while a stream shows its controls', () => {
 	const harness = createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
-	assert.equal(isToolbarShown(harness), true, 'shown so it is noticed');
-	assert.deepEqual(harness.runTimers(), [ 4000 ], 'uses the auto-hide delay');
-	assert.equal(isToolbarShown(harness), false);
+	const [ alpha, beta ] = harness.tiles();
+	assert.equal(isToolbarShown(harness), false, 'nothing shown yet');
+	controls(harness, beta, true);
+	assert.equal(isToolbarShown(harness), true);
+	controls(harness, alpha, true);
+	controls(harness, beta, false);
+	assert.equal(isToolbarShown(harness), true, 'another stream still shows its controls');
+	controls(harness, alpha, false);
+	assert.equal(isToolbarShown(harness), false, 'hidden at once, no extra delay');
+	assert.deepEqual(harness.runTimers(), []);
 	assert.match(read('player.css'), /#split-toolbar\.split-toolbar-idle\{opacity:0;pointer-events:none\}/);
 });
 
-test('moving the mouse over a stream shows the toolbar again', () => {
+test('closing a stream whose controls show does not leave the toolbar up', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	controls(harness, harness.tiles()[2], true);
+	harness.clickRemove(harness.tiles()[2]);
+	assert.equal(isToolbarShown(harness), false);
+});
+
+test('moving over the split area outside the streams shows the toolbar for the auto-hide delay', () => {
 	const harness = createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
-	harness.runTimers();
-	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-activity' });
-	assert.equal(isToolbarShown(harness), true);
-	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-activity' });
-	assert.deepEqual(harness.runTimers(), [ 4000 ], 'the hide delay restarts, only one timer');
-	assert.equal(isToolbarShown(harness), false);
 	harness.grid.fire('pointermove', {});
-	assert.equal(isToolbarShown(harness), true, 'also when moving over the split area itself');
+	assert.equal(isToolbarShown(harness), true);
+	assert.deepEqual(harness.runTimers(), [ 4000 ]);
+	assert.equal(isToolbarShown(harness), false);
 });
 
 test('the toolbar stays while the mouse or keyboard focus is on it', () => {
 	const harness = createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
+	const [ alpha ] = harness.tiles();
+	controls(harness, alpha, true);
 	harness.toolbar().fire('pointerenter', {});
-	harness.runTimers();
-	assert.equal(isToolbarShown(harness), true, 'hovered');
+	controls(harness, alpha, false);
+	assert.equal(isToolbarShown(harness), true, 'hovered, even after the stream hid its controls');
 	harness.toolbar().fire('pointerleave', {});
-	harness.runTimers();
 	assert.equal(isToolbarShown(harness), false);
 	harness.toolbar().fire('focusin', {});
 	assert.equal(isToolbarShown(harness), true, 'focused with the keyboard');
-	harness.runTimers();
-	assert.equal(isToolbarShown(harness), true);
 	harness.toolbar().fire('focusout', {});
-	harness.runTimers();
 	assert.equal(isToolbarShown(harness), false);
 });
 
-test('a stream tells the split view when the mouse moves, at most twice a second', () => {
-	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+test('a stream reports when its controls show and hide', () => {
+	let observer = null;
+	class MutationObserver {
+		constructor(callback) { this.callback = callback; }
+		observe(target, options) { observer = { target, options, callback: this.callback }; }
+	}
+	const harness = createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
 	harness.split.startChild(() => {});
-	const activity = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-activity');
-	harness.documentObject.fire('pointermove', {});
-	harness.documentObject.fire('pointermove', {});
-	assert.equal(activity().length, 1);
-	assert.equal(activity()[0].origin, 'chrome-extension://test');
-	assert.deepEqual(harness.runTimers(), [ 500 ]);
-	harness.documentObject.fire('pointermove', {});
-	assert.equal(activity().length, 2);
+	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-controls').map(entry => entry.message.visible);
+	assert.equal(observer.target, harness.body);
+	assert.deepEqual([ ...observer.options.attributeFilter ], [ 'class' ]);
+	assert.deepEqual(reports(), [ true ], 'shown when the stream starts');
+	harness.body.classList.add('auto-hide');
+	observer.callback([]);
+	observer.callback([]);
+	assert.deepEqual(reports(), [ true, false ], 'only changes are reported');
+	harness.body.classList.remove('auto-hide');
+	observer.callback([]);
+	assert.deepEqual(reports(), [ true, false, true ]);
+	assert.equal(harness.parentPosted.at(-1).origin, 'chrome-extension://test');
 });
