@@ -560,7 +560,7 @@
 							newSegment = null;
 						}
 						break;
-	
+
 					  case 'INF':
 						{
 							assert(!isOptionList);
@@ -587,22 +587,22 @@
 							}
 							break;
 						}
-	
+
 					  case '-X-DISCONTINUITY':
 						assert(!isOptionList);
 						assert(!tagValue);
 						isGap = true;
 						break;
-	
+
 					  case '-X-PROGRAM-DATE-TIME':
 						assert(!isOptionList);
 						break;
-	
+
 					  case '-X-KEY':
 						assert(!isOptionList);
 						debug.finishAndShowMessage('J0219', 'J0731', Twitch.getChannelUrl(true));
 						break;
-	
+
 					  case '-X-MAP':
 						{
 							assert(!isOptionList);
@@ -615,45 +615,45 @@
 							};
 							break;
 						}
-	
+
 					  case '-X-BYTERANGE':
 					  case '-X-GAP':
 						assert(false);
 						break;
-	
+
 					  case '-X-TARGETDURATION':
 						assert(!isOptionList);
 						assert(nTargetDuration === -1);
 						nTargetDuration = parsePositiveInteger(tagValue);
 						assert(nTargetDuration > 0 && nTargetDuration < 60);
 						break;
-	
+
 					  case '-X-MEDIA-SEQUENCE':
 						assert(!isOptionList);
 						assert(sequenceNumber === 0);
 						sequenceNumber = parsePositiveInteger(tagValue);
 						break;
-	
+
 					  case '-X-ENDLIST':
 						assert(!isOptionList);
 						assert(!tagValue);
 						isEndOfList = true;
 						break;
-	
+
 					  case '-X-DISCONTINUITY-SEQUENCE':
 						assert(!isOptionList);
 						break;
-	
+
 					  case '-X-PLAYLIST-TYPE':
 					  case '-X-I-FRAMES-ONLY':
 						assert(false);
 						break;
-	
+
 					  case '-X-TWITCH-LIVE-SEQUENCE':
 						assert(!isOptionList);
 						time = parsePositiveInteger(tagValue);
 						break;
-	
+
 					  case '-X-DATERANGE':
 						{
 							assert(!isOptionList);
@@ -680,7 +680,7 @@
 							}
 							break;
 						}
-	
+
 					  case '-X-MEDIA':
 						{
 							assert(isOptionList);
@@ -699,7 +699,7 @@
 							}
 							break;
 						}
-	
+
 					  case '-X-STREAM-INF':
 						{
 							assert(isOptionList);
@@ -714,13 +714,13 @@
 							newOption.height = resolution ? Number(resolution[1]) : 0;
 							break;
 						}
-	
+
 					  case '-X-I-FRAME-STREAM-INF':
 					  case '-X-SESSION-DATA':
 					  case '-X-SESSION-KEY':
 						assert(isOptionList);
 						break;
-	
+
 					  case '-X-TWITCH-INFO':
 						{
 							assert(isOptionList);
@@ -742,17 +742,17 @@
 							log[Math.abs(timeDesync) > 5e3 ? 'logError' : 'logOk'](`[List] TimeDesync=${timeDesync}ms StreamId=${streamId}`);
 							break;
 						}
-	
+
 					  case '-X-VERSION':
 						assert(versionNumber === 1);
 						versionNumber = parsePositiveInteger(tagValue);
 						assert(versionNumber >= 2 && versionNumber <= MAX_SUPPORTED_HLS_VERSION);
 						break;
-	
+
 					  case '-X-START':
 						log.logError(`[List] Found #EXT-X-START=${tagValue}`);
 						break;
-	
+
 					  case 'M3U':
 					  case '-X-DEFINE':
 						assert(false);
@@ -765,7 +765,7 @@
 			}
 			if (isOptionList) {
 				assert(newOption === null);
-				for (let option of options) {
+				for (const option of options) {
 					if (option.identifier) {
 						assert(mapRenditionGroups.has(option.identifier));
 						option.title = mapRenditionGroups.get(option.identifier);

@@ -36,7 +36,7 @@ function createNews(options = {}) {
 		TW5: { player: { splitState: { isChild: () => Boolean(options.isSplitChild) } }, messages: { getMessageText: key => key === 'M0010' ? 'en' : key } },
 		extensionVersion: options.version ?? '2026.12.9',
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
-		isNonEmptyString: value => typeof value == 'string' && value !== '',
+		isNonEmptyString: value => typeof value === 'string' && value !== '',
 		isMobileDevice: () => false,
 		getBrowserEngineVersion: () => 120,
 		wrapErrors: callback => (...args) => callback(...args),
@@ -53,12 +53,12 @@ function createNews(options = {}) {
 				calls.loads.push(url);
 				if (options.loadThrows) throw options.loadThrows;
 				const remote = options.remote ?? { version: '2026.12.9' };
-				return remote instanceof Error || typeof remote == 'string' ? Promise.reject(remote instanceof Error ? remote.message : remote) : Promise.resolve(remote);
+				return remote instanceof Error || typeof remote === 'string' ? Promise.reject(remote instanceof Error ? remote.message : remote) : Promise.resolve(remote);
 			}
 		},
 		windowModule: { open: name => calls.opened.push(name), setupScrollIndicator() {} },
 		events: { addHandler: (name, handler) => calls.handlers.push(name) },
-		i18n: { formatDate: String, InsertAdjacentHtmlMessage: (target, position, key) => { const node = new FakeElement(); node.title = ''; node.key = key; (typeof target == 'string' ? element(target) : target).appendChild(node); return node; } },
+		i18n: { formatDate: String, InsertAdjacentHtmlMessage: (target, position, key) => { const node = new FakeElement(); node.title = ''; node.key = key; (typeof target === 'string' ? element(target) : target).appendChild(node); return node; } },
 		element,
 		showElement: (id, shouldShow) => { element(id).hidden = !shouldShow; return element(id); },
 		isElementShown: id => !element(id).hidden,

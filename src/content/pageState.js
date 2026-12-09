@@ -6,21 +6,21 @@
 		function setPageUrl(address, shouldReplace = false) {
 			location[shouldReplace ? 'replace' : 'assign'](address);
 		}
-		
+
 		function canRedirectThisUrl(addressObject) {
 			return !addressObject.search.includes(urlNoRedirect);
 		}
-		
+
 		function getNonRedirectableUrl(addressObject) {
 			return `${addressObject.protocol}//${addressObject.host}${addressObject.pathname}${addressObject.search.length > 1 ? `${addressObject.search}&${urlNoRedirect}` : `?${urlNoRedirect}`}${addressObject.hash}`;
 		}
-		
+
 		function disableAutoRedirectForThisPage() {
 			if (canRedirectThisUrl(location)) {
 				history.replaceState(history.state, '', getNonRedirectableUrl(location));
 			}
 		}
-		
+
 		function parseAddress(addressObject) {
 			let isMobileVersion = false;
 			let page = 'UNKNOWN';

@@ -5,10 +5,12 @@
   "scripts": {
     "test": "node --test",
     "typecheck": "tsc -b",
-    "verify": "npm run typecheck && npm test"
+    "lint": "eslint .",
+    "verify": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.8",
+    "eslint": "^9.39.5",
     "typescript": "^7.0.2"
   }
 }

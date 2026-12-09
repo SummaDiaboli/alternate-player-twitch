@@ -41,8 +41,8 @@
 		let _bufferOverflowCount = 0;
 		let _skippedInBufferCount = 0;
 		let _adCount = 0;
-		let _adStartCount = [];
-		let _adEndCount = [];
+		const _adStartCount = [];
+		const _adEndCount = [];
 		let _lastUpdateTimeMs;
 		function highlightAddedSegments(count) {
 			return count !== 1 && count !== 2;
@@ -150,32 +150,32 @@
 			switch (nProfileIndication) {
 			  case 66:
 				return (nConstraintSetFlag & 64) == 0 ? 'Baseline' : 'Constrained Baseline';
-	
+
 			  case 77:
 				return 'Main';
-	
+
 			  case 88:
 				return 'Extended';
-	
+
 			  case 100:
 				switch (nConstraintSetFlag & 12) {
 				  case 8:
 					return 'Progressive High';
-	
+
 				  case 12:
 					return 'Constrained High';
 				}
 				return 'High';
-	
+
 			  case 110:
 				return (nConstraintSetFlag & 16) == 0 ? 'High 10' : 'High 10 Intra';
-	
+
 			  case 122:
 				return (nConstraintSetFlag & 16) == 0 ? 'High 4:2:2' : 'High 4:2:2 Intra';
-	
+
 			  case 244:
 				return (nConstraintSetFlag & 16) == 0 ? 'High 4:4:4 Predictive' : 'High 4:4:4 Intra';
-	
+
 			  case 44:
 				return 'CAVLC 4:4:4 Intra';
 			}
@@ -187,22 +187,22 @@
 			const {droppedVideoFrames, totalVideoFrames} = player.getDroppedFrameCount();
 			updateValue('stats-skipped', droppedVideoFrames, droppedVideoFrames >= HIGHLIGHT_DROPPED_FRAMES).nextElementSibling.nextElementSibling.textContent = totalVideoFrames;
 			let awaitingLoadCount = 0, loadingValue = 0, convertedCount = 0, convertedValue = 0;
-			for (let segment of globalQueue) {
+			for (const segment of globalQueue) {
 				switch (segment.processingCount) {
 				  case processingAwaitingLoad:
 					awaitingLoadCount += segment.duration;
 					break;
-	
+
 				  case processingLoading:
 				  case processingLoaded:
 					loadingValue += segment.duration;
 					break;
-	
+
 				  case processingTransformed:
 					convertedCount++;
 					convertedValue += segment.duration;
 					break;
-	
+
 				  default:
 					assert(false);
 				}
@@ -269,7 +269,7 @@
 			_responseWaitState = null;
 			_unwatchedState.release();
 			_unwatchedState = null;
-			for (let elementRef of document.querySelectorAll('[data-clear]')) {
+			for (const elementRef of document.querySelectorAll('[data-clear]')) {
 				elementRef.textContent = '';
 			}
 			clearInterval(_timer);
@@ -283,15 +283,15 @@
 				params._initialX = Number.parseInt(style.left, 10);
 				params._initialY = Number.parseInt(style.top, 10);
 				break;
-	
+
 			  case 2:
 				params.draggedElement.style.setProperty('--x', `${params._initialX + params.deltaX}px`);
 				params.draggedElement.style.setProperty('--y', `${params._initialY + params.deltaY}px`);
 				break;
-	
+
 			  case 3:
 				break;
-	
+
 			  default:
 				assert(false);
 			}

@@ -217,12 +217,12 @@
 			  case subscriptionNotSubscribed:
 				unwatchChannel();
 				break;
-	
+
 			  case subscriptionDoNotNotify:
 			  case subscriptionNotify:
 				watchChannel(subscriptionCount);
 				break;
-	
+
 			  default:
 				assert(false);
 			}
@@ -326,7 +326,7 @@
 			switch (eventName2) {
 			  case 'video_ad_quartile_complete':
 				details.quartile = quarterNumber;
-	
+
 			  case 'video_ad_impression':
 				details.total_ads = segmentList.clipCount;
 				details.ad_position = segmentList.clipNumber + 1;
@@ -336,12 +336,12 @@
 				details.line_item_id = segmentList.clipId3;
 				details.order_id = segmentList.clipId4;
 				break;
-	
+
 			  case 'video_ad_pod_complete':
 				details.ad_session_id = segmentList.clipId5;
 				details.format_name = segmentList.clipId6;
 				break;
-	
+
 			  default:
 				assert(false);
 			}
@@ -575,13 +575,13 @@
 					_viewerName = isNonEmptyString(displayName) ? displayName : login;
 				}
 				break;
-	
+
 			  case 'unique_id':
 				if (domain === '.twitch.tv' && path === '/' && actionIndex === 1 && _deviceId === '') {
 					_deviceId = value;
 				}
 				break;
-	
+
 			  case 'tw5~chat-theme':
 				if ((domain === '.twitch.tv' || domain === 'www.twitch.tv' || domain === 'm.twitch.tv') && path === '/tw5~storage/') {
 					const isDarkTheme = value === 'dark';
@@ -883,10 +883,10 @@
 				switch (variant1Obj.identifier) {
 				  case 'chunked':
 					return -1;
-	
+
 				  case 'audio_only':
 					return 1;
-	
+
 				  default:
 					return variant2.bitrateKbps - variant1Obj.bitrateKbps;
 				}
@@ -917,29 +917,29 @@
 			//! Debug: log all extensions (enabled and disabled)
 				// console.log('[player.js] All extensions (enabled):', extensionsMap.filter(e => e.enabled).map(e => ({name: e.name, id: e.id})));
 				// console.log('[player.js] All extensions (disabled):', extensionsMap.filter(e => !e.enabled).map(e => ({name: e.name, id: e.id})));
-				
+
 				//! Send to content script a list of known browser extensions that are currently installed and enabled in the browser.
 				//! These extensions will be loaded into <iframe>. See insertThirdPartyExtensions() in content.js.
 				//! Chrome itself cannot load installed extensions into another extension.
 				//! See https://bugs.chromium.org/p/chromium/issues/detail?id=599167
 							message.thirdPartyExtensions = '';
-				for (let extensionObject of extensionsMap) {
+				for (const extensionObject of extensionsMap) {
 					if (extensionObject.enabled) {
 						// console.log('[player.js] Checking extension:', extensionObject.name, extensionObject.id);
 						switch (extensionObject.id) {
 						  case /*! Chrome */ 'ajopnjidmegmdimjlfnijceegpefgped':
 						  case /*! Opera  */ 'deofbbdfofnmppcjbhjibgodpcdchjii':
 						  case /*! Edge   */ 'icllegkipkooaicfmdfaloehobmglglb':
-							
+
 							//! BetterTTV browser extension
 							//! https://betterttv.com/
 							//! https://chrome.google.com/webstore/detail/ajopnjidmegmdimjlfnijceegpefgped
 							message.thirdPartyExtensions += 'BTTV ';
 							break;
-	
+
 						  case /*! Chrome */ 'fadndhdgpmmaapbmfcknlfgcflmmmieb':
 						  case /*! Opera  */ 'djkpepcignmpfblhbfpmlhoindhndkdj':
-							
+
 							//! FrankerFaceZ browser extension
 							//! https://www.frankerfacez.com/
 							//! https://chrome.google.com/webstore/detail/fadndhdgpmmaapbmfcknlfgcflmmmieb

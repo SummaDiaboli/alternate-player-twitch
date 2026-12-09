@@ -58,7 +58,7 @@
 			_oAudioContext.setSinkId(idString).catch(reasonValue => log.logError(`[VolumeBoost] Failed to select device: ${reasonValue}`));
 		}
 		function startInternal() {
-			for (let eventName of [ 'pointerdown', 'keydown' ]) {
+			for (const eventName of [ 'pointerdown', 'keydown' ]) {
 				document.addEventListener(eventName, resume, {
 					capture: true,
 					passive: true

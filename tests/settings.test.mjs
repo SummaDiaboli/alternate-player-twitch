@@ -71,7 +71,7 @@ test('version-2 settings migrate to English storage keys', async () => {
 });
 
 test('new storage keys take precedence over legacy aliases', async () => {
-	const { settings, storageData } = loadCommon({ storage: {
+	const { settings } = loadCommon({ storage: {
 		...legacyStorage({ settingsVersion: 2, followRaids: false, volume2: 1 }),
 		settingsVersion: 2,
 		followRaids: true,

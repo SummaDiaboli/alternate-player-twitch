@@ -66,7 +66,7 @@
 			request.responseType = typeof request._dataType == 'number' ? 'arraybuffer' : 'text';
 			request.timeout = request._maxDuration;
 			if (request._headers) {
-				for (let heading of Object.keys(request._headers)) {
+				for (const heading of Object.keys(request._headers)) {
 					request.setRequestHeader(heading, request._headers[heading]);
 				}
 			}
@@ -117,11 +117,11 @@
 				  case 'none':
 					request._resolveCallback();
 					break;
-	
+
 				  case 'text':
 					request._resolveCallback(request.response);
 					break;
-	
+
 				  case 'json':
 					try {
 						request._resolveCallback(JSON.parse(request.response));
@@ -130,7 +130,7 @@
 						request._rejectCallback('Failed to parse JSON');
 					}
 					break;
-	
+
 				  default:
 					stats.segmentLoaded(request.response.byteLength, request._dataType, loadDurationMs, request._responseWaitTimeout);
 					request._resolveCallback(request.response);
@@ -182,7 +182,7 @@
 			} else {
 				let concurrentLoadCount = settings.get('concurrentLoadCount');
 				let allLoadsDuration = 0;
-				for (let segment of globalQueue) {
+				for (const segment of globalQueue) {
 					if (segment.processingCount <= processingLoaded) {
 						allLoadsDuration += segment.duration;
 						if (segment.processingCount <= processingLoading) {

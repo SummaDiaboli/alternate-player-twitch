@@ -3,7 +3,7 @@
 
 (function () {
 	const create = () => (() => {
-		let _handlersMap = new Map();
+		const _handlersMap = new Map();
 		function addHandler(eventName, handler) {
 			assert(isNonEmptyString(eventName));
 			assert(typeof handler == 'function' || isObject(handler));
@@ -32,7 +32,7 @@
 			if (eventHandlers !== void 0) {
 				assert(eventHandlers.size !== 0);
 				let event;
-				for (let handler of eventHandlers.values()) {
+				for (const handler of eventHandlers.values()) {
 					if (typeof handler == 'function') {
 						handler(dataValue, eventName);
 					} else {

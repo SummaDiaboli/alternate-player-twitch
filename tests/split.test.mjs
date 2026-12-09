@@ -1365,7 +1365,7 @@ test('dragging a stream name onto another stream swaps them without reloading', 
 test('the click that ends a drag does not select the stream, a plain click still does', () => {
 	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
-	const [ alpha, beta, gamma ] = harness.tiles();
+	const [ , beta, gamma ] = harness.tiles();
 	dragName(harness, beta, harness.frameOf(gamma)).fire('pointerup', {});
 	beta.fire('click');
 	assert.equal(harness.selectedChat(), 'alpha', 'dragging a small stream does not make it the main one');

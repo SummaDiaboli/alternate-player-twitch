@@ -266,12 +266,12 @@
 				showState('logInfo', record);
 				_behavior.handleSourceOpen();
 				break;
-	
+
 			  case 'sourceended':
 			  case 'sourceclose':
 				showState('logInfo', record);
 				break;
-	
+
 			  default:
 				log.logInfo(record);
 			}
@@ -283,46 +283,46 @@
 			  case 'loadstart':
 				showState('logInfo', `${record} src=${_oMediaElement.src} currentSrc=${_oMediaElement.currentSrc}`);
 				break;
-	
+
 			  case 'progress':
 				showState('logInfo', record);
 				_behavior.handleProgress();
 				break;
-	
+
 			  case 'abort':
 				showState('logInfo', record);
 				break;
-	
+
 			  case 'waiting':
 				showState('logOk', record);
 				_behavior.handleWaiting();
 				break;
-	
+
 			  case 'playing':
 				showState('logInfo', record);
 				_behavior.handlePlaying();
 				break;
-	
+
 			  case 'seeking':
 				showState('logInfo', record);
 				_behavior.handleSeeking();
 				break;
-	
+
 			  case 'seeked':
 				showState('logInfo', record);
 				_behavior.handleSeeked();
 				break;
-	
+
 			  case 'ended':
 				showState('logInfo', record);
 				_behavior.handleEnded();
 				break;
-	
+
 			  case 'timeupdate':
 				log.logInfo(`${record} readyState=${_oMediaElement.readyState} currentTime=${_oMediaElement.currentTime} Unwatched=${log.F2(getBufferFill().unwatchedCount)}`);
 				_behavior.handleTimeUpdate();
 				break;
-	
+
 			  default:
 				log.logInfo(record);
 			}
@@ -407,7 +407,7 @@
 				showState('logError', `No region >= ${minBufferSize}s found for playback start`);
 				_shouldWaitForBufferFill = true;
 				break;
-	
+
 			  case playbackPossible:
 				showState('logOk', 'Playback started');
 				_shouldWaitForBufferFill = true;
@@ -721,7 +721,7 @@
 			volumeBoostModule.startInternal();
 			applyVolume();
 			pictureInPictureModule.startInternal(_oMediaElement);
-			for (let eventName of [ 'progress', 'error', 'playing', 'seeking', 'seeked', 'ended', 'timeupdate', 'waiting', 'loadstart', 'suspend', 'abort', 'emptied', 'stalled', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'durationchange', 'play', 'pause', 'ratechange', 'resize' ]) {
+			for (const eventName of [ 'progress', 'error', 'playing', 'seeking', 'seeked', 'ended', 'timeupdate', 'waiting', 'loadstart', 'suspend', 'abort', 'emptied', 'stalled', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'durationchange', 'play', 'pause', 'ratechange', 'resize' ]) {
 				_oMediaElement.addEventListener(eventName, watchMediaElementEvents);
 			}
 			connectMediaSourceToMediaElement();

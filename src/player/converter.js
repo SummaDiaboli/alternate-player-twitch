@@ -108,7 +108,7 @@
 					player.addNextSegment();
 				}
 				return;
-	
+
 			  case 2:
 				const importance = dataModule[1], recordsString = dataModule[2];
 				assert(dataModule.length === 3 && Array.isArray(importance) && Array.isArray(recordsString) && importance.length === recordsString.length);
@@ -118,22 +118,22 @@
 					log[severityName](recordsString[yMarker]);
 				}
 				return;
-	
+
 			  case 3:
 				assert(dataModule.length === 3 && typeof dataModule[1] == 'string' && typeof dataModule[2] == 'object');
 				debug.finishAndSendReport(dataModule[1], dataModule[2]);
 				return;
-	
+
 			  case 4:
 				assert(dataModule.length === 2 && typeof dataModule[1] == 'string');
 				debug.finishAndShowMessage(dataModule[1]);
 				return;
-	
+
 			  case 5:
 				assert(dataModule.length === 2 && dataModule[1].byteLength);
 				trashModule.discard(dataModule[1]);
 				return;
-	
+
 			  default:
 				assert(false);
 			}

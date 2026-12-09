@@ -438,7 +438,7 @@ globalQueue.countConvertedSegments = function() {
 
 globalQueue.add = function(segment) {
 	assert(segment instanceof segmentItem);
-	for (let objectRef of this) {
+	for (const objectRef of this) {
 		assert(objectRef.number !== segment.number);
 	}
 	if (segment.processingCount !== processingTransformed) {
