@@ -370,17 +370,22 @@ test('split chat waits for the theme instead of loading light first', async () =
 	assert.match(harness.chatFrameSrc(), /darkpopout/);
 });
 
-test('split chat follows a Twitch theme change', async () => {
+test('a theme change does not reload the split chat, and the next chat uses it', async () => {
 	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
 	harness.settingsValues.isFullChat = true;
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	await flush();
+	const darkSrc = harness.chatFrameSrc();
+	// The chat frame restyles itself from storage (src/content/chatTheme.js); reloading would lose the chat.
 	harness.changeStoredValue('tw5ChatTheme', 'light');
-	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?/);
+	assert.equal(harness.chatFrameSrc(), darkSrc, 'not reloaded');
+	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
+	assert.match(harness.chatFrameSrc(), /\/popout\/beta\/chat\?/);
 	assert.doesNotMatch(harness.chatFrameSrc(), /darkpopout/);
 	harness.changeStoredValue('unrelated', 'x');
 	harness.changeStoredValue('tw5ChatTheme', 'dark');
-	assert.match(harness.chatFrameSrc(), /darkpopout/);
+	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-select' });
+	assert.match(harness.chatFrameSrc(), /\/popout\/alpha\/chat\?.*darkpopout/);
 });
 
 test('split chat is light when no theme was saved', async () => {

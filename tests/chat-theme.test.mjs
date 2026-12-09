@@ -69,6 +69,7 @@ function createChatFrame(storedTheme) {
 	vm.runInContext('TW5.content.chatTheme.create().start()', context);
 	return {
 		writes,
+		cookies: () => documentObject.cookies,
 		rootTheme,
 		storedTheme: () => storedValues.tw5ChatTheme,
 		// Twitch changes the theme class itself; the observer reports it.
@@ -95,6 +96,8 @@ test('a theme switch the user makes in the player chat is saved', () => {
 	frame.twitchSetsTheme('light');
 	assert.equal(frame.storedTheme(), 'light');
 	assert.equal(frame.rootTheme(), 'light', 'the choice is not undone');
+	// The cookie means "changed on twitch.tv" and makes the single-stream chat reload.
+	assert.deepEqual(frame.cookies(), [], 'only storage is updated');
 });
 
 test('a theme switch made with the keyboard is saved too', () => {

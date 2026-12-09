@@ -67,9 +67,13 @@
 			const applySavedTheme = () => chrome.storage.local.get(storageKey, values => applyFrameTheme(values[storageKey]));
 			// The last choice wins: a switch made in the player's chat is saved like one made on twitch.tv.
 			// Other changes, such as Twitch setting up the chat, get the saved theme applied again.
+			// Only storage is updated: the cookie means "changed on twitch.tv" and reloads the
+			// single-stream chat, while this chat has already switched.
 			const handleClassChange = () => {
 				if (performance.now() - lastInputTime <= userChoiceWindowMs) {
-					saveThemeValue(getSiteThemeValue());
+					const themeValue = getSiteThemeValue();
+					chrome.storage.local.set({ [storageKey]: themeValue });
+					log.logOk(`[content.js] Chat theme chosen in the player: ${themeValue}`);
 				} else {
 					applySavedTheme();
 				}

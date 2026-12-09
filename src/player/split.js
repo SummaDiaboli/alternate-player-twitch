@@ -769,16 +769,16 @@
 			}, location.origin);
 		}
 
-		function setDarkTheme(themeValue) {
-			_isDarkTheme = themeValue === 'dark';
-			updateChatFrame();
-		}
-
 		function startThemeSync() {
-			chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => setDarkTheme(values[chatThemeStorageKey])));
+			chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => {
+				_isDarkTheme = values[chatThemeStorageKey] === 'dark';
+				updateChatFrame();
+			}));
+			// Later changes are only remembered for the next chat load: the open chat frame
+			// restyles itself (src/content/chatTheme.js), and reloading it would lose the chat.
 			chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
 				if (areaName === 'local' && changes[chatThemeStorageKey]) {
-					setDarkTheme(changes[chatThemeStorageKey].newValue);
+					_isDarkTheme = changes[chatThemeStorageKey].newValue === 'dark';
 				}
 			}));
 		}
