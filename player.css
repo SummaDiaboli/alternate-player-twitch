@@ -13,8 +13,8 @@ body.split-mode{background:#000}
 .split-divider-column,.split-divider-row{position:absolute;background:transparent}
 .split-divider-column{top:0;bottom:0;left:calc(var(--split-column) - .1875rem);width:.375rem;cursor:col-resize}
 .split-divider-row{left:0;right:0;top:calc(var(--split-row) - .1875rem);height:.375rem;cursor:row-resize}
-.split-divider:focus-visible{outline:1px solid #fff}
-.split-divider-column:hover,.split-divider-column:focus-visible,.split-divider-column.drag-handle,.split-divider-row:hover,.split-divider-row:focus-visible,.split-divider-row.drag-handle,#split-chat-divider:hover,#split-chat-divider:focus-visible,#split-chat-divider.drag-handle{background:rgb(var(--selection-color,145,71,255))}
+.split-divider:focus-visible{outline:1px solid #fff}.split-divider-strip{display:none;position:absolute;background:transparent}#split-grid.split-layout-focus .split-divider-strip{display:block}#split-grid.split-strip-side .split-divider-strip{top:0;bottom:0;left:calc(100% - var(--split-strip,24%) - .1875rem);width:.375rem;cursor:col-resize}#split-grid.split-strip-bottom .split-divider-strip{left:0;right:0;top:calc(100% - var(--split-strip,24%) - .1875rem);height:.375rem;cursor:row-resize}
+.split-divider-column:hover,.split-divider-column:focus-visible,.split-divider-column.drag-handle,.split-divider-row:hover,.split-divider-row:focus-visible,.split-divider-row.drag-handle,#split-chat-divider:hover,#split-chat-divider:focus-visible,#split-chat-divider.drag-handle,.split-divider-strip:hover,.split-divider-strip:focus-visible,.split-divider-strip.drag-handle{background:rgb(var(--selection-color,145,71,255))}
 #split-chat-divider{position:relative;flex:0 0 .375rem;cursor:col-resize;background:#18181b}
 .split-tile-header{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:.25rem;padding:.25rem 2.6rem .25rem .35rem;background:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(0,0,0,0));opacity:0;transition:opacity .15s}
 .split-tile:hover .split-tile-header,.split-tile:focus-within .split-tile-header,.split-tile.tile-selected .split-tile-header{opacity:1}

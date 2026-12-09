@@ -1281,5 +1281,8 @@
 	},
 	"A1622": {
 		"message": "Petits streams : sous le stream principal."
+	},
+	"A1623": {
+		"message": "Faites glisser pour redimensionner les petits streams."
 	}
 }

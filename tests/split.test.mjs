@@ -200,6 +200,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		splitChatHidden: false,
 		splitLayout: 'grid',
 		splitStripPosition: 'auto',
+		splitStripRatio: .24,
 		...options.settingsValues
 	};
 	const settingsObject = {
@@ -866,4 +867,62 @@ test('auto also follows the split area when the chat is hidden or resized', () =
 	harness.grid.rect = { ...harness.grid.rect, width: 1440, height: 800 };
 	gridObserver.callback([]);
 	assert.equal(stripSide(harness), 'side');
+});
+
+const stripDivider = harness => harness.grid.children.find(child => child.id === 'split-divider-strip');
+const stripSize = harness => harness.grid.style.getPropertyValue('--split-strip');
+const dragStrip = (harness, delta) => {
+	harness.events.sendEvent('drag-handle-dragging-split-divider-strip', { step: 1 });
+	harness.events.sendEvent('drag-handle-dragging-split-divider-strip', { step: 2, hasXChanged: 'deltaX' in delta, hasYChanged: 'deltaY' in delta, deltaX: 0, deltaY: 0, ...delta });
+	harness.events.sendEvent('drag-handle-dragging-split-divider-strip', { step: 3 });
+};
+
+test('the strip divider resizes a side strip and remembers it', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'side' } });
+	harness.grid.rect = { ...harness.grid.rect, width: 1600, height: 800 };
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.ok(stripDivider(harness), 'divider in the split area');
+	assert.equal(stripDivider(harness).getAttribute('aria-orientation'), 'vertical');
+	assert.equal(stripSize(harness), '24%');
+	dragStrip(harness, { deltaX: -160 });
+	assert.equal(stripSize(harness), '34%', 'dragging left widens the strip');
+	assert.equal(harness.settingsValues.splitStripRatio, .34);
+	dragStrip(harness, { deltaX: -1600 });
+	assert.equal(harness.settingsValues.splitStripRatio, .45, 'limited so the main stream stays the largest');
+});
+
+test('the strip divider resizes a bottom strip', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'bottom' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.equal(stripDivider(harness).getAttribute('aria-orientation'), 'horizontal');
+	dragStrip(harness, { deltaY: 80 });
+	assert.equal(harness.settingsValues.splitStripRatio, .14, 'dragging down shrinks the strip');
+	dragStrip(harness, { deltaY: 800 });
+	assert.equal(harness.settingsValues.splitStripRatio, .1);
+});
+
+test('the strip size is restored, reset by double-click and Home, and changed with arrow keys', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'side', splitStripRatio: .3 } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	assert.equal(stripSize(harness), '30%');
+	const keydown = key => stripDivider(harness).fire('keydown', { key, preventDefault() {}, stopPropagation() {} });
+	keydown('ArrowLeft');
+	assert.equal(harness.settingsValues.splitStripRatio, .32);
+	keydown('ArrowRight');
+	keydown('ArrowRight');
+	assert.equal(harness.settingsValues.splitStripRatio, .28);
+	stripDivider(harness).fire('dblclick');
+	assert.equal(harness.settingsValues.splitStripRatio, .24);
+	keydown('ArrowLeft');
+	keydown('Home');
+	assert.equal(harness.settingsValues.splitStripRatio, .24);
+});
+
+test('the strip divider only shows in focus, on the edge of the strip', () => {
+	const css = read('player.css');
+	assert.match(css, /\.split-divider-strip\{display:none/);
+	assert.match(css, /#split-grid\.split-layout-focus \.split-divider-strip\{display:block\}/);
+	assert.match(css, /#split-grid\.split-strip-side \.split-divider-strip\{[^}]*left:calc\(100% - var\(--split-strip,24%\)/);
+	assert.match(css, /#split-grid\.split-strip-bottom \.split-divider-strip\{[^}]*top:calc\(100% - var\(--split-strip,24%\)/);
+	assert.match(read('src/shared/settings.js'), /splitStripRatio: setting\.createRange\(\.24, \.1, \.45\)/);
 });

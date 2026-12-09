@@ -14,6 +14,10 @@
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
 		const splitDividerChatId = 'split-chat-divider';
+		const splitDividerStripId = 'split-divider-strip';
+		const defaultStripRatio = .24;
+		const minStripRatio = .1;
+		const maxStripRatio = .45;
 		const defaultSplitRatio = .5;
 		const defaultSplitChatWidth = 340;
 		const minSplitPaneSize = 100;
@@ -37,6 +41,10 @@
 		let _columnDivider = null;
 		let _rowDivider = null;
 		let _chatDivider = null;
+		let _stripDivider = null;
+		let _stripRatio = defaultStripRatio;
+		let _stripDragStartSize = 0;
+		let _stripDragStartRatio = defaultStripRatio;
 		let _columnRatio = defaultSplitRatio;
 		let _rowRatio = defaultSplitRatio;
 		let _chatWidth = defaultSplitChatWidth;
@@ -203,8 +211,77 @@
 			updateDividerAccessibility();
 		}
 
+		function setStripRatio(ratio) {
+			if (!Number.isFinite(ratio)) {
+				ratio = defaultStripRatio;
+			}
+			_stripRatio = roundSplitRatio(Math.min(Math.max(ratio, minStripRatio), maxStripRatio));
+			getGridElement().style.setProperty('--split-strip', `${Math.round(_stripRatio * 1e4) / 100}%`);
+			if (_stripDivider) {
+				_stripDivider.setAttribute('aria-valuenow', String(Math.round(_stripRatio * 100)));
+			}
+		}
+
+		function saveStripRatio() {
+			settings.set('splitStripRatio', _stripRatio);
+		}
+
+		function isSideStrip() {
+			return getGridElement().classList.contains('split-strip-side');
+		}
+
+		// The strip is on the right or at the bottom, so dragging towards it makes it smaller.
+		function handleStripDrag(params) {
+			const rect = getGridElement().getBoundingClientRect();
+			switch (params.step) {
+			  case 1:
+				_stripDragStartSize = isSideStrip() ? rect.width : rect.height;
+				_stripDragStartRatio = _stripRatio;
+				break;
+
+			  case 2:
+				if (_stripDragStartSize > 0) {
+					if (isSideStrip() && params.hasXChanged) {
+						setStripRatio(_stripDragStartRatio - params.deltaX / _stripDragStartSize);
+					} else if (!isSideStrip() && params.hasYChanged) {
+						setStripRatio(_stripDragStartRatio - params.deltaY / _stripDragStartSize);
+					}
+				}
+				break;
+
+			  case 3:
+				saveStripRatio();
+				_stripDragStartSize = 0;
+				break;
+			}
+		}
+
+		function resetStripRatio() {
+			setStripRatio(defaultStripRatio);
+			saveStripRatio();
+		}
+
+		function handleStripKeydown(event) {
+			const step = event.shiftKey ? .1 : .02;
+			const growKey = isSideStrip() ? 'ArrowLeft' : 'ArrowUp';
+			const shrinkKey = isSideStrip() ? 'ArrowRight' : 'ArrowDown';
+			if (event.key === 'Home') {
+				setStripRatio(defaultStripRatio);
+			} else if (event.key === growKey) {
+				setStripRatio(_stripRatio + step);
+			} else if (event.key === shrinkKey) {
+				setStripRatio(_stripRatio - step);
+			} else {
+				return;
+			}
+			saveStripRatio();
+			event.preventDefault();
+			event.stopPropagation();
+		}
+
 		function applySplitSizes() {
 			const gridElement = getGridElement();
+			setStripRatio(settings.get('splitStripRatio'));
 			const rect = gridElement.getBoundingClientRect();
 			_columnRatio = clampSplitRatio(settings.get('splitColumnRatio'), rect.width);
 			_rowRatio = clampSplitRatio(settings.get('splitRowRatio'), rect.height);
@@ -372,6 +449,13 @@
 			_chatDivider = createDivider(splitDividerChatId, 'split-chat-divider', 'A0532');
 			gridElement.appendChild(_columnDivider);
 			gridElement.appendChild(_rowDivider);
+			_stripDivider = createDivider(splitDividerStripId, 'split-divider-strip', 'A1623');
+			_stripDivider.setAttribute('aria-valuemin', String(minStripRatio * 100));
+			_stripDivider.setAttribute('aria-valuemax', String(maxStripRatio * 100));
+			gridElement.appendChild(_stripDivider);
+			events.addHandler(`drag-handle-dragging-${splitDividerStripId}`, handleStripDrag);
+			_stripDivider.addEventListener('dblclick', resetStripRatio);
+			_stripDivider.addEventListener('keydown', handleStripKeydown);
 			if (chatPanelElement.parentNode === splitViewElement) {
 				splitViewElement.insertBefore(_chatDivider, chatPanelElement);
 			} else {
@@ -396,6 +480,7 @@
 			draggerModule.cancelDrag(splitDividerColumnId);
 			draggerModule.cancelDrag(splitDividerRowId);
 			draggerModule.cancelDrag(splitDividerChatId);
+			draggerModule.cancelDrag(splitDividerStripId);
 		}
 
 		function updateTileMutedState(tile) {
@@ -573,6 +658,9 @@
 			}
 			getGridElement().classList.toggle('split-strip-side', isFocus && isSide);
 			getGridElement().classList.toggle('split-strip-bottom', isFocus && !isSide);
+			if (_stripDivider) {
+				_stripDivider.setAttribute('aria-orientation', isSide ? 'vertical' : 'horizontal');
+			}
 			const stripButton = element('split-strip');
 			if (stripButton) {
 				stripButton.hidden = !isFocus;

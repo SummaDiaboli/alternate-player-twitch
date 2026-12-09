@@ -1281,5 +1281,8 @@
 	},
 	"A1622": {
 		"message": "Kleine Streams: unter dem Hauptstream."
+	},
+	"A1623": {
+		"message": "Ziehen, um die kleinen Streams zu vergrößern oder zu verkleinern."
 	}
 }

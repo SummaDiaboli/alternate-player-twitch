@@ -1281,5 +1281,8 @@
 	},
 	"A1622": {
 		"message": "Transmisiones pequeñas: debajo de la principal."
+	},
+	"A1623": {
+		"message": "Arrastra para cambiar el tamaño de las transmisiones pequeñas."
 	}
 }

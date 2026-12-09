@@ -1302,5 +1302,9 @@
 	"A1622": {
 		"message": "Small streams: below the main stream.",
 		"description": "Tooltip for the split-view strip button when small streams are below the main stream."
+	},
+	"A1623": {
+		"message": "Drag to resize the small streams.",
+		"description": "Tooltip for the divider that resizes the focus layout's small streams."
 	}
 }

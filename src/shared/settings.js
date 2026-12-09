@@ -207,6 +207,8 @@ const settings = (() => {
 		splitLayout: setting.createEnum('grid', [ 'grid', 'focus' ]),
 		// Where the small streams of the focus layout go; auto picks by the window's shape.
 		splitStripPosition: setting.createEnum('auto', [ 'auto', 'side', 'bottom' ]),
+		// Share of the split area the focus layout's small streams take.
+		splitStripRatio: setting.createRange(.24, .1, .45),
 		isFullChat: setting.create(true),
 		shouldDimChat: setting.create(false),
 		followRaids: setting.create(false),
