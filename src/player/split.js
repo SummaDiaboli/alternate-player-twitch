@@ -42,6 +42,9 @@
 		let _mainChannel = '';
 		let _chatTabs = null;
 		let _emptyTile = null;
+		// Set by a drag that just ended, so its click does not also select the stream.
+		let _isTileClickSuppressed = false;
+		const tileDragThreshold = 5;
 		let _dialogIsOpen = false;
 		let _isDialogInitialized = false;
 		let _columnDivider = null;
@@ -566,7 +569,12 @@
 				nameElement,
 				isMuted
 			};
-			tileElement.addEventListener('click', () => selectTile(_tiles.indexOf(tile)));
+			tileElement.addEventListener('click', () => {
+				if (!_isTileClickSuppressed) {
+					selectTile(_tiles.indexOf(tile));
+				}
+			});
+			nameElement.addEventListener('pointerdown', wrapErrors(event => startTileDrag(tile, event)));
 			frame.addEventListener('load', () => sendAudioState(tile));
 			updateTileMutedState(tile);
 			return tile;
@@ -588,7 +596,105 @@
 				_emptyTile.addEventListener('click', openDialog);
 				gridElement.appendChild(_emptyTile);
 			}
+			applyTileOrder();
 			updateDividerVisibility();
+		}
+
+		// Streams are placed with CSS order, never moved in the page, so they keep playing.
+		function applyTileOrder() {
+			for (let tileIndex = 0; tileIndex < _tiles.length; ++tileIndex) {
+				_tiles[tileIndex].element.style.order = String(tileIndex);
+			}
+			if (_emptyTile) {
+				_emptyTile.style.order = String(_tiles.length);
+			}
+		}
+
+		function findTileAt(x, y) {
+			for (let node = document.elementFromPoint(x, y); node; node = node.parentNode) {
+				const tile = _tiles.find(candidate => candidate.element === node);
+				if (tile) {
+					return tile;
+				}
+			}
+			return null;
+		}
+
+		function swapTiles(firstTile, secondTile) {
+			const selectedTile = _tiles[_selectedIndex];
+			const firstIndex = _tiles.indexOf(firstTile);
+			const secondIndex = _tiles.indexOf(secondTile);
+			_tiles[firstIndex] = secondTile;
+			_tiles[secondIndex] = firstTile;
+			_channels[firstIndex] = secondTile.channel;
+			_channels[secondIndex] = firstTile.channel;
+			_selectedIndex = _tiles.indexOf(selectedTile);
+			applyTileOrder();
+			updateChatChannelList();
+			syncUrl();
+		}
+
+		// Dragging a stream's name onto another stream swaps the two. The name keeps the pointer,
+		// so the streams' frames do not take the movement.
+		function startTileDrag(tile, event) {
+			if (event.button !== 0) {
+				return;
+			}
+			const nameElement = tile.nameElement;
+			const startX = event.clientX;
+			const startY = event.clientY;
+			let isDragging = false;
+			let target = null;
+			if (typeof nameElement.setPointerCapture == 'function') {
+				nameElement.setPointerCapture(event.pointerId);
+			}
+			const setTarget = newTarget => {
+				if (newTarget !== target) {
+					if (target) {
+						target.element.classList.remove('tile-drop-target');
+					}
+					target = newTarget;
+					if (target) {
+						target.element.classList.add('tile-drop-target');
+					}
+				}
+			};
+			const handleMove = wrapErrors(moveEvent => {
+				if (!isDragging) {
+					if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < tileDragThreshold) {
+						return;
+					}
+					isDragging = true;
+					getGridElement().classList.add('split-dragging');
+					tile.element.classList.add('tile-dragged');
+				}
+				const over = findTileAt(moveEvent.clientX, moveEvent.clientY);
+				setTarget(over === tile ? null : over);
+			});
+			const finish = isDropped => wrapErrors(() => {
+				nameElement.removeEventListener('pointermove', handleMove);
+				nameElement.removeEventListener('pointerup', handleUp);
+				nameElement.removeEventListener('pointercancel', handleCancel);
+				if (!isDragging) {
+					return;
+				}
+				const dropTarget = target;
+				setTarget(null);
+				getGridElement().classList.remove('split-dragging');
+				tile.element.classList.remove('tile-dragged');
+				if (isDropped && dropTarget && _tiles.includes(dropTarget)) {
+					swapTiles(tile, dropTarget);
+				}
+				_isTileClickSuppressed = true;
+				setTimeout(() => {
+					_isTileClickSuppressed = false;
+				}, 0);
+			});
+			const handleUp = finish(true);
+			const handleCancel = finish(false);
+			nameElement.addEventListener('pointermove', handleMove);
+			nameElement.addEventListener('pointerup', handleUp);
+			nameElement.addEventListener('pointercancel', handleCancel);
 		}
 
 		// One tab per stream above the split chat.

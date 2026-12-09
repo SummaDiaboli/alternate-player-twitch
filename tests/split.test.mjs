@@ -98,6 +98,10 @@ class FakeElement {
 	addEventListener(type, handler) {
 		(this.listeners[type] ||= []).push(handler);
 	}
+	removeEventListener(type, handler) {
+		this.listeners[type] = (this.listeners[type] || []).filter(listener => listener !== handler);
+	}
+	setPointerCapture(pointerId) { this.capturedPointer = pointerId; }
 	fire(type, event = {}) {
 		for (const handler of this.listeners[type] || []) {
 			handler(event);
@@ -178,6 +182,9 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		},
 		createElementNS(namespace, tagName) { return this.createElement(tagName); },
 		getElementById(id) { return registry.get(id) || null; },
+		// Tests point at an element to say what is under the pointer.
+		pointTarget: null,
+		elementFromPoint() { return this.pointTarget; },
 		querySelector(selector) { return selector === '[data-window-toggle="settings"]' ? settingsToggle : null; },
 		addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
 		fire(type, event) { for (const handler of this.listeners[type] || []) handler(event); }
@@ -1254,4 +1261,63 @@ test('the split chat has a tab for each stream', async () => {
 	assert.match(html, /<div id=split-chat-tabs role=tablist/);
 	assert.doesNotMatch(html, /id=split-chat-channel/, 'the drop-down list is gone');
 	assert.match(read('player.css'), /\.split-chat-tab\[aria-selected=true\]\{/);
+});
+
+const nameOf = tile => tile.children.find(child => child.classList.contains('split-tile-header')).children.find(child => child.classList.contains('split-tile-name'));
+const dragName = (harness, tile, target, distance = 200) => {
+	const name = nameOf(tile);
+	name.fire('pointerdown', { button: 0, pointerId: 7, clientX: 10, clientY: 10 });
+	harness.documentObject.pointTarget = target;
+	name.fire('pointermove', { clientX: 10 + distance, clientY: 10 });
+	return name;
+};
+
+test('dragging a stream name onto another stream swaps them without reloading', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	const [ alpha, beta, gamma ] = harness.tiles();
+	const order = harness.grid.children.slice();
+	const sources = harness.tiles().map(tile => harness.frameOf(tile).src);
+	const name = dragName(harness, alpha, harness.frameOf(gamma));
+	assert.equal(name.capturedPointer, 7, 'keeps the pointer while over the streams');
+	assert.ok(harness.grid.classList.contains('split-dragging'));
+	assert.ok(alpha.classList.contains('tile-dragged'));
+	assert.ok(gamma.classList.contains('tile-drop-target'));
+	name.fire('pointerup', { clientX: 210, clientY: 10 });
+	assert.deepEqual([ alpha, beta, gamma ].map(tile => tile.style.order), [ '2', '1', '0' ]);
+	assert.deepEqual(harness.chatTabs().map(tab => tab.textContent), [ 'gamma', 'beta', 'alpha' ]);
+	assert.equal(harness.documentObject.title, 'gamma + beta + alpha', 'the address keeps the new order');
+	assert.equal(harness.selectedChat(), 'alpha', 'the selected stream stays selected');
+	assert.ok(!harness.grid.classList.contains('split-dragging'));
+	assert.ok(!alpha.classList.contains('tile-dragged'));
+	assert.ok(!gamma.classList.contains('tile-drop-target'));
+	assert.deepEqual(harness.grid.children, order, 'streams were not moved in the page');
+	assert.deepEqual(harness.tiles().map(tile => harness.frameOf(tile).src), sources);
+});
+
+test('the click that ends a drag does not select the stream, a plain click still does', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	const [ alpha, beta, gamma ] = harness.tiles();
+	dragName(harness, beta, harness.frameOf(gamma)).fire('pointerup', {});
+	beta.fire('click');
+	assert.equal(harness.selectedChat(), 'alpha', 'dragging a small stream does not make it the main one');
+	harness.runTimers();
+	const name = dragName(harness, beta, harness.frameOf(gamma), 3);
+	name.fire('pointerup', {});
+	assert.equal(beta.style.order, '2', 'a tiny movement is a click, not a drag');
+	beta.fire('click');
+	assert.equal(harness.selectedChat(), 'beta');
+});
+
+test('dropping a stream on itself or outside the streams changes nothing', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	const [ alpha, beta ] = harness.tiles();
+	dragName(harness, alpha, harness.frameOf(alpha)).fire('pointerup', {});
+	dragName(harness, alpha, harness.registry.get('split-chat')).fire('pointerup', {});
+	dragName(harness, alpha, harness.frameOf(beta)).fire('pointercancel', {});
+	assert.deepEqual([ alpha, beta ].map(tile => tile.style.order), [ '0', '1' ]);
+	assert.ok(!beta.classList.contains('tile-drop-target'));
+	assert.match(read('player.css'), /\.split-tile-name\{[^}]*cursor:grab/);
 });
