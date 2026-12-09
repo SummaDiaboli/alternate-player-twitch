@@ -708,3 +708,10 @@ test('CSS class selectors refer to classes declared in markup or script', () => 
 		assert.ok(declared.has(selector), `CSS selector .${selector} has no matching class`);
 	}
 });
+
+test('split pages share setting changes and each part re-applies them', () => {
+	const playerEntry = read('src/entries/player.js');
+	assert.match(playerEntry, /if \(isSplitParent \|\| isSplitChild\) \{\s*settings\.startSync\(names => events\.sendEvent\('settings-synced', names\)\);/);
+	assert.match(read('src/player/controls.js'), /events\.addHandler\('settings-synced', handleSettingsSynced\)/);
+	assert.match(read('src/player/theme.js'), /events\.addHandler\('settings-synced', handleSettingsSynced\)/);
+});

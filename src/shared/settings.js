@@ -534,7 +534,32 @@ const settings = (() => {
 		}
 	}
 	window.addEventListener('beforeunload', flushChanges);
+	// Each stream in split view has its own volume, so it is not shared.
+	const _unsyncedSettings = new Set([ 'volume2', 'isMuted' ]);
+	// Picks up settings another page saved, so the streams of a split view stay alike.
+	function startSync(onSynced) {
+		chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
+			if (areaName !== 'local') {
+				return;
+			}
+			const names = [];
+			for (const name of Object.keys(changes)) {
+				if (!_settings.hasOwnProperty(name) || _unsyncedSettings.has(name) || !changes[name].hasOwnProperty('newValue')) {
+					continue;
+				}
+				const value = _settings[name].fixValue(changes[name].newValue);
+				if (value !== _settings[name].currentValue) {
+					_settings[name].currentValue = value;
+					names.push(name);
+				}
+			}
+			if (names.length !== 0) {
+				onSynced(names);
+			}
+		}));
+	}
 	return {
+		startSync,
 		restore,
 		reset,
 		exportSettings,

@@ -604,6 +604,17 @@
 			}
 		}
 
+		// A setting changed in one of the streams' settings windows.
+		function handleSettingsSynced(names) {
+			if (names.includes('interfaceLanguage')) {
+				location.reload();
+				return;
+			}
+			if (names.includes('isFullChat') || names.includes('shouldDimChat')) {
+				updateChatFrame();
+			}
+		}
+
 		function selectTile(index) {
 			if (index < 0 || index >= _channels.length) {
 				return;
@@ -1122,6 +1133,7 @@
 			setupDialog();
 			window.addEventListener('message', wrapErrors(handleChildMessage));
 			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
+			events.addHandler('settings-synced', handleSettingsSynced);
 			startThemeSync();
 			for (let index = 0; index < channelsToStart.length; ++index) {
 				addTile(channelsToStart[index], index !== 0);

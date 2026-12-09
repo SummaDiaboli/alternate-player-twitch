@@ -681,6 +681,9 @@ wrapErrors(() => {
 	Promise.all([ assertExtensionPermissions(), settings.restore(), getCurrentTab() ])
 		.then(() => i18n.prepare(settings.get('interfaceLanguage')))
 		.then(() => {
+			if (isSplitParent || isSplitChild) {
+				settings.startSync(names => events.sendEvent('settings-synced', names));
+			}
 			if (isSplitParent) {
 				themeModule.start();
 				splitModule.startParent(channelList);

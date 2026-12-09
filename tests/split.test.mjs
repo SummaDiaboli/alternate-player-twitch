@@ -187,7 +187,9 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		search,
 		href: `chrome-extension://test/player.html${search}`,
 		replaced: [],
-		replace(url) { this.replaced.push(url); }
+		replace(url) { this.replaced.push(url); },
+		reloads: 0,
+		reload() { this.reloads++; }
 	};
 	let currentUrl = locationObject.href;
 	const historyObject = {
@@ -362,6 +364,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		toolbarGroup,
 		toolbarAction,
 		settingsToggle,
+		locationObject,
 		frameOf,
 		runTimers,
 		documentObject,
@@ -1106,4 +1109,22 @@ test('a stream opens its settings when the split view asks', () => {
 	harness.sendParentMessage({ type: 'tw5-split-open-settings' });
 	assert.equal(harness.settingsToggle.clicks, 1);
 	assert.match(read('player.css'), /\.split-child \[data-window-toggle=settings\]\{display:none\}/);
+});
+
+test('the split chat follows a chat setting changed in a stream', async () => {
+	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	await new Promise(setImmediate);
+	assert.doesNotMatch(harness.chatFrameSrc(), /popout/);
+	harness.settingsValues.isFullChat = true;
+	harness.events.sendEvent('settings-synced', [ 'isFullChat' ]);
+	assert.match(harness.chatFrameSrc(), /popout/, 'reloaded with the full chat');
+	assert.equal(harness.locationObject.reloads, 0);
+});
+
+test('the split view reloads when the language is changed in a stream', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.events.sendEvent('settings-synced', [ 'interfaceLanguage' ]);
+	assert.equal(harness.locationObject.reloads, 1);
 });

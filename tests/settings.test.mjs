@@ -94,3 +94,43 @@ test('unrecognized settings version clears storage', async () => {
 	assert.ok(calls.writes.some(write => write.type === 'clear'));
 	assert.equal(storageData[SETTING_KEYS.followRaids], void 0);
 });
+
+const changeFromAnotherPage = (calls, changes, areaName = 'local') => {
+	const storageChanges = {};
+	for (const [ key, newValue ] of Object.entries(changes)) {
+		storageChanges[key] = { newValue };
+	}
+	for (const listener of calls.storageListeners) listener(storageChanges, areaName);
+};
+
+test('startSync applies settings saved by another page and reports them', async () => {
+	const { settings, calls } = loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION } });
+	await settings.restore();
+	const reports = [];
+	settings.startSync(names => reports.push([ ...names ]));
+	changeFromAnotherPage(calls, { [SETTING_KEYS.followRaids]: !SETTING_DEFAULTS.followRaids, isUiAnimationEnabled: false });
+	assert.equal(settings.get(SETTING_KEYS.followRaids), !SETTING_DEFAULTS.followRaids);
+	assert.equal(settings.get('isUiAnimationEnabled'), false);
+	assert.deepEqual(reports, [ [ SETTING_KEYS.followRaids, 'isUiAnimationEnabled' ] ]);
+});
+
+test('startSync ignores its own saves, unknown keys, other storage areas and per-stream volume', async () => {
+	const { settings, calls } = loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION, [SETTING_KEYS.volume]: 40 } });
+	await settings.restore();
+	const reports = [];
+	settings.startSync(names => reports.push([ ...names ]));
+	changeFromAnotherPage(calls, { [SETTING_KEYS.followRaids]: SETTING_DEFAULTS.followRaids }, 'local');
+	changeFromAnotherPage(calls, { tw5ChatTheme: 'dark' });
+	changeFromAnotherPage(calls, { [SETTING_KEYS.followRaids]: !SETTING_DEFAULTS.followRaids }, 'sync');
+	changeFromAnotherPage(calls, { [SETTING_KEYS.volume]: 90, isMuted: true });
+	assert.deepEqual(reports, []);
+	assert.equal(settings.get(SETTING_KEYS.volume), 40, 'each stream keeps its own volume');
+});
+
+test('startSync corrects invalid values like a restore does', async () => {
+	const { settings, calls } = loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION } });
+	await settings.restore();
+	settings.startSync(() => {});
+	changeFromAnotherPage(calls, { [SETTING_KEYS.interfaceLanguage]: 'xx' });
+	assert.equal(settings.get(SETTING_KEYS.interfaceLanguage), SETTING_DEFAULTS.interfaceLanguage);
+});

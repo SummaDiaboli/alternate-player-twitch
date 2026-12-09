@@ -645,6 +645,27 @@
 			updateSettingsWindow();
 			stats.clearHistory();
 		}
+		// Settings changed in another stream of the split view; most are read when used.
+		function handleSettingsSynced(names) {
+			if (names.includes('interfaceLanguage')) {
+				window.location.reload();
+				return;
+			}
+			updateSettingsWindow();
+			if (names.includes('volumeBoostEnabled')) {
+				player.applyVolume();
+				updateVolume();
+			}
+			if (names.includes('isUiAnimationEnabled')) {
+				applyUiAnimation();
+			}
+			if (names.includes('shouldScaleImage')) {
+				applyImageScaling();
+			}
+			if (names.includes('shouldChangeVolumeWithWheel') || names.includes('wheelVolumeStep')) {
+				startWheelVolumeChange();
+			}
+		}
 		function getReplaySpeed() {
 			const speedElement = element('speed');
 			if (speedElement.options[0].text === '') {
@@ -767,6 +788,7 @@
 			events.addHandler('player-buffer-overflow', handleBufferOverflow);
 			events.addHandler('player-pause', handlePause);
 			events.addHandler('settings-buffering-preset-changed', handleBufferingPresetChange);
+			events.addHandler('settings-synced', handleSettingsSynced);
 			events.addHandler('twitch-channel-metadata-received', showChannelMetadata);
 			events.addHandler('twitch-viewer-metadata-received', showViewerMetadata);
 			events.addHandler('twitch-stream-metadata-received', showStreamMetadata);
