@@ -1304,5 +1304,8 @@
 	},
 	"F1631": {
 		"message": "Поток без рекламы не найден, ждём окончания рекламы"
+	},
+	"F1632": {
+		"message": "<strong>На GitHub доступна новая версия Alternate Player.</strong> Чтобы обновиться, загрузите последние изменения (git pull), затем нажмите кнопку перезагрузки расширения на странице chrome://extensions. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Посмотреть изменения</a>"
 	}
 }

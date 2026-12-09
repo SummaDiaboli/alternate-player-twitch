@@ -1305,5 +1305,8 @@
 	},
 	"F1631": {
 		"message": "Kein werbefreier Stream gefunden, warte auf das Ende der Werbung"
+	},
+	"F1632": {
+		"message": "<strong>Eine neue Version von Alternate Player ist auf GitHub verfügbar.</strong> Zum Aktualisieren die neuesten Änderungen holen (git pull) und dann auf der Seite chrome://extensions die Erweiterung neu laden. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Änderungen ansehen</a>"
 	}
 }
