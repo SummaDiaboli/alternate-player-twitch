@@ -1305,5 +1305,11 @@
 	},
 	"F1631": {
 		"message": "Kein werbefreier Stream gefunden, warte auf das Ende der Werbung"
+	},
+	"F1632": {
+		"message": "<strong>Eine neue Version von Alternate Player ist auf GitHub verfügbar.</strong> Zum Aktualisieren die neuesten Änderungen holen (git pull) und dann auf der Seite chrome://extensions die Erweiterung neu laden. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Änderungen ansehen</a>"
+	},
+	"F1633": {
+		"message": "<ul><li>Schau bis zu vier Streams nebeneinander. Mach einen Stream groß und die anderen klein, wechsle das Layout über die Leiste unten und wähle, welche Streams du hörst.<li>Werbung wird wieder ausgeblendet. Während der Werbung schaust du in niedrigerer Qualität weiter, und der Player sagt dir, wenn sich eine Werbung nicht umgehen lässt und er auf ihr Ende wartet.<li>Seltener Unterbrechungen, wenn ein Stream nach der Werbung zur vollen Qualität zurückkehrt.<li>Wenn ein Stream mit einem Wiedergabefehler stoppt, startet der Player ihn für dich neu.<li>Schärferes Bild bei Streams, die eine höhere Qualität anbieten.<li>Der Chat kann BetterTTV-Emotes zeigen, wenn FrankerFaceZ nicht installiert ist.<li>Der Player sagt dir, wenn eine neue Version verfügbar ist.</ul>"
 	}
 }

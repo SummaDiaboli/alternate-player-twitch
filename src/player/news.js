@@ -7,7 +7,7 @@
 		// const alwaysShow = '2000.2.2';
 		const fullHelp = '2000.3.3';
 		const forTablet = '2000.4.4';
-		const _newsModule = [ [ '2025.5.28', 'J1010', 'F1078' ], [ '2024.6.14', 'J1010', 'F1077' ], [ '2024.6.5', 'J1010', 'F1076' ], [ '2024.6.5', 'J1010', 'F1074' ], [ '2024.5.31', 'F1072', 'F1073' ], [ '2022.1.20', 'J1513', 'F1515' ], [ '2021.12.17', 'J1066', 'F1070', 'F1514' ], [ '2021.12.17', 'J1010', 'F1069' ], [ '2021.3.7', 'J1010', 'F1068' ], [ '2020.10.30', 'J1066', 'F1067' ], [ '2020.10.5', 'J1010', 'F1065' ], [ '2019.10.9', 'J1010', 'F1064' ], [ '2019.3.17', 'J1010', 'F1063' ], [ '2018.10.28', 'J1010', 'F1062' ], [ '2018.8.17', 'J1010', 'F1060' ], [ '2018.7.30', 'J1010', 'F1059' ], [ '2018.6.27', 'J1010', 'F1058' ], [ '2018.6.12', 'J1010', 'F1057' ], [ '2018.5.18', 'J1010', 'F1049' ], [ '2018.4.24', 'J1036', 'F1048' ], [ '2018.4.6', 'J1010', 'F1047' ], [ '2018.3.17', 'J1010', 'F1046' ], [ '2018.3.4', 'J1041', 'F1042' ], [ '2018.2.17', 'J1010', 'F1044' ], [ '2018.1.7', 'J1010', 'F1043' ], [ '2017.11.6', 'J1010', 'F1037', 'F1038' ], [ '2017.10.22', 'J1010', 'F1023' ], [ '2017.10.14', 'J1010', 'F1020' ], [ '2017.9.11', 'J1010', 'F1018' ], [ '2017.8.8', 'J1035', 'F1017' ], [ '2017.6.23', 'J1010', 'F1014' ], [ '2017.5.29', 'J1010', 'F1013' ], [ '2017.3.31', 'J1031', 'F1012' ], [ '2017.2.26', 'J1030', 'F1011' ], [ fullHelp, 'J1500', 'F1501', 'F1503', 'F1502', 'F1575', 'F1509', 'F1573', 'F1574', 'F1504', 'F1514', 'F1507' ], [ fullHelp, 'J1513', 'F1570', 'F1571', 'F1572', 'F1515', 'F1511', 'F1506', 'F1510' ], [ showOnce, 'J1054', 'F1501' ], [ forTablet, 'J1055', 'F1056' ], /* [ alwaysShow, 'J1003', 'F1000' ] */ ];
+		const _newsModule = [ [ '2026.12.9', 'J1010', 'F1633' ], [ '2025.5.28', 'J1010', 'F1078' ], [ '2024.6.14', 'J1010', 'F1077' ], [ '2024.6.5', 'J1010', 'F1076' ], [ '2024.6.5', 'J1010', 'F1074' ], [ '2024.5.31', 'F1072', 'F1073' ], [ '2022.1.20', 'J1513', 'F1515' ], [ '2021.12.17', 'J1066', 'F1070', 'F1514' ], [ '2021.12.17', 'J1010', 'F1069' ], [ '2021.3.7', 'J1010', 'F1068' ], [ '2020.10.30', 'J1066', 'F1067' ], [ '2020.10.5', 'J1010', 'F1065' ], [ '2019.10.9', 'J1010', 'F1064' ], [ '2019.3.17', 'J1010', 'F1063' ], [ '2018.10.28', 'J1010', 'F1062' ], [ '2018.8.17', 'J1010', 'F1060' ], [ '2018.7.30', 'J1010', 'F1059' ], [ '2018.6.27', 'J1010', 'F1058' ], [ '2018.6.12', 'J1010', 'F1057' ], [ '2018.5.18', 'J1010', 'F1049' ], [ '2018.4.24', 'J1036', 'F1048' ], [ '2018.4.6', 'J1010', 'F1047' ], [ '2018.3.17', 'J1010', 'F1046' ], [ '2018.3.4', 'J1041', 'F1042' ], [ '2018.2.17', 'J1010', 'F1044' ], [ '2018.1.7', 'J1010', 'F1043' ], [ '2017.11.6', 'J1010', 'F1037', 'F1038' ], [ '2017.10.22', 'J1010', 'F1023' ], [ '2017.10.14', 'J1010', 'F1020' ], [ '2017.9.11', 'J1010', 'F1018' ], [ '2017.8.8', 'J1035', 'F1017' ], [ '2017.6.23', 'J1010', 'F1014' ], [ '2017.5.29', 'J1010', 'F1013' ], [ '2017.3.31', 'J1031', 'F1012' ], [ '2017.2.26', 'J1030', 'F1011' ], [ fullHelp, 'J1500', 'F1501', 'F1503', 'F1502', 'F1575', 'F1509', 'F1573', 'F1574', 'F1504', 'F1514', 'F1507' ], [ fullHelp, 'J1513', 'F1570', 'F1571', 'F1572', 'F1515', 'F1511', 'F1506', 'F1510' ], [ showOnce, 'J1054', 'F1501' ], [ forTablet, 'J1055', 'F1056' ], /* [ alwaysShow, 'J1003', 'F1000' ] */ ];
 		function convertVersionToMilliseconds(versionName) {
 			const partCount = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/.exec(versionName);
 			partCount[1] |= 0;
@@ -106,43 +106,42 @@
 				openWindow(false);
 			}
 		}
+		// The extension is installed from this repo: an update is a newer version in its manifest on main.
+		const updateManifestUrl = 'https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/manifest.json';
 		function assertExtensionUpdate() {
-			const updateCheckInterval = 1e3 * 60 * 60 * 24 * 5;
-			const UPDATE_INSTALLATION_IN_PROGRESS = 1e3 * 60 * 60 * 24 * 3;
+			// Checked once a day. Until the viewer updates, each check shows the banner again.
+			const updateCheckInterval = 1e3 * 60 * 60 * 24;
 			const now = Date.now();
-			let lastCheck = settings.get('lastExtensionUpdateCheck');
-			if (Math.abs(now - Math.abs(lastCheck)) < updateCheckInterval) {
+			const lastCheck = Math.abs(settings.get('lastExtensionUpdateCheck'));
+			if (Math.abs(now - lastCheck) < updateCheckInterval) {
 				return;
 			}
 			wait(null, 900).then(() => {
-				return loader.loadJson(null, `https://coolcmd.github.io/tw5/version.json?${now}`, 3e4, 'extension update', false);
+				return loader.loadJson(null, `${updateManifestUrl}?${now}`, 3e4, 'extension update', false);
 			}).then(result => {
 				let isUpdateAvailable = false;
 				try {
-					const {supportedVersion: {chrome: {extensionVersion2, browserVersion}}} = result;
-					assert(isNonEmptyString(extensionVersion2) && Number.isSafeInteger(browserVersion));
-					isUpdateAvailable = getBrowserEngineVersion() >= browserVersion && convertVersionToMilliseconds(extensionVersion) < convertVersionToMilliseconds(extensionVersion2);
+					const latestVersion = result && result.version;
+					assert(isNonEmptyString(latestVersion) && /^\d+\.\d+\.\d+(?:\.\d+)?$/.test(latestVersion));
+					isUpdateAvailable = convertVersionToMilliseconds(extensionVersion) < convertVersionToMilliseconds(latestVersion);
 				} catch (exception) {
-					throw String(exception);
+					throw `Unexpected manifest ${String(exception)}`;
 				}
-				if (!isUpdateAvailable) {
-					lastCheck = now;
-				} else if (lastCheck >= 0) {
-					lastCheck = -(now - (updateCheckInterval - UPDATE_INSTALLATION_IN_PROGRESS));
-				} else {
-					lastCheck = -now;
+				settings.set('lastExtensionUpdateCheck', now);
+				settings.flushChanges();
+				if (isUpdateAvailable) {
+					log.logOk(`[News] Version ${result.version} is available, ${extensionVersion} is installed`);
 					windowModule.open('extension-update');
 				}
-				settings.set('lastExtensionUpdateCheck', lastCheck);
-				settings.flushChanges();
 			}).catch(wrapErrors(reasonValue => {
-				if (typeof reasonValue == 'string') {
-					log.logError(`[News] Failed to check for extension update. ${reasonValue}`);
-					settings.set('lastExtensionUpdateCheck', lastCheck < 0 ? -now : now);
-					settings.flushChanges();
-				} else {
-					throw reasonValue;
+				// The player has already finished its work.
+				if (reasonValue === void 0) {
+					return;
 				}
+				// The update check is optional: whatever goes wrong, the player keeps going.
+				log.logError(`[News] Failed to check for extension update. ${reasonValue instanceof Error ? reasonValue.message : String(reasonValue)}`);
+				settings.set('lastExtensionUpdateCheck', now);
+				settings.flushChanges();
 			}));
 		}
 		function start() {
@@ -151,6 +150,12 @@
 				log.logOk(`[News] Extension version changed from ${previousVersionName} to ${extensionVersion}`);
 				if (previousVersionName === initialVersion || hasNewsWithNewerVersion(previousVersionName)) {
 					showElement('open-news', true).classList.add('unread');
+					// After an update, what changed is shown once by itself, until the viewer marks it as
+					// read. Not in split view streams, where each stream would open it.
+					const isSplitStream = Boolean(TW5.player.splitState && TW5.player.splitState.isChild());
+					if (previousVersionName !== initialVersion && !isSplitStream) {
+						openNews();
+					}
 				} else {
 					settings.set('previousVersionName', extensionVersion);
 				}

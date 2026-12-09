@@ -843,3 +843,22 @@ test('a fresh initialization segment replaces the saved copy, an ordinary reques
 	await init.finish(120);
 	assert.equal(init.buffers.get('https://cdn.test/init.mp4').byteLength, 120);
 });
+
+test('the update banner says how to update from GitHub', () => {
+	assert.match(read('player.html'), /<div id=extension-update class="extension-update window"><button type=button class=close-extension-update data-window-toggle=extension-update>X<\/button><p data-i18n=F1632><\/div>/);
+	const english = JSON.parse(read('_locales/en/messages.json')).F1632.message;
+	assert.match(english, /GitHub/);
+	assert.match(english, /chrome:\/\/extensions/);
+	assert.match(english, /<a href="https:\/\/github\.com\/SummaDiaboli\/alternate-player-twitch\/commits\/main" target=_blank rel=noopener>/);
+	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
+		assert.match(JSON.parse(read(`_locales/${locale}/messages.json`)).F1632.message, /commits\/main/, locale);
+	}
+});
+
+test('this version has a what\'s new entry in every language', () => {
+	assert.equal(JSON.parse(read('manifest.json')).version, '2026.12.9');
+	assert.match(read('src/player/news.js'), /const _newsModule = \[ \[ '2026\.12\.9', 'J1010', 'F1633' \], /);
+	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
+		assert.match(JSON.parse(read(`_locales/${locale}/messages.json`)).F1633.message, /^<ul><li>/, locale);
+	}
+});
