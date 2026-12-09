@@ -1268,10 +1268,10 @@
 		"message": "Cerrar esta transmisión."
 	},
 	"A1618": {
-		"message": "Diseño de enfoque: una transmisión grande y las demás más pequeñas."
+		"message": "Diseño de enfoque: una transmisión grande y las demás más pequeñas.\nLa tecla G del teclado."
 	},
 	"A1619": {
-		"message": "Diseño en cuadrícula: todas las transmisiones del mismo tamaño."
+		"message": "Diseño en cuadrícula: todas las transmisiones del mismo tamaño.\nLa tecla G del teclado."
 	},
 	"A1620": {
 		"message": "Transmisiones pequeñas: automático, al lado en ventanas anchas y debajo en ventanas altas."

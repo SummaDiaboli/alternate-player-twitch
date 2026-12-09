@@ -16,6 +16,20 @@
 		const splitOpenSettingsMessage = 'tw5-split-open-settings';
 		// A stream tells the split view when one of its windows (settings, menu) opens or closes.
 		const splitWindowMessage = 'tw5-split-window';
+		// A stream passes on the split view's keys: 1 to 4 pick a stream, G switches the layout.
+		const splitKeyMessage = 'tw5-split-key';
+		const splitKeyPattern = /^(?:(?:Digit|Numpad)[1-4]|KeyG)$/;
+
+		function getSplitKey(event) {
+			if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
+				return '';
+			}
+			const target = event.target;
+			if (target && (/^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) {
+				return '';
+			}
+			return splitKeyPattern.test(event.code) ? event.code : '';
+		}
 		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
@@ -734,6 +748,19 @@
 			}
 		}
 
+		function handleSplitKey(code) {
+			if (code === 'KeyG') {
+				setLayout(settings.get('splitLayout') === 'focus' ? 'grid' : 'focus');
+				return true;
+			}
+			const index = Number(code.slice(-1)) - 1;
+			if (index >= _channels.length) {
+				return false;
+			}
+			selectTile(index);
+			return true;
+		}
+
 		// A setting changed in one of the streams' settings windows.
 		function handleSettingsSynced(names) {
 			if (names.includes('interfaceLanguage')) {
@@ -1101,6 +1128,12 @@
 				selectTile(_tiles.indexOf(tile));
 				break;
 
+			  case splitKeyMessage:
+				if (typeof event.data.code == 'string' && splitKeyPattern.test(event.data.code)) {
+					handleSplitKey(event.data.code);
+				}
+				break;
+
 			  case splitWindowMessage:
 				tile.element.classList.toggle('tile-window-open', Boolean(event.data.open));
 				break;
@@ -1237,6 +1270,12 @@
 				}
 			}));
 			// The player hides its controls by adding auto-hide to the page.
+			document.addEventListener('keydown', wrapErrors(event => {
+				const code = getSplitKey(event);
+				if (code) {
+					window.parent.postMessage({ type: splitKeyMessage, code }, location.origin);
+				}
+			}));
 			// An open window (settings, menu) is marked with data-window-opened.
 			let isControlsVisible = null;
 			let isWindowOpen = null;
@@ -1321,6 +1360,12 @@
 			window.addEventListener('message', wrapErrors(handleChildMessage));
 			events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
 			events.addHandler('settings-synced', handleSettingsSynced);
+			document.addEventListener('keydown', wrapErrors(event => {
+				const code = getSplitKey(event);
+				if (code && handleSplitKey(code)) {
+					event.preventDefault();
+				}
+			}));
 			startThemeSync();
 			for (let index = 0; index < channelsToStart.length; ++index) {
 				addTile(channelsToStart[index], index !== 0);

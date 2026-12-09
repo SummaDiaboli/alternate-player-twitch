@@ -1321,3 +1321,67 @@ test('dropping a stream on itself or outside the streams changes nothing', () =>
 	assert.ok(!beta.classList.contains('tile-drop-target'));
 	assert.match(read('player.css'), /\.split-tile-name\{[^}]*cursor:grab/);
 });
+
+const keyEvent = (code, extra = {}) => ({ code, target: { tagName: 'DIV' }, preventDefault() { this.prevented = true; }, ...extra });
+
+test('number keys pick a stream and G switches the layout', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	const event = keyEvent('Digit2');
+	harness.documentObject.fire('keydown', event);
+	assert.equal(harness.selectedChat(), 'beta');
+	assert.equal(event.prevented, true);
+	harness.documentObject.fire('keydown', keyEvent('Numpad3'));
+	assert.equal(harness.selectedChat(), 'gamma');
+	harness.documentObject.fire('keydown', keyEvent('Digit4'));
+	assert.equal(harness.selectedChat(), 'gamma', 'no fourth stream');
+	harness.documentObject.fire('keydown', keyEvent('KeyG'));
+	assert.equal(harness.settingsValues.splitLayout, 'focus');
+	harness.documentObject.fire('keydown', keyEvent('KeyG'));
+	assert.equal(harness.settingsValues.splitLayout, 'grid');
+});
+
+test('split keys are ignored with modifiers or while typing', () => {
+	const harness = createSplitHarness('?channel=alpha,beta');
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.documentObject.fire('keydown', keyEvent('Digit2', { ctrlKey: true }));
+	harness.documentObject.fire('keydown', keyEvent('Digit2', { altKey: true }));
+	harness.documentObject.fire('keydown', keyEvent('Digit2', { target: { tagName: 'INPUT' } }));
+	harness.documentObject.fire('keydown', keyEvent('KeyG', { shiftKey: true }));
+	assert.equal(harness.selectedChat(), 'alpha');
+	assert.equal(harness.settingsValues.splitLayout, 'grid');
+});
+
+test('keys pressed in a stream reach the split view', () => {
+	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-key', code: 'Digit3' });
+	assert.equal(harness.selectedChat(), 'gamma');
+	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-key', code: 'KeyG' });
+	assert.equal(harness.settingsValues.splitLayout, 'focus');
+});
+
+test('a stream forwards only the split keys', () => {
+	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+	harness.split.startChild(() => {});
+	const forwarded = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-key').map(entry => entry.message.code);
+	harness.documentObject.fire('keydown', keyEvent('Digit2'));
+	harness.documentObject.fire('keydown', keyEvent('KeyG'));
+	harness.documentObject.fire('keydown', keyEvent('KeyF'));
+	harness.documentObject.fire('keydown', keyEvent('Digit2', { ctrlKey: true }));
+	harness.documentObject.fire('keydown', keyEvent('Digit2', { target: { tagName: 'TEXTAREA' } }));
+	assert.deepEqual(forwarded(), [ 'Digit2', 'KeyG' ]);
+	assert.equal(harness.parentPosted.at(-1).origin, 'chrome-extension://test');
+});
+
+test('the layout tooltips mention the G key in every language', () => {
+	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
+		const messages = JSON.parse(read(`_locales/${locale}/messages.json`));
+		const settingsKeyHint = messages.A0510.message.split('\n').at(-1);
+		const layoutKeyHint = settingsKeyHint.replace(' V', ' G');
+		assert.notEqual(layoutKeyHint, settingsKeyHint, locale);
+		for (const key of [ 'A1618', 'A1619' ]) {
+			assert.ok(messages[key].message.endsWith(`\n${layoutKeyHint}`), `${locale} ${key}`);
+		}
+	}
+});

@@ -1268,10 +1268,10 @@
 		"message": "Fermer ce stream."
 	},
 	"A1618": {
-		"message": "Disposition focus : un grand stream, les autres plus petits."
+		"message": "Disposition focus : un grand stream, les autres plus petits.\nLa touche G du clavier."
 	},
 	"A1619": {
-		"message": "Disposition en grille : tous les streams de la même taille."
+		"message": "Disposition en grille : tous les streams de la même taille.\nLa touche G du clavier."
 	},
 	"A1620": {
 		"message": "Petits streams : placement automatique, à côté dans une fenêtre large et en dessous dans une fenêtre haute."

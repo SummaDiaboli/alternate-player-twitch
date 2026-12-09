@@ -1268,10 +1268,10 @@
 		"message": "Diesen Stream schließen."
 	},
 	"A1618": {
-		"message": "Fokus-Layout: ein großer Stream, die anderen kleiner."
+		"message": "Fokus-Layout: ein großer Stream, die anderen kleiner.\nDie G-Taste auf der Tastatur."
 	},
 	"A1619": {
-		"message": "Raster-Layout: alle Streams gleich groß."
+		"message": "Raster-Layout: alle Streams gleich groß.\nDie G-Taste auf der Tastatur."
 	},
 	"A1620": {
 		"message": "Kleine Streams: automatisch, daneben bei breiten und darunter bei hohen Fenstern."
