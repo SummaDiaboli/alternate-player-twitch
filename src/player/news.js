@@ -1,4 +1,9 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, isMobileDevice, isNonEmptyString, wrapErrors } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { log } from '../shared/log.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
 import { events, loader, splitModule, windowModule } from './app.js';
 import { extensionVersion } from './constants.js';
 import { isElementShown, showElement } from './dom.js';
@@ -48,17 +53,17 @@ export function createNews() {
 		}
 		const titleElement = document.createElement('h4');
 		if (newsDate === 0) {
-			titleElement.textContent = TW5.messages.getMessageText(news[1]);
+			titleElement.textContent = getMessageText(news[1]);
 		} else {
-			titleElement.textContent = `${i18n.formatDate(newsDate)} · ${TW5.messages.getMessageText(news[1])}`;
+			titleElement.textContent = `${i18n.formatDate(newsDate)} · ${getMessageText(news[1])}`;
 		}
 		addToElement.appendChild(titleElement);
-		if (TW5.messages.getMessageText('M0010') !== 'ru') {
+		if (getMessageText('M0010') !== 'ru') {
 			const link = titleElement.appendChild(document.createElement('a'));
 			link.className = 'translate-news';
 			link.href = 'translate:';
 			link.target = '_blank';
-			link.title = TW5.messages.getMessageText('J0148');
+			link.title = getMessageText('J0148');
 		}
 		for (let yMarker = 2; yMarker < news.length; ++yMarker) {
 			i18n.InsertAdjacentHtmlMessage(addToElement, 'beforeend', news[yMarker]);
@@ -66,7 +71,7 @@ export function createNews() {
 	}
 	function openWindow(shouldConfirmRead) {
 		if (shouldConfirmRead) {
-			i18n.InsertAdjacentHtmlMessage('close-news', 'content', 'F0619').title = TW5.messages.getMessageText('A0620');
+			i18n.InsertAdjacentHtmlMessage('close-news', 'content', 'F0619').title = getMessageText('A0620');
 			showElement('postpone-news', true);
 		} else {
 			i18n.InsertAdjacentHtmlMessage('close-news', 'content', 'F0663').title = '';
@@ -84,7 +89,7 @@ export function createNews() {
 			for (let textElement2 = event.target.parentElement; textElement2 && textElement2.nodeName !== 'HR'; textElement2 = textElement2.nextElementSibling) {
 				textString += `${textElement2.textContent}\n\n`;
 			}
-			event.target.href = `https://translate.google.com/?op=translate&sl=${TW5.messages.getMessageText('M0010')}&text=${encodeURIComponent(textString)}`;
+			event.target.href = `https://translate.google.com/?op=translate&sl=${getMessageText('M0010')}&text=${encodeURIComponent(textString)}`;
 		}
 	}
 	function openHelp() {

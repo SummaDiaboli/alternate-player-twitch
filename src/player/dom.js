@@ -1,5 +1,7 @@
 // @ts-nocheck: checked after the module split.
 // Helpers for the player page's elements.
+import { assert, element, wrapErrors } from '../shared/helpers.js';
+import { getMessageText } from '../shared/messages.js';
 
 export function setDocumentTitle(heading) {
 	history.replaceState(null, '');
@@ -8,16 +10,6 @@ export function setDocumentTitle(heading) {
 
 export function openAddressInNewTab(address) {
 	window.open(address);
-}
-
-export function writeTextToLocalFile(textString, dataTypeName, fileName) {
-	assert(typeof textString == 'string' && isNonEmptyString(dataTypeName) && isNonEmptyString(fileName));
-	const linkElement = document.createElement('a');
-	linkElement.href = URL.createObjectURL(new Blob([ textString ], {
-		type: dataTypeName
-	}));
-	linkElement.download = fileName;
-	linkElement.dispatchEvent(new MouseEvent('click'));
 }
 
 export function createElementEventHandler(invokeCallback) {
@@ -73,7 +65,7 @@ export function updateButton(button, state) {
 		if (yMarker === stateNumber) {
 			const hintText = stateElements[yMarker].getAttributeNS('http://www.w3.org/1999/xlink', 'title');
 			if (hintText) {
-				buttonElement.title = TW5.messages.getMessageText(hintText);
+				buttonElement.title = getMessageText(hintText);
 			}
 			stateElements[yMarker].removeAttribute('display');
 		} else {

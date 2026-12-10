@@ -164,7 +164,7 @@ async function createDebug(reportPage) {
 	const frame = { style: {}, addEventListener: (type, listener) => { frame.onload = listener; }, contentDocument: reportPage.page };
 	const reloads = [];
 	const context = {
-		TW5: { messages: { getMessageText: key => key } },
+		getMessageText: key => key,
 		console: { error() {} },
 		navigator: { userAgent: 'TestBrowser/1', languages: [], deviceMemory: 8, hardwareConcurrency: 4 },
 		performance: { now: () => 0 },

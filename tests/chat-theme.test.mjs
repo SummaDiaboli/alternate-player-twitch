@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { helperConstantsSource, read } from './harness.mjs';
+import { loadModule } from './kit/modules.mjs';
 
 class ClassList {
 	constructor() { this.values = new Set(); }
@@ -16,7 +16,7 @@ class ClassList {
 	}
 }
 
-function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extension://player' ]) {
+async function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extension://player' ]) {
 	let now = 1000;
 	const storedValues = storedTheme ? { tw5ChatTheme: storedTheme } : {};
 	const writes = [];
@@ -38,7 +38,6 @@ function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extension://pl
 	};
 	const windowObject = { top: {} };
 	const context = vm.createContext({
-		TW5: {},
 		window: windowObject,
 		document: documentObject,
 		location: { pathname: '/popout/alpha/chat', ancestorOrigins },
@@ -65,9 +64,7 @@ function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extension://pl
 		}
 	});
 	context.window.window = context.window;
-	vm.runInContext(helperConstantsSource('chatThemeStorageKey'), context);
-	vm.runInContext(read('src/content/chatTheme.js'), context, { filename: 'src/content/chatTheme.js' });
-	vm.runInContext('TW5.content.chatTheme.create().start()', context);
+	(await loadModule(context, 'src/content/chatTheme.js')).createChatTheme().start();
 	return {
 		writes,
 		cookies: () => documentObject.cookies,
@@ -85,13 +82,13 @@ function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extension://pl
 	};
 }
 
-test('the chat frame starts with the saved theme', () => {
-	const frame = createChatFrame('dark');
+test('the chat frame starts with the saved theme', async () => {
+	const frame = await createChatFrame('dark');
 	assert.equal(frame.rootTheme(), 'dark');
 });
 
-test('a theme switch the user makes in the player chat is saved', () => {
-	const frame = createChatFrame('dark');
+test('a theme switch the user makes in the player chat is saved', async () => {
+	const frame = await createChatFrame('dark');
 	frame.userInput('pointerdown');
 	frame.advance(300);
 	frame.twitchSetsTheme('light');
@@ -101,23 +98,23 @@ test('a theme switch the user makes in the player chat is saved', () => {
 	assert.deepEqual(frame.cookies(), [], 'only storage is updated');
 });
 
-test('a theme switch made with the keyboard is saved too', () => {
-	const frame = createChatFrame('light');
+test('a theme switch made with the keyboard is saved too', async () => {
+	const frame = await createChatFrame('light');
 	frame.userInput('keydown');
 	frame.twitchSetsTheme('dark');
 	assert.equal(frame.storedTheme(), 'dark');
 });
 
-test('Twitch setting up the chat without user input does not change the saved theme', () => {
-	const frame = createChatFrame('dark');
+test('Twitch setting up the chat without user input does not change the saved theme', async () => {
+	const frame = await createChatFrame('dark');
 	frame.twitchSetsTheme('light');
 	assert.equal(frame.storedTheme(), 'dark');
 	assert.deepEqual(frame.writes, []);
 	assert.equal(frame.rootTheme(), 'dark', 'the saved theme is applied again');
 });
 
-test('an old click does not count as choosing a theme', () => {
-	const frame = createChatFrame('dark');
+test('an old click does not count as choosing a theme', async () => {
+	const frame = await createChatFrame('dark');
 	frame.userInput('pointerdown');
 	frame.advance(5000);
 	frame.twitchSetsTheme('light');
@@ -125,8 +122,8 @@ test('an old click does not count as choosing a theme', () => {
 	assert.equal(frame.rootTheme(), 'dark');
 });
 
-test('a Twitch chat embedded on another website is left alone', () => {
-	const frame = createChatFrame('dark', [ 'https://example.com' ]);
+test('a Twitch chat embedded on another website is left alone', async () => {
+	const frame = await createChatFrame('dark', [ 'https://example.com' ]);
 	assert.equal(frame.rootTheme(), 'light', 'the saved theme is not applied');
 	frame.userInput('pointerdown');
 	frame.twitchSetsTheme('dark');
@@ -134,7 +131,7 @@ test('a Twitch chat embedded on another website is left alone', () => {
 	assert.deepEqual(frame.writes, [], 'nothing is saved');
 });
 
-test('a player chat nested deeper inside the player still syncs', () => {
-	const frame = createChatFrame('dark', [ 'chrome-extension://player', 'chrome-extension://player' ]);
+test('a player chat nested deeper inside the player still syncs', async () => {
+	const frame = await createChatFrame('dark', [ 'chrome-extension://player', 'chrome-extension://player' ]);
 	assert.equal(frame.rootTheme(), 'dark');
 });

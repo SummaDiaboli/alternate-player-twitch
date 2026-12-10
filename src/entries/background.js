@@ -1,5 +1,4 @@
 // @ts-check
-'use strict';
 
 // Service worker for Manifest V3
 // Note: webRequest functionality has been moved to declarativeNetRequest rules in rules.json

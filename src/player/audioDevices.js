@@ -1,4 +1,7 @@
 // @ts-nocheck: checked after the module split.
+import { element, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
+import { settings } from '../shared/settings.js';
 import { debug, events, notification, volumeBoostModule } from './app.js';
 import { showElement } from './dom.js';
 

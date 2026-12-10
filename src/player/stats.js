@@ -1,4 +1,9 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, thisNumber, wrapErrors } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { log } from '../shared/log.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
 import { events, player } from './app.js';
 import { launchState, processingAwaitingLoad, processingLoaded, processingLoading, processingTransformed } from './constants.js';
 import { showElement } from './dom.js';
@@ -426,7 +431,7 @@ export function createStats() {
 						videoCompression += ' interlaced';
 					}
 					if (data.frameRate !== 0) {
-						videoCompression += ` ${data.frameRate < 0 ? '≈' : ''}${Math.abs(data.frameRate).toFixed(2)} ${TW5.messages.getMessageText('J0140')}`;
+						videoCompression += ` ${data.frameRate < 0 ? '≈' : ''}${Math.abs(data.frameRate).toFixed(2)} ${getMessageText('J0140')}`;
 					}
 					element('stats-video-compression').textContent = videoCompression;
 					element('stats-video-resolution').textContent = `${data.чШиринаКартинки}x${data.чВысотаКартинки}`;
@@ -436,7 +441,7 @@ export function createStats() {
 				}
 				element('stats-frame-rate').textContent = '';
 				if (data.hasAudio) {
-					element('stats-audio-compression').textContent = [ 'AAC-Main', 'AAC-LC', 'AAC-SSR', 'AAC-LTP' ][data.nAudioObjectType - 1] + ` ${data.чЧастотаДискретизации} ${TW5.messages.getMessageText('J0141')}` + ` ${data.чКоличествоКаналов} ${TW5.messages.getMessageText('J0142')}`;
+					element('stats-audio-compression').textContent = [ 'AAC-Main', 'AAC-LC', 'AAC-SSR', 'AAC-LTP' ][data.nAudioObjectType - 1] + ` ${data.чЧастотаДискретизации} ${getMessageText('J0141')}` + ` ${data.чКоличествоКаналов} ${getMessageText('J0142')}`;
 				} else {
 					element('stats-audio-compression').textContent = '—';
 				}
@@ -461,7 +466,7 @@ export function createStats() {
 				}
 			}
 			if (Number.isFinite(data.audioBitrate) && isWindowOpen2) {
-				element('stats-audio-bitrate').textContent = `${data.audioBitrate.toFixed()} ${TW5.messages.getMessageText('J0143')}`;
+				element('stats-audio-bitrate').textContent = `${data.audioBitrate.toFixed()} ${getMessageText('J0143')}`;
 			}
 		}
 		if (thisNumber(data.conversionTime) && isWindowOpen2) {

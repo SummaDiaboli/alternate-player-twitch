@@ -1,5 +1,7 @@
 // @ts-nocheck: checked after the module split.
 // The player's tab and its Twitch cookies, through the extension APIs.
+import { isObject, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 import { debug } from './app.js';
 
 getCurrentTab.tabId = NaN;

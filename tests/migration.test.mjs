@@ -54,7 +54,7 @@ const version2Values = {
 
 test('version-2 settings migrate to English storage keys without value loss', async () => {
 	assert.deepEqual(Object.keys(version2Values).sort(), Object.keys(LEGACY_STORAGE_KEYS).sort());
-	const { settings, storageData, calls } = loadCommon({ storage: legacyStorage(version2Values) });
+	const { settings, storageData, calls } = await loadCommon({ storage: legacyStorage(version2Values) });
 	await settings.restore();
 	assert.deepEqual(calls.writes, [], 'restore must not write before the deferred save');
 	settings.flushChanges();
@@ -82,7 +82,7 @@ test('version-2 settings migrate to English storage keys without value loss', as
 
 test('version-3 settings restore without rewriting storage', async () => {
 	const values = { ...version2Values, settingsVersion: EXPECTED_SETTINGS_VERSION };
-	const { settings, calls } = loadCommon({ storage: values });
+	const { settings, calls } = await loadCommon({ storage: values });
 	await settings.restore();
 	settings.flushChanges();
 	assert.deepEqual(calls.writes, []);

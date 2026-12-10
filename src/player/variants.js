@@ -1,4 +1,9 @@
 // @ts-nocheck: checked after the module split.
+import { assert, clampStringLength, convertExceptionToString, isNonEmptyString, thisNumber, wrapErrors } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { log } from '../shared/log.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
 import { Twitch, control, debug, events, loader, notification, setGlobalExactTimeMs, stats } from './app.js';
 import { SEGMENT_LIST_LOAD_TIMEOUT, VARIANT_LIST_LOAD_TIMEOUT, processingAwaitingLoad, processingLoaded, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
 import { globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';
@@ -773,7 +778,7 @@ export function createVariants() {
 					option.title = mapRenditionGroups.get(option.identifier);
 				} else {
 					option.identifier = `CoolCmd${option.bitrateKbps}`;
-					option.title = `${i18n.formatNumber(option.bitrateKbps / 1e6, 1)} ${TW5.messages.getMessageText('J0114')}`;
+					option.title = `${i18n.formatNumber(option.bitrateKbps / 1e6, 1)} ${getMessageText('J0114')}`;
 				}
 			}
 			log.logInfo(`[List] Variant count in list: ${options.length}`);

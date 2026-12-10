@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { assert, isNonEmptyString, isObject } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 
 export function createEvents() {
 	const _handlersMap = new Map();

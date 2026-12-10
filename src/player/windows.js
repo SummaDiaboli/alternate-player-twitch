@@ -1,4 +1,5 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, isNonEmptyString, wrapErrors } from '../shared/helpers.js';
 import { events } from './app.js';
 import { isElementFullyScrolled, showElement } from './dom.js';
 

@@ -1,35 +1,40 @@
 // @ts-nocheck: enabled as this script is split into checked modules.
 // The player page: creates the player's modules, then starts playing the channel in the address.
-import { control, debug, events, listModule, player, splitModule, stats, themeModule, Twitch, provide } from '../player/app.js';
-import { getCurrentTab } from '../player/browser.js';
-import { finishWork } from '../player/lifecycle.js';
-import { createDebug } from '../player/debug.js';
-import { createEvents } from '../player/events.js';
-import { createTrash } from '../player/trash.js';
-import { createFocus } from '../player/focus.js';
-import { createPulse } from '../player/pulse.js';
-import { createStats } from '../player/stats.js';
-import { createWindows } from '../player/windows.js';
-import { createMenu } from '../player/menu.js';
-import { createFullscreen } from '../player/fullscreen.js';
-import { createPictureInPicture } from '../player/pictureInPicture.js';
-import { createDragger } from '../player/dragger.js';
-import { createAutoHide } from '../player/autoHide.js';
-import { createMediaQuery } from '../player/mediaQuery.js';
-import { createTheme } from '../player/theme.js';
-import { createNotification } from '../player/notification.js';
-import { createScale } from '../player/scale.js';
-import { createNews } from '../player/news.js';
-import { createSplit } from '../player/split.js';
-import { createControls } from '../player/controls.js';
-import { createChat } from '../player/chat.js';
+import { control, debug, events, listModule, notification, player, provide, splitModule, stats, themeModule, Twitch } from '../player/app.js';
 import { createAudioDevices } from '../player/audioDevices.js';
-import { createVolumeBoost } from '../player/volumeBoost.js';
-import { createPlayback } from '../player/playback.js';
-import { createVariants } from '../player/variants.js';
+import { createAutoHide } from '../player/autoHide.js';
+import { getCurrentTab } from '../player/browser.js';
+import { createChat } from '../player/chat.js';
+import { createControls } from '../player/controls.js';
 import { createConverter } from '../player/converter.js';
+import { createDebug } from '../player/debug.js';
+import { createDragger } from '../player/dragger.js';
+import { createEvents } from '../player/events.js';
+import { createFocus } from '../player/focus.js';
+import { createFullscreen } from '../player/fullscreen.js';
+import { finishWork } from '../player/lifecycle.js';
 import { createLoader } from '../player/loader.js';
+import { createMediaQuery } from '../player/mediaQuery.js';
+import { createMenu } from '../player/menu.js';
+import { createNews } from '../player/news.js';
+import { createNotification } from '../player/notification.js';
+import { createPictureInPicture } from '../player/pictureInPicture.js';
+import { createPlayback } from '../player/playback.js';
+import { createPulse } from '../player/pulse.js';
+import { createScale } from '../player/scale.js';
+import { createSplit } from '../player/split.js';
+import { createStats } from '../player/stats.js';
+import { createTheme } from '../player/theme.js';
+import { createTrash } from '../player/trash.js';
 import { createTwitch } from '../player/twitch.js';
+import { createVariants } from '../player/variants.js';
+import { createVolumeBoost } from '../player/volumeBoost.js';
+import { createWindows } from '../player/windows.js';
+import { assert, isNonEmptyString, isSplitChildSearch, parseChannelList, wrapErrors } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { log } from '../shared/log.js';
+import { connectPlayerUi, settings } from '../shared/settings.js';
+import { globalIsWorkFinished, setErrorReporter, takeRaidPausePending } from '../shared/state.js';
 
 setErrorReporter({
 	exceptionCaught: exception => debug.exceptionCaught(exception),
@@ -62,6 +67,7 @@ provide({ listModule: createVariants() });
 provide({ converterModule: createConverter() });
 provide({ loader: createLoader() });
 provide({ Twitch: createTwitch() });
+connectPlayerUi({ events, notification });
 
 wrapErrors(() => {
 	function isChannelAlreadyOpen(channelName) {
@@ -98,7 +104,7 @@ wrapErrors(() => {
 		assert(!globalIsWorkFinished);
 		log.logInfo(`[Launcher] Start of work ${performance.now().toFixed()}ms`);
 		window.addEventListener('unload', handlePageUnload);
-		const shouldStartPaused = !isSplitChild && TW5.state.takeRaidPausePending();
+		const shouldStartPaused = !isSplitChild && takeRaidPausePending();
 		control.start();
 		if (player.start()) {
 			if (shouldStartPaused) {

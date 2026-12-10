@@ -1,20 +1,7 @@
 // Lint rules for first-party code. Vendor files and generated output are not ours to restyle.
 // The overrides at the bottom list code not cleaned up yet: remove each one as its cleanup lands.
 
-import { readFileSync, readdirSync } from 'node:fs';
 import globals from 'globals';
-
-// The top-level names declared by the classic scripts in src/shared.
-function sharedScriptGlobals() {
-	const names = {};
-	for (const file of readdirSync('src/shared')) {
-		const source = readFileSync(`src/shared/${file}`, 'utf8');
-		for (const match of source.matchAll(/^(?:const|let|function|class) (\w+)/gm)) {
-			names[match[1]] = 'writable';
-		}
-	}
-	return names;
-}
 
 const baseRules = {
 	'no-var': 'error',
@@ -29,26 +16,30 @@ export default [
 		ignores: ['vendor/**', 'node_modules/**', '.cache/**', '_metadata/**', 'docs/**'],
 	},
 	{
+		// First-party code is ES modules. A module sees only its imports and the browser.
 		files: ['src/**/*.js', 'worker/**/*.js'],
-		languageOptions: { ecmaVersion: 2022, sourceType: 'script' },
-		rules: {
-			...baseRules,
-			// Classic scripts share their top-level names with the other scripts on the page.
-			'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
+		languageOptions: {
+			ecmaVersion: 2022,
+			sourceType: 'module',
+			globals: { ...globals.browser, chrome: 'readonly' },
 		},
+		rules: { ...baseRules, 'no-undef': 'error' },
 	},
 	{
-		// The player page loads its own scripts as ES modules. A module sees only its imports, the browser,
-		// and the top-level names of the classic scripts in src/shared that player.html loads first.
-		files: ['src/player/**/*.js', 'src/entries/player.js'],
-		languageOptions: {
-			sourceType: 'module',
-			globals: { ...globals.browser, chrome: 'readonly', TW5: 'readonly', ...sharedScriptGlobals() },
-		},
-		rules: {
-			'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
-			'no-undef': 'error',
-		},
+		// Chrome runs these only as classic scripts: content scripts, and gqltoken.js in Twitch's own page.
+		files: ['src/entries/content.js', 'src/entries/autoclaim.js', 'src/entries/gqltoken.js'],
+		languageOptions: { sourceType: 'script' },
+	},
+	{
+		// The background service worker.
+		files: ['src/entries/background.js'],
+		languageOptions: { globals: { ...globals.serviceworker, chrome: 'readonly' } },
+	},
+	{
+		// The worker is a classic worker script until its own pass.
+		files: ['worker/**/*.js'],
+		languageOptions: { sourceType: 'script', globals: { ...globals.worker } },
+		rules: { 'no-undef': 'off' },
 	},
 	{
 		files: ['tests/**/*.mjs', '*.mjs'],
@@ -57,11 +48,6 @@ export default [
 	},
 
 	// Not cleaned up yet.
-	{
-		// Other scripts reassign these files' top-level globals, which this file alone can't see.
-		files: ['src/entries/content.js', 'src/entries/player.js', 'src/shared/state.js'],
-		rules: { 'prefer-const': 'off' },
-	},
 	{
 		// Loose equality is replaced by strict equality in the naming and consistency pass.
 		files: ['src/**/*.js', 'worker/**/*.js'],

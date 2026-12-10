@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, isNonEmptyString, leftButton, leftButtonPressed, passiveHandler, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 import { events, fullscreenMode } from './app.js';
 import { createElementEventHandler } from './dom.js';
 

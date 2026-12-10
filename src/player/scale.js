@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 import { control, player } from './app.js';
 import { repeatState } from './constants.js';
 import { limit } from './utils.js';

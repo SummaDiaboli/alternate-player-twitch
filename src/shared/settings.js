@@ -1,5 +1,8 @@
 // @ts-nocheck: checked after the module split.
-'use strict';
+import { assert, autoTune, bottomSide, chatHidden, chatPanel, chatUnloaded, element, isContentScript, isMobileDevice, isNonEmptyString, isObject, leftSide, maxAmplifiedVolume, maxBufferSize, maxBufferStretch, maxRepeatDuration, maxSettingValue, maxVolume, minBufferSize, minBufferStretch, minRepeatDuration, minSettingValue, minVolume, rightSide, topSide, wrapErrors, writeTextToLocalFile } from './helpers.js';
+import { log } from './log.js';
+import { getMessageText } from './messages.js';
+import { errorReporter, globalIsWorkFinished } from './state.js';
 
 // Persisted settings were renamed during the English-source migration.
 // Keep accepting every version-2 key so existing profiles keep their values.
@@ -72,7 +75,15 @@ function translateRestoredSettings(source) {
 	return result;
 }
 
-const settings = (() => {
+// The player page's event bus and notifications, handed in by the player. Twitch pages have neither,
+// and never import or export settings or change presets.
+let playerUi = null;
+
+export function connectPlayerUi(ui) {
+	playerUi = ui;
+}
+
+export const settings = (() => {
 	const SETTINGS_VERSION = 3;
 	const _bufferingPresets = new Map([ [ 'J0126', {
 		concurrentLoadCount: 1,
@@ -247,6 +258,8 @@ const settings = (() => {
 	let _deferredLegacyKeys = [];
 	function restore() {
 		log.logInfo('[Settings] Restoring settings');
+		// Saves a change still waiting when the page closes. Adding the same listener again does nothing.
+		window.addEventListener('beforeunload', flushChanges);
 		return new Promise((execute, reject) => {
 			chrome.storage.local.get(null, restoredSettings => {
 				if (globalIsWorkFinished) {
@@ -384,21 +397,21 @@ const settings = (() => {
 			}
 		}
 		log.logInfo(`[Settings] Selected settings for export: ${log.O(exportDataObj)}`);
-		writeTextToLocalFile(JSON.stringify(exportDataObj), 'application/json', TW5.messages.getMessageText('J0133'));
+		writeTextToLocalFile(JSON.stringify(exportDataObj), 'application/json', getMessageText('J0133'));
 	}
 	function importSettings(fromFileData) {
 		log.logOk(`[Settings] Importing settings from file ${fromFileData.name}`);
 		assert(_settings.settingsVersion.currentValue);
 		if (fromFileData.size === 0 || fromFileData.size > 1e4) {
 			log.logError(`[Settings] File size: ${fromFileData.size}`);
-			notification.showButt();
+			playerUi.notification.showButt();
 			return;
 		}
 		const reader = new FileReader();
 		reader.addEventListener('loadend', wrapErrors(() => {
 			if (!isNonEmptyString(reader.result)) {
 				log.logError(`[Settings] File read result: ${reader.result}`);
-				notification.showButt();
+				playerUi.notification.showButt();
 				return;
 			}
 			log.logInfo(`[Settings] Settings read from file: ${reader.result}`);
@@ -423,7 +436,7 @@ const settings = (() => {
 				}
 			} catch (exception) {
 				log.logError(`[Settings] Caught exception while parsing settings: ${exception}`);
-				notification.showButt();
+				playerUi.notification.showButt();
 				return;
 			}
 			for (const name of _persistentSettings) {
@@ -490,10 +503,10 @@ const settings = (() => {
 		listElement.length = 0;
 		const selectionName = _settings[metadata.chosenName].currentValue;
 		for (const name of metadata.dataMap.keys()) {
-			listElement.add(new Option(TW5.messages.getMessageText(name), name, name === selectionName, name === selectionName));
+			listElement.add(new Option(getMessageText(name), name, name === selectionName, name === selectionName));
 		}
 		if (_settings[metadata.filledString].currentValue) {
-			listElement.add(new Option(TW5.messages.getMessageText(metadata.customizable), metadata.customizable, metadata.customizable === selectionName, metadata.customizable === selectionName));
+			listElement.add(new Option(getMessageText(metadata.customizable), metadata.customizable, metadata.customizable === selectionName, metadata.customizable === selectionName));
 		}
 		assert(listElement.value);
 		return listElement;
@@ -503,7 +516,7 @@ const settings = (() => {
 			if (metadata.listName === event.target.id) {
 				assert(event.target.value);
 				set(metadata.chosenName, event.target.value);
-				events.sendEvent(metadata.eventName);
+				playerUi.events.sendEvent(metadata.eventName);
 				return;
 			}
 		}
@@ -535,7 +548,6 @@ const settings = (() => {
 			finishSave();
 		}
 	}
-	window.addEventListener('beforeunload', flushChanges);
 	// Each stream in split view has its own volume, so it is not shared.
 	const _unsyncedSettings = new Set([ 'volume2', 'isMuted' ]);
 	// Picks up settings another page saved, so the streams of a split view stay alike.
@@ -574,4 +586,3 @@ const settings = (() => {
 		getReportData
 	};
 })();
-TW5.settings = settings;

@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, leftButton, passiveHandler, wrapErrors } from '../shared/helpers.js';
+import { settings } from '../shared/settings.js';
 
 export function createAutoHide() {
 	const MIN_MOVE_INTERVAL = 150;

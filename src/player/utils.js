@@ -1,5 +1,7 @@
 // @ts-nocheck: checked after the module split.
 // Small helpers shared by the player modules: numbers, volume and cancellable waits.
+import { assert, isNonEmptyString, isObject, maxAmplifiedVolume, maxVolume } from '../shared/helpers.js';
+import { settings } from '../shared/settings.js';
 
 export function getMaxVolume() {
 	return settings.get('volumeBoostEnabled') ? maxAmplifiedVolume : maxVolume;

@@ -1,4 +1,8 @@
 // @ts-nocheck: checked after the module split.
+import { assert, autoTune, bufferOverflow, element, isObject, minBufferSize, placeholder, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
+import { settings } from '../shared/settings.js';
+import { globalIsWorkFinished } from '../shared/state.js';
 import { audioDeviceModule, control, debug, events, globalExactTimeMs, pictureInPictureModule, scale, stats, volumeBoostModule } from './app.js';
 import { launchState, loadingState, playbackStartState, playbackState, processingTransformed, repeatState, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
 import { finishWork } from './lifecycle.js';

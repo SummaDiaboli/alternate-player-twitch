@@ -1,11 +1,16 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, isNonEmptyString, leftButton, leftSide, maxVolume, middleButton, minVolume, rightSide, volumeDownKeyStep, volumeUpKeyStep, wrapErrors } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { log } from '../shared/log.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
 import { Twitch, autoHide, chat, control, converterModule, debug, events, fullscreenMode, listModule, mediaQuery, menu, newsModule, notification, pictureInPictureModule, player, splitModule, stats, themeModule, windowModule } from './app.js';
 import { SUBSCRIPTION_UPDATING, launchState, loadingState, playbackStartState, playbackState, processingTransformed, repeatState, stoppedState, streamEndState, streamStartState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify } from './constants.js';
 import { canScrollElementAtPoint, createElementEventHandler, isEventForLink, setDocumentTitle, showElement, updateButton } from './dom.js';
 import { numberInput } from './numberInput.js';
 import { globalQueue, segmentItem } from './segmentQueue.js';
-import { getMaxVolume, getVolume, limit } from './utils.js';
 import { splitAudio } from './split.js';
+import { getMaxVolume, getVolume, limit } from './utils.js';
 
 export function createControls() {
 	const arrowSeekTo = 5;
@@ -753,9 +758,9 @@ export function createControls() {
 			for (const option of options) {
 				let title = option.title;
 				if (title === 'audio_only') {
-					title = TW5.messages.getMessageText('J0144');
+					title = getMessageText('J0144');
 				} else if (title.endsWith('(source)')) {
-					title = title.slice(0, -8) + TW5.messages.getMessageText('J0139');
+					title = title.slice(0, -8) + getMessageText('J0139');
 				}
 				listElement.add(new Option(title, void 0, option === selectedOption, option === selectedOption));
 			}
@@ -981,8 +986,8 @@ export function createControls() {
 			const elementRef = element('stream-type');
 			if (typeof metadata.streamType == 'string') {
 				assert(_streamTypes.hasOwnProperty(metadata.streamType));
-				elementRef.textContent = TW5.messages.getMessageText(_streamTypes[metadata.streamType][0]);
-				elementRef.parentElement.title = TW5.messages.getMessageText(_streamTypes[metadata.streamType][1]);
+				elementRef.textContent = getMessageText(_streamTypes[metadata.streamType][0]);
+				elementRef.parentElement.title = getMessageText(_streamTypes[metadata.streamType][1]);
 				elementRef.classList.toggle('live-stream', _streamTypes[metadata.streamType][2]);
 				showElement(elementRef.parentElement, true);
 			} else {
@@ -993,7 +998,7 @@ export function createControls() {
 		if (metadata.streamTitle !== void 0) {
 			assert(metadata.streamTitle !== null);
 			const elementRef = element('stream-title');
-			elementRef.title = metadata.streamTitle + TW5.messages.getMessageText('J0101');
+			elementRef.title = metadata.streamTitle + getMessageText('J0101');
 			elementRef.textContent = metadata.streamTitle;
 			mediaQuery.refreshFast();
 		}
@@ -1001,7 +1006,7 @@ export function createControls() {
 			const elementRef = element('stream-category');
 			if (metadata.gameTitle) {
 				elementRef.textContent = metadata.gameTitle;
-				elementRef.title = elementRef.previousElementSibling.title = metadata.gameTitle + TW5.messages.getMessageText('J0102');
+				elementRef.title = elementRef.previousElementSibling.title = metadata.gameTitle + getMessageText('J0102');
 				if (metadata.gameAddress) {
 					elementRef.href = metadata.gameAddress;
 				} else {

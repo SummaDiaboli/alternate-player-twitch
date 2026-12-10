@@ -1,4 +1,9 @@
 // @ts-nocheck: checked after the module split.
+import { assert, chatThemeStorageKey, createGqlRequestBody, getChatUrl, getPlayerUrl, isNonEmptyString, isObject, mergeGqlRequests, twitchClientId, urlNoRedirect, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
+import { setRaidPausePending } from '../shared/state.js';
 import { control, debug, events, globalExactTimeMs, loader, notification, player, splitModule } from './app.js';
 import { getAllCookies, getCurrentTab, removeCookie } from './browser.js';
 import { metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
@@ -42,7 +47,7 @@ export function createTwitch() {
 			return;
 		}
 		_isRaidHandled = true;
-		TW5.state.setRaidPausePending(isPlaybackPaused());
+		setRaidPausePending(isPlaybackPaused());
 		log.logOk(`[Twitch] Raid on channel ${channelCode}, switching player`);
 		location.replace(getPlayerUrl(channelCode));
 	}
@@ -772,7 +777,7 @@ export function createTwitch() {
 			if (_streamId === '' || _streamId === streamId) {
 				const streamTitle = chain(oUser, 'broadcastSettings', 'title');
 				if (typeof streamTitle == 'string') {
-					metadata.streamTitle = streamTitle.trim() || TW5.messages.getMessageText('J0103');
+					metadata.streamTitle = streamTitle.trim() || getMessageText('J0103');
 				}
 				metadata.gameTitle = chain(oUser, 'broadcastSettings', 'game', 'displayName');
 				const gameAddress = chain(oUser, 'broadcastSettings', 'game', 'slug');

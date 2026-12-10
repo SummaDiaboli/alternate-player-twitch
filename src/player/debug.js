@@ -1,10 +1,17 @@
 // @ts-nocheck: checked after the module split.
+import { clampStringLength, convertExceptionToString } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { log } from '../shared/log.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
+import { globalIsWorkFinished } from '../shared/state.js';
 import { fullscreenMode, globalExactTimeMs, magicianModule, player, pulseModule, stats } from './app.js';
 import { extensionVersion } from './constants.js';
 import { showElement } from './dom.js';
 import { finishWork } from './lifecycle.js';
 import { globalQueue } from './segmentQueue.js';
 import { round } from './utils.js';
+
 import * as githubReport from './githubReport.js';
 
 export function createDebug() {
@@ -66,7 +73,7 @@ export function createDebug() {
 			document.getElementById('debug-message-text').textContent = messageText;
 			if (linkCode) {
 				const link = document.getElementById('debug-message-link');
-				link.textContent = TW5.messages.getMessageText(linkCode);
+				link.textContent = getMessageText(linkCode);
 				link.href = linkUrl;
 			}
 			showForm(document, 'debug-message', true);
@@ -177,7 +184,7 @@ export function createDebug() {
 	}
 	function getLanguages() {
 		try {
-			return `${navigator.language} | ${navigator.languages} | ${TW5.messages.getMessageText('J0103')}`;
+			return `${navigator.language} | ${navigator.languages} | ${getMessageText('J0103')}`;
 		} catch (_) {}
 	}
 	function getDateSettings() {
@@ -239,7 +246,7 @@ export function createDebug() {
 		if (!globalIsWorkFinished) {
 			console.error(messageCode);
 			finishWork(false);
-			showMessage(TW5.messages.getMessageText(messageCode), linkCode, linkUrl);
+			showMessage(getMessageText(messageCode), linkCode, linkUrl);
 		}
 		throw void 0;
 	}

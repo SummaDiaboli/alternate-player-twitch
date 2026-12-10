@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 import { fullscreenMode } from './app.js';
 import { showElement, updateButton } from './dom.js';
 

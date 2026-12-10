@@ -1,5 +1,9 @@
 // @ts-nocheck: checked after the module split.
 // A number field in the settings with - and + buttons that repeat while held.
+import { assert, autoTune, isNonEmptyString, placeholder, wrapErrors } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
 import { events } from './app.js';
 import { limit, round } from './utils.js';
 
@@ -17,7 +21,7 @@ export class numberInput {
 		this.update();
 	}
 	update(numericValue = settings.get(this._settingName)) {
-		this._numberElement.value = numericValue === autoTune ? TW5.messages.getMessageText(settings.getSettingParam(this._settingName).autoTuneName) : i18n.formatNumber(numericValue, this._precision);
+		this._numberElement.value = numericValue === autoTune ? getMessageText(settings.getSettingParam(this._settingName).autoTuneName) : i18n.formatNumber(numericValue, this._precision);
 	}
 	_handleDrag(params) {
 		const VALUE_CHANGE_INTERVAL = 130;

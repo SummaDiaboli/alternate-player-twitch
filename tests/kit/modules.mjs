@@ -2,8 +2,10 @@
 // Needs node --experimental-vm-modules (see the test script in package.json).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { ROOT } from '../harness.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 const appFile = path.join(ROOT, 'src/player/app.js');
 const realSuffix = '#real';
@@ -69,11 +71,14 @@ function create(context, loaded, file, target) {
 	if (overridden.length === 0) {
 		return new vm.SourceTextModule(source, { identifier: file, context });
 	}
-	// Re-export the real module, except the names the test supplies on its context.
-	loaded.set(`${file}${realSuffix}`, new vm.SourceTextModule(source, { identifier: file, context }));
+	// Re-export the real module, except the names the test supplies on its context. When the test supplies
+	// every name, the real module does not run at all.
 	const kept = names.filter(name => !overridden.includes(name));
+	if (kept.length > 0) {
+		loaded.set(`${file}${realSuffix}`, new vm.SourceTextModule(source, { identifier: file, context }));
+	}
 	const mixed = [
-		kept.length > 0 ? `export { ${kept.join(', ')} } from '${realSuffix}';` : `import '${realSuffix}';`,
+		...kept.length > 0 ? [ `export { ${kept.join(', ')} } from '${realSuffix}';` ] : [],
 		...overridden.map(name => `export const ${name} = globalThis[${JSON.stringify(name)}];`)
 	].join('\n');
 	return new vm.SourceTextModule(mixed, { identifier: file, context });

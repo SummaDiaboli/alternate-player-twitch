@@ -1,6 +1,9 @@
 // @ts-nocheck: checked after the module split.
-import { getVolume } from './utils.js';
+import { maxVolume } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
+import { settings } from '../shared/settings.js';
 import { splitAudio } from './split.js';
+import { getVolume } from './utils.js';
 
 export function createVolumeBoost() {
 	let _oMediaElement = null;

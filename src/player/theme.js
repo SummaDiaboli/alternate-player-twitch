@@ -1,4 +1,7 @@
 // @ts-nocheck: checked after the module split.
+import { assert, wrapErrors } from '../shared/helpers.js';
+import { i18n } from '../shared/i18n.js';
+import { settings } from '../shared/settings.js';
 import { events, mediaQuery } from './app.js';
 import { showElement } from './dom.js';
 import { numberInput } from './numberInput.js';

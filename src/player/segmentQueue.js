@@ -1,5 +1,7 @@
 // @ts-nocheck: checked after the module split.
 // Segments waiting to be loaded, converted and played, and the fMP4 initialization segments they need.
+import { assert, bufferOverflow, isObject, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 import { converterModule, debug, loader, trashModule } from './app.js';
 import { processingAwaitingLoad, processingLoaded, processingLoading, processingTransformed } from './constants.js';
 import { cancelPromise } from './utils.js';

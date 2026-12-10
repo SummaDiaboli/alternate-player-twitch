@@ -278,7 +278,7 @@ async function createSplitHarness(search = '?channel=alpha,beta,gamma', options 
 		console,
 		setTimeout(callback, delay) { timers.push({ id: ++timerCount, callback, delay }); return timerCount; },
 		clearTimeout(id) { timers = timers.filter(timer => timer.id !== id); },
-		TW5: { messages: { getMessageText: options.getMessageText || (key => key) } },
+		getMessageText: options.getMessageText || (key => key),
 		window: windowObject,
 		document: documentObject,
 		location: locationObject,
@@ -319,7 +319,6 @@ async function createSplitHarness(search = '?channel=alpha,beta,gamma', options 
 		}
 	});
 	context.globalThis = context;
-	vm.runInContext(read('src/shared/helpers.js'), context, { filename: 'src/shared/helpers.js' });
 	const split = (await loadModule(context, 'src/player/split.js')).createSplit();
 	const grid = registry.get('split-grid');
 	const chatTabs = () => registry.get('split-chat-tabs').children;

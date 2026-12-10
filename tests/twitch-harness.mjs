@@ -1,6 +1,5 @@
 // Loads the real src/player/twitch.js with a fake GQL server, cookies and extension storage.
 import vm from 'node:vm';
-import { helperConstantsSource, read } from './harness.mjs';
 import { loadModule } from './kit/modules.mjs';
 
 export async function createTwitch(tokenFor = () => ({}), options = {}) {
@@ -16,7 +15,8 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 		console,
 		setTimeout: () => 0,
 		performance: { now: () => 0 },
-		TW5: { state: {}, messages: { getMessageText: () => '' } },
+		navigator: { userAgent: 'Chrome/120', userAgentData: { mobile: false } },
+		getMessageText: () => '',
 		localStorage: { getItem: () => null, setItem() {} },
 		document: { addEventListener() {} },
 		chrome: {
@@ -73,10 +73,6 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 	};
 	context.globalThis = context;
 	vm.createContext(context);
-	// The real getChatUrl; the rest of helpers.js needs a browser to load.
-	const chatUrlSource = /^function getChatUrl\([\s\S]*?^\}$/m.exec(read('src/shared/helpers.js').replace(/\r\n/g, '\n'));
-	vm.runInContext(chatUrlSource[0], context, { filename: 'src/shared/helpers.js' });
-	vm.runInContext(helperConstantsSource('twitchClientId', 'chatThemeStorageKey'), context);
 	const twitch = (await loadModule(context, 'src/player/twitch.js')).createTwitch();
 	const changeStoredValue = (key, value) => {
 		storedValues[key] = value;

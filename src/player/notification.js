@@ -1,4 +1,5 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, wrapErrors } from '../shared/helpers.js';
 import { showElement } from './dom.js';
 
 export function createNotification() {

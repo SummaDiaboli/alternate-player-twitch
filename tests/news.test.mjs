@@ -35,7 +35,7 @@ async function createNews(options = {}) {
 		Date: class extends Date { static now() { return now; } },
 		Math, Number, String, Array, Object, JSON, Promise, Error, Set, Map,
 		splitModule: { isChild: () => Boolean(options.isSplitChild) },
-		TW5: { messages: { getMessageText: key => key === 'M0010' ? 'en' : key } },
+		getMessageText: key => key === 'M0010' ? 'en' : key,
 		extensionVersion: options.version ?? '2026.12.9',
 		chrome: { runtime: { getManifest: () => ({ version: options.version ?? '2026.12.9' }) } },
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },

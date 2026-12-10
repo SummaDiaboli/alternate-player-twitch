@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { assert, element, wrapErrors } from '../shared/helpers.js';
+import { settings } from '../shared/settings.js';
 
 export function createMediaQuery() {
 	let _timer = -2;

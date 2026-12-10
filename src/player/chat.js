@@ -1,4 +1,7 @@
 // @ts-nocheck: checked after the module split.
+import { assert, bottomSide, chatHidden, chatPanel, chatUnloaded, element, leftSide, rightSide, topSide } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
+import { settings } from '../shared/settings.js';
 import { Twitch, draggerModule, events, fullscreenMode, mediaQuery } from './app.js';
 
 export function createChat() {

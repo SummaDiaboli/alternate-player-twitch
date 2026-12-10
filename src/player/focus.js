@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 import { events } from './app.js';
 
 export function createFocus() {

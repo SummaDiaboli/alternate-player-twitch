@@ -5,7 +5,6 @@
 import { readdirSync } from 'node:fs';
 
 export const SHARED_RUNTIME_JS = [
-	'src/shared/namespace.js',
 	'src/shared/messages.js',
 	'src/shared/state.js',
 	'src/shared/helpers.js',
@@ -19,15 +18,13 @@ export const PLAYER_ENTRY_JS = 'src/entries/player.js';
 // The player page's ES modules: every file in src/player, which the entry imports.
 export const PLAYER_MODULES_JS = readdirSync('src/player').filter(file => file.endsWith('.js')).sort().map(file => `src/player/${file}`);
 
-// Files that are ES modules rather than classic scripts.
-export const MODULE_JS = [ ...PLAYER_MODULES_JS, PLAYER_ENTRY_JS ];
-
 export const PLAYER_RUNTIME_JS = [ ...SHARED_RUNTIME_JS, ...PLAYER_MODULES_JS ];
 
 export const CONTENT_ENTRY_JS = 'src/entries/content.js';
 export const BACKGROUND_ENTRY_JS = 'src/entries/background.js';
 export const AUTOCLAIM_ENTRY_JS = 'src/entries/autoclaim.js';
 export const GQLTOKEN_ENTRY_JS = 'src/entries/gqltoken.js';
+export const CONTENT_MAIN_JS = 'src/entries/content-main.js';
 
 export const CONTENT_RUNTIME_JS = [
 	...SHARED_RUNTIME_JS,
@@ -44,11 +41,18 @@ export const FIRST_PARTY_JS = [
 		'src/shared/contracts.js',
 		PLAYER_ENTRY_JS,
 		CONTENT_ENTRY_JS,
+		CONTENT_MAIN_JS,
 		BACKGROUND_ENTRY_JS,
 		AUTOCLAIM_ENTRY_JS,
 		GQLTOKEN_ENTRY_JS
 	])
 ];
+
+// Files that are classic scripts: Chrome runs content scripts and gqltoken.js (in Twitch's own page) only that way,
+// and contracts.js holds only types. Every other first-party script is an ES module.
+export const CLASSIC_JS = [ CONTENT_ENTRY_JS, AUTOCLAIM_ENTRY_JS, GQLTOKEN_ENTRY_JS, 'src/shared/contracts.js' ];
+
+export const MODULE_JS = FIRST_PARTY_JS.filter(file => !CLASSIC_JS.includes(file));
 
 export const LOCALES = ['en', 'ru', 'fr', 'es', 'de'];
 

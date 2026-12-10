@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { loadCommon } from './harness.mjs';
 import { PLAYER_URL_PREFIX } from './contracts.mjs';
 
-const { getPlayerUrl, parseChannelList, getSplitPlayerUrl, getSplitChildUrl, isSplitChildSearch, getChatUrl, maxSplitChannels } = loadCommon();
+const { getPlayerUrl, parseChannelList, getSplitPlayerUrl, getSplitChildUrl, isSplitChildSearch, getChatUrl, maxSplitChannels } = await loadCommon();
 
 test('player URL uses the extension player page and channel query', () => {
 	assert.equal(getPlayerUrl('targetchannel'), PLAYER_URL_PREFIX + 'targetchannel');

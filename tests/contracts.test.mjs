@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
+import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_MAIN_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
 import { loadCommon, read } from './harness.mjs';
 import { loadModule } from './kit/modules.mjs';
 import { compactHtml, cssText } from './kit/markup.mjs';
@@ -11,7 +11,7 @@ const player = read(PLAYER_ENTRY_JS);
 const workerAdapter = read('src/player/workerAdapter.js');
 const stringLiterals = source => [...source.matchAll(/'([^'\r\n]*)'|"([^"\r\n]*)"|`([^`]*)`/g)].map(match => match[1] ?? match[2] ?? match[3]);
 const content = read(CONTENT_ENTRY_JS);
-const contentSources = [ content, ...CONTENT_RUNTIME_JS.filter(path => path.startsWith('src/content/')).map(read) ];
+const contentSources = [ content, read(CONTENT_MAIN_JS), ...CONTENT_RUNTIME_JS.filter(path => path.startsWith('src/content/')).map(read) ];
 const contentCode = contentSources.join('\n');
 const background = read(BACKGROUND_ENTRY_JS);
 const css = cssText('player.css');
@@ -24,18 +24,6 @@ const playerCode = playerSources.join('\n');
 function htmlIds(source) {
 	return new Set([...source.matchAll(/\bid=(?:"([^"]+)"|'([^"]+)'|([^\s>]+))/g)].map(match => match[1] || match[2] || match[3]));
 }
-
-test('shared scripts load before their consumers', () => {
-	const playerScripts = [...compactHtml('player.html').matchAll(/<script ([^>]+)>/g)].map(match => match[1]);
-	assert.deepEqual(playerScripts, [
-		...SHARED_RUNTIME_JS.map(file => `src=${file} defer`),
-		`type=module src=${PLAYER_ENTRY_JS}`
-	]);
-
-	const contentEntry = manifest.content_scripts.find(entry => entry.js.includes(CONTENT_ENTRY_JS));
-	assert.ok(contentEntry, 'content script entry not found');
-	assert.deepEqual(contentEntry.js, [...CONTENT_RUNTIME_JS, CONTENT_ENTRY_JS]);
-});
 
 function runGqlTokenScript({ cookie = '', search = '', buildId = 'build-id', sessionId = 'session-id', frameName = '' } = {}) {
 	const calls = [];
@@ -109,17 +97,10 @@ async function flushPromises() {
 	await new Promise(resolve => setImmediate(resolve));
 }
 
-test('shared modules expose their APIs on TW5', () => {
-	const { context } = loadCommon();
-	const api = vm.runInContext(`({
-		messages: TW5.messages,
-		helpers: TW5.helpers,
-		log: TW5.log,
-		i18n: TW5.i18n,
-		settings: TW5.settings
-	})`, context);
-	for (const [name, value] of Object.entries(api)) {
-		assert.ok(value, `TW5.${name} is not exposed`);
+test('shared modules export their APIs', async () => {
+	const api = await loadCommon();
+	for (const name of [ 'getMessageText', 'setI18n', 'log', 'i18n', 'settings', 'assert', 'wrapErrors', 'setErrorReporter', 'setWorkFinished' ]) {
+		assert.ok(api[name], `${name} is not exported`);
 	}
 });
 
@@ -207,10 +188,8 @@ test('follow failures retry once with a fresh GQL token and refresh metadata', (
 	assert.ok(twitchCode.includes('console.error(`[Twitch] Failed to follow channel. ${reasonValue}`)'));
 });
 
-test('raid pause handoff is stored per tab and consumed once', () => {
-	const { context } = loadCommon();
-	const state = vm.runInContext('TW5.state', context);
-	assert.deepEqual(Object.keys(state).sort(), [ 'setRaidPausePending', 'takeRaidPausePending' ]);
+test('raid pause handoff is stored per tab and consumed once', async () => {
+	const state = await loadCommon();
 	assert.equal(state.takeRaidPausePending(), false);
 	state.setRaidPausePending(false);
 	assert.equal(state.takeRaidPausePending(), false);
@@ -298,7 +277,7 @@ test('worker segment fields are translated at the player boundary', () => {
 });
 
 test('worker adapter translates segment and result fields at runtime', async () => {
-	const { context } = loadCommon();
+	const { context } = await loadCommon();
 	const api = await loadModule(context, 'src/player/workerAdapter.js');
 	const buffer = new ArrayBuffer(8);
 	const outbound = api.toWorkerSegment({ dataValue: buffer, isGap: true, number: 7, duration: 2 });
@@ -403,7 +382,7 @@ const playerModules = {
 for (const [ file, { name, create, globals, alsoExports = [], api } ] of Object.entries(playerModules)) {
 	test(`the ${file} module exports a factory that the entry provides as ${name}`, async () => {
 		const factory = `create${file[0].toUpperCase()}${file.slice(1)}`;
-		const { context } = loadCommon();
+		const { context } = await loadCommon();
 		if (globals) {
 			vm.runInContext(globals, context);
 		}
@@ -497,7 +476,7 @@ test('Twitch site dark theme is bridged to the player chat', () => {
 	assert.match(chatTheme, /chrome\.storage\.local\.set/);
 	assert.match(chatTheme, /chrome\.storage\.onChanged\.addListener/);
 	assert.match(chatTheme, /chatPathPattern\.test\(location\.pathname\)/);
-	assert.match(read(CONTENT_ENTRY_JS), /chatTheme\.start\(\);/);
+	assert.match(read(CONTENT_MAIN_JS), /chatTheme\.start\(\);/);
 	assert.match(twitch, /let _isSiteDarkTheme = false;/);
 	assert.match(twitch, /case 'tw5~chat-theme':/);
 	assert.match(twitch, /getChatUrl\(_channelCode, settings\.get\('isFullChat'\), _isSiteDarkTheme, settings\.get\('shouldDimChat'\)\)/);
@@ -505,25 +484,22 @@ test('Twitch site dark theme is bridged to the player chat', () => {
 	assert.match(chat, /events\.addHandler\('twitch-chat-theme-changed', applyUrl\)/);
 });
 
-test('content modules expose their APIs through factories', () => {
-	const { context } = loadCommon();
-	for (const path of CONTENT_RUNTIME_JS.filter(path => path.startsWith('src/content/'))) {
-		vm.runInContext(read(path), context, { filename: path });
+test('content modules expose their APIs through factories', async () => {
+	const { context } = await loadCommon();
+	const modules = {};
+	for (const name of [ 'chatTheme', 'pageState', 'navigation', 'raid' ]) {
+		const exports = await loadModule(context, `src/content/${name}.js`);
+		const factory = `create${name[0].toUpperCase()}${name.slice(1)}`;
+		assert.deepEqual(Object.keys(exports), [ factory ]);
+		modules[name] = exports[factory];
 	}
-	const namespaces = JSON.parse(vm.runInContext(`JSON.stringify({
-		chatTheme: Object.keys(TW5.content.chatTheme).sort(),
-		pageState: Object.keys(TW5.content.pageState).sort(),
-		navigation: Object.keys(TW5.content.navigation).sort(),
-		raid: Object.keys(TW5.content.raid).sort()
-	})`, context));
-	assert.deepEqual(namespaces, { chatTheme: [ 'create' ], navigation: [ 'create' ], pageState: [ 'create' ], raid: [ 'create' ] });
-	const state = vm.runInContext('TW5.content.pageState.create()', context);
+	const state = modules.pageState();
 	assert.deepEqual(Object.keys(state).sort(), [
 		'canRedirectThisUrl', 'disableAutoRedirectForThisPage', 'getNonRedirectableUrl',
 		'parseAddress', 'setPageUrl'
 	]);
-	assert.deepEqual([ ...vm.runInContext('Object.keys(TW5.content.navigation.create(TW5.content.pageState.create()))', context) ], [ 'start' ]);
-	assert.deepEqual([ ...vm.runInContext('Object.keys(TW5.content.raid.create(TW5.content.pageState.create()))', context) ], [ 'start' ]);
+	assert.deepEqual(Object.keys(modules.navigation(modules.pageState())), [ 'start' ]);
+	assert.deepEqual(Object.keys(modules.raid(modules.pageState())), [ 'start' ]);
 });
 
 test('interface language selector is wired to the saved setting', () => {
@@ -571,8 +547,8 @@ test('raid message listener stays registered while chat is closed', () => {
 test('paused playback carries through raid navigation', () => {
 	const twitchSource = read('src/player/twitch.js');
 	assert.match(twitchSource, /state === stoppedState \|\| state === repeatState && !!mediaElement && mediaElement\.paused/);
-	assert.match(twitchSource, /TW5\.state\.setRaidPausePending\(isPlaybackPaused\(\)\);/);
-	assert.match(player, /const shouldStartPaused = !isSplitChild && TW5\.state\.takeRaidPausePending\(\);/);
+	assert.match(twitchSource, /setRaidPausePending\(isPlaybackPaused\(\)\);/);
+	assert.match(player, /const shouldStartPaused = !isSplitChild && takeRaidPausePending\(\);/);
 	assert.match(player, /if \(shouldStartPaused\) \{[\s\S]*?control\.stopWatchingStream\(\);/);
 });
 
@@ -728,7 +704,7 @@ test('the ad badge says when no ad-free stream was found', () => {
 async function createInitLoader() {
 	const requests = [];
 	const pending = [];
-	const { context } = loadCommon();
+	const { context } = await loadCommon();
 	context.loader = { load: (cancellation, method, address) => new Promise(resolve => { requests.push(address); pending.push(resolve); }) };
 	context.converterModule = { convertNextSegment() {} };
 	const { loadFmp4Init, getFmp4Init } = await loadModule(context, 'src/player/segmentQueue.js');

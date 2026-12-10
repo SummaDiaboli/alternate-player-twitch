@@ -1,4 +1,6 @@
 // @ts-nocheck: checked after the module split.
+import { assert, isObject, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
 import { debug, player, stats } from './app.js';
 import { processingLoaded, processingTransformed } from './constants.js';
 import { clearFmp4Inits, getFmp4Init, globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';

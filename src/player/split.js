@@ -1,4 +1,8 @@
 // @ts-nocheck: checked after the module split.
+import { chatThemeStorageKey, element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, isObject, maxSplitChannels, parseChannelList, wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
+import { getMessageText } from '../shared/messages.js';
+import { settings } from '../shared/settings.js';
 import { draggerModule, events, fullscreenMode } from './app.js';
 import { showElement } from './dom.js';
 
@@ -172,7 +176,7 @@ export function createSplit() {
 
 	function getOptionalMessageText(messageKey) {
 		try {
-			return TW5.messages.getMessageText(messageKey);
+			return getMessageText(messageKey);
 		} catch (exception) {
 			log.logError(`[Split] Failed to read message ${messageKey}: ${exception}`);
 			return '';
@@ -522,7 +526,7 @@ export function createSplit() {
 
 	function updateTileMutedState(tile) {
 		tile.element.classList.toggle('tile-muted', tile.isMuted);
-		const messageText = TW5.messages.getMessageText(tile.isMuted ? 'A1630' : 'A1629');
+		const messageText = getMessageText(tile.isMuted ? 'A1630' : 'A1629');
 		tile.speakerButton.title = messageText;
 		tile.speakerButton.setAttribute('aria-label', messageText);
 		tile.speakerIcon.setAttribute('href', `#svg-mute-${tile.isMuted}`);
@@ -559,13 +563,13 @@ export function createSplit() {
 		const nameElement = document.createElement('span');
 		nameElement.className = 'split-tile-name';
 		nameElement.textContent = channel;
-		nameElement.title = TW5.messages.getMessageText('A1616');
+		nameElement.title = getMessageText('A1616');
 		header.appendChild(nameElement);
 
 		// Shown only while the chat is hidden (CSS). The click also selects this stream,
 		// so its chat is the one that appears.
 		const showChatButton = createButton('split-tile-button split-tile-chat', '\u2039');
-		showChatButton.title = TW5.messages.getMessageText('A1615');
+		showChatButton.title = getMessageText('A1615');
 		showChatButton.setAttribute('aria-label', showChatButton.title);
 		showChatButton.addEventListener('click', () => setChatHidden(false));
 		header.appendChild(showChatButton);
@@ -575,7 +579,7 @@ export function createSplit() {
 		// On the tile itself rather than in the header, which only shows on hover, so closing
 		// a stream is always visible.
 		const removeButton = createButton('split-tile-button split-tile-remove', '\u00d7');
-		removeButton.title = TW5.messages.getMessageText('A1617');
+		removeButton.title = getMessageText('A1617');
 		removeButton.setAttribute('aria-label', removeButton.title);
 		removeButton.addEventListener('click', event => {
 			event.stopPropagation();
@@ -588,7 +592,7 @@ export function createSplit() {
 		offlineLabel.setAttribute('role', 'status');
 		for (const messageKey of [ 'F1627', 'F1628' ]) {
 			const line = document.createElement('span');
-			line.textContent = TW5.messages.getMessageText(messageKey);
+			line.textContent = getMessageText(messageKey);
 			offlineLabel.appendChild(line);
 		}
 		tileElement.appendChild(offlineLabel);
@@ -636,7 +640,7 @@ export function createSplit() {
 		}
 		if (_channels.length === 3) {
 			_emptyTile = createButton('split-tile split-empty', '+');
-			_emptyTile.title = TW5.messages.getMessageText('F1608');
+			_emptyTile.title = getMessageText('F1608');
 			_emptyTile.setAttribute('aria-label', _emptyTile.title);
 			_emptyTile.addEventListener('click', openDialog);
 			gridElement.appendChild(_emptyTile);
@@ -893,9 +897,9 @@ export function createSplit() {
 		_toolbarTip.id = 'split-toolbar-tip';
 		_toolbarTip.setAttribute('role', 'status');
 		const text = document.createElement('span');
-		text.textContent = TW5.messages.getMessageText('F1625');
+		text.textContent = getMessageText('F1625');
 		_toolbarTip.appendChild(text);
-		const gotItButton = createButton('split-toolbar-tip-button', TW5.messages.getMessageText('F1626'));
+		const gotItButton = createButton('split-toolbar-tip-button', getMessageText('F1626'));
 		gotItButton.addEventListener('click', event => {
 			event.stopPropagation();
 			dismissToolbarTip();
@@ -920,7 +924,7 @@ export function createSplit() {
 		group.className = 'split-toolbar-group';
 		group.dataset.splitGroup = name;
 		for (const [ value, iconPath, titleKey ] of choices) {
-			const button = createButton('split-toolbar-button', '', TW5.messages.getMessageText(titleKey));
+			const button = createButton('split-toolbar-button', '', getMessageText(titleKey));
 			button.setAttribute('aria-label', button.title);
 			button.appendChild(createToolbarIcon(iconPath));
 			button.dataset.splitOption = value;
@@ -947,7 +951,7 @@ export function createSplit() {
 		actionGroup.className = 'split-toolbar-group';
 		actionGroup.dataset.splitGroup = 'actions';
 		for (const [ action, iconPath, titleKey, handler ] of toolbarActions) {
-			const button = createButton('split-toolbar-button', '', TW5.messages.getMessageText(titleKey));
+			const button = createButton('split-toolbar-button', '', getMessageText(titleKey));
 			button.setAttribute('aria-label', button.title);
 			button.appendChild(createToolbarIcon(iconPath));
 			button.dataset.splitAction = action;
@@ -1220,7 +1224,7 @@ export function createSplit() {
 
 	function showDialogError(messageKey) {
 		const errorElement = element('split-channel-error');
-		errorElement.textContent = TW5.messages.getMessageText(messageKey);
+		errorElement.textContent = getMessageText(messageKey);
 	}
 
 	function openDialog() {
@@ -1244,7 +1248,7 @@ export function createSplit() {
 			return;
 		}
 		_isDialogInitialized = true;
-		element('split-channel-input').placeholder = TW5.messages.getMessageText('A1607');
+		element('split-channel-input').placeholder = getMessageText('A1607');
 		element('split-channel-add').addEventListener('click', handleDialogConfirm);
 		element('split-channel-cancel').addEventListener('click', closeDialog);
 		element('split-channel-input').addEventListener('keydown', event => {
