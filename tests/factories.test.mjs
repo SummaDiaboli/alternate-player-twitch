@@ -118,7 +118,7 @@ test('split view state is shared through the split module', () => {
 	assert.doesNotMatch(css, /\.split-child[^{}]*#toggle-mute/);
 	assert.match(player, /splitModule\.startChild\(\(\) => \{[\s\S]*?control\.updateVolume\(\);/);
 	assert.match(player, /i18n\.prepare\(settings\.get\('interfaceLanguage'\)\)[\s\S]*?splitModule\.startChild/);
-	assert.match(read('src/player/controls.js'), /function isTextEntryTarget\(target\)[\s\S]*?event\.keyCode !== 27 && isTextEntryTarget\(event\.target\)/);
+	assert.match(read('src/player/controls/keyboard.js'), /function isTextEntryTarget\(target\)[\s\S]*?event\.keyCode !== 27 && isTextEntryTarget\(event\.target\)/);
 	assert.match(compactHtml('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
 	assert.match(compactHtml('player.html'), /<use xlink:href=#svg-split \/>/);
 	assert.match(read('src/player/mediaQuery.js'), /playerHeightPx <= 0[\s\S]*?split-mode[\s\S]*?return;/);

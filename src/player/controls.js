@@ -1,20 +1,19 @@
-import { assert, element, leftButton, leftSide, maxVolume, middleButton, minVolume, rightSide, volumeDownKeyStep, volumeUpKeyStep, wrapErrors } from '../shared/helpers.js';
+import { assert, element, leftButton, leftSide, maxVolume, middleButton, minVolume, rightSide, wrapErrors } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { Twitch, autoHide, chat, control, converterModule, debug, events, fullscreenMode, listModule, menu, newsModule, notification, pictureInPictureModule, player, splitModule, stats, themeModule, windowModule } from './app.js';
+import { Twitch, autoHide, chat, control, converterModule, debug, events, fullscreenMode, listModule, menu, newsModule, notification, pictureInPictureModule, player, splitModule, stats, themeModule } from './app.js';
 import { launchState, loadingState, playbackStartState, playbackState, processingTransformed, repeatState, stoppedState, streamEndState, streamStartState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify } from './constants.js';
 import { canScrollElementAtPoint, createElementEventHandler, isEventForLink, updateButton } from './dom.js';
 import { showChannelMetadata, showStreamMetadata, showViewerMetadata } from './controls/metadataView.js';
+import { createKeyboardHandler } from './controls/keyboard.js';
 import { numberInput } from './numberInput.js';
 import { globalQueue, segmentItem } from './segmentQueue.js';
 import { splitAudio } from './split.js';
 import { getMaxVolume, getVolume, limit } from './utils.js';
 
 export function createControls() {
-	const arrowSeekTo = 5;
-	const FRAME_SEEK_STEP = 3;
 	const unknownStreamTitle = '• • •';
 	let _state;
 	let _playbackStartInfo, _bufferSizeInfo, _bufferStretchInfo, _repeatDurationObj;
@@ -339,232 +338,15 @@ export function createControls() {
 			copyStreamUrlToClipboard();
 		}
 	});
-	function isTextEntryTarget(target) {
-		if (!target || !target.tagName) {
-			return false;
-		}
-		const tagName = target.tagName.toLowerCase();
-		return tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target.isContentEditable;
-	}
-	const handleKeyPressAndRelease = wrapErrors(event => {
-		if (event.keyCode !== 27 && isTextEntryTarget(event.target)) {
-			return;
-		}
-		const SHIFT_KEY = 1 << 16;
-		const CTRL_KEY = 1 << 17;
-		const ALT_KEY = 1 << 18;
-		const META_KEY = 1 << 19;
-		const isPressed = event.type === 'keydown';
-		const isPressed1 = isPressed && !event.repeat;
-		switch (event.keyCode + event.shiftKey * SHIFT_KEY + event.ctrlKey * CTRL_KEY + event.altKey * ALT_KEY + event.metaKey * META_KEY) {
-		  case 27:
-			event.preventDefault();
-			if (isPressed1) {
-				getSelection().removeAllRanges();
-				windowModule.close(false);
-				autoHide.hide(false);
-			}
-			break;
-
-		  case 70:
-		  case 13:
-		  case 13 + ALT_KEY:
-			if (isPressed1) {
-				fullscreenMode.toggle2();
-			}
-			break;
-
-		  case 13 + SHIFT_KEY:
-			if (isPressed1) {
-				pictureInPictureModule.toggle();
-			}
-			break;
-
-		  case 93:
-			if (!isPressed) {
-				element('eye').focus();
-			}
-			return;
-
-		  case 88:
-			if (isPressed1) {
-				windowModule.toggle('main-menu');
-			}
-			break;
-
-		  case 67:
-			if (isPressed1) {
-				chat.togglePanelState();
-			}
-			break;
-
-		  case 86:
-			if (isPressed1) {
-				windowModule.toggle('settings');
-			}
-			break;
-
-		  case 73:
-			if (isPressed1) {
-				windowModule.toggle('channel');
-			}
-			break;
-
-		  case 83:
-			if (isPressed1) {
-				toggleStatsWindow();
-			}
-			break;
-
-		  case 112:
-			if (isPressed1) {
-				newsModule.openHelp();
-			}
-			break;
-
-		  case 65 + CTRL_KEY:
-			break;
-
-		  case 85 + CTRL_KEY:
-			if (isPressed1) {
-				chat.togglePanelPosition();
-				updateSettingsWindow();
-			}
-			break;
-
-		  case 32:
-			if (isPressed1) {
-				toggleStreamViewing();
-				autoHide.show();
-			}
-			break;
-
-		  case 49:
-		  case 50:
-		  case 51:
-		  case 52:
-		  case 53:
-		  case 54:
-		  case 55:
-		  case 56:
-		  case 57:
-		  case 48:
-			if (isPressed1 && _state === repeatState) {
-				configureReplaySpeed(58 - (event.keyCode === 48 ? 58 : event.keyCode));
-				autoHide.show();
-			}
-			break;
-
-		  case 187:
-		  case 107:
-		  case 190:
-			if (isPressed1 && _state === repeatState) {
-				configureReplaySpeed(-Infinity);
-				autoHide.show();
-			}
-			break;
-
-		  case 189:
-		  case 109:
-		  case 188:
-			if (isPressed1 && _state === repeatState) {
-				configureReplaySpeed(Infinity);
-				autoHide.show();
-			}
-			break;
-
-		  case 75:
-		  case 12:
-			if (isPressed1 && _state === repeatState) {
-				player.togglePause();
-				autoHide.show();
-			}
-			break;
-
-		  case 74:
-		  case 37:
-			if (isPressed && _state === repeatState) {
-				log.logOk(`[Controls] Seeking -${arrowSeekTo}s`);
-				player.seekReplayForward(false, -arrowSeekTo);
-				autoHide.show();
-			}
-			break;
-
-		  case 76:
-		  case 39:
-			if (isPressed && _state === repeatState) {
-				log.logOk(`[Controls] Seeking +${arrowSeekTo}s`);
-				player.seekReplayForward(false, arrowSeekTo);
-				autoHide.show();
-			}
-			break;
-
-		  case 74 + SHIFT_KEY:
-		  case 37 + SHIFT_KEY:
-			if (isPressed && _state === repeatState) {
-				log.logOk(`[Controls] Seeking -${FRAME_SEEK_STEP} frames`);
-				player.seekReplayForward(true, -FRAME_SEEK_STEP);
-			}
-			break;
-
-		  case 76 + SHIFT_KEY:
-		  case 39 + SHIFT_KEY:
-			if (isPressed && _state === repeatState) {
-				log.logOk(`[Controls] Seeking +1 frame`);
-				player.seekReplayForward(true, 1);
-			}
-			break;
-
-		  case 38:
-			if (isPressed) {
-				saveAndApplyVolume(false, Math.min(getVolume() + volumeUpKeyStep, getMaxVolume()));
-			}
-			break;
-
-		  case 40:
-			if (isPressed) {
-				saveAndApplyVolume(false, Math.max(getVolume() - volumeDownKeyStep, minVolume));
-			}
-			break;
-
-		  case 33:
-			if (isPressed1) {
-				saveAndApplyVolume(false);
-			}
-			break;
-
-		  case 34:
-			if (isPressed1) {
-				saveAndApplyVolume(true);
-			}
-			break;
-
-		  case 77:
-			if (isPressed1) {
-				saveAndApplyVolume(!isCurrentlyMuted());
-			}
-			break;
-
-		  case 73 + CTRL_KEY:
-			if (isPressed1) {
-				const shouldScaleImage = settings.get('shouldScaleImage');
-				settings.set('shouldScaleImage', !shouldScaleImage);
-				updateSettingsWindow();
-				applyImageScaling();
-				notification.show(`svg-fullscreen-${shouldScaleImage}`, false);
-			}
-			break;
-
-		  case 88 + ALT_KEY:
-			if (isPressed1) {
-				Twitch.createClip();
-			}
-			break;
-
-		  default:
-			return;
-		}
-		event.preventDefault();
+	const handleKeyPressAndRelease = createKeyboardHandler({
+		getState: () => _state,
+		saveAndApplyVolume,
+		configureReplaySpeed,
+		updateSettingsWindow,
+		toggleStreamViewing,
+		toggleStatsWindow,
+		isCurrentlyMuted,
+		applyImageScaling
 	});
 	const handleLanguageChange = wrapErrors(event => {
 		const languageCode = event.target.value;
