@@ -103,3 +103,15 @@ export function describeAudioCodec(codec) {
 	}
 	return audioNames.get(codec.toLowerCase()) || codec;
 }
+
+/**
+ * The variants the browser can play. Twitch also offers HEVC and AV1 variants, and Chrome plays HEVC only
+ * with a hardware decoder (none when hardware acceleration is off). A variant without codecs is kept.
+ * @template {{ codecString: string }} T
+ * @param {T[]} options
+ * @param {(type: string) => boolean} canPlayType Such as MediaSource.isTypeSupported.
+ * @returns {T[]}
+ */
+export function removeUnplayableVariants(options, canPlayType) {
+	return options.filter(({ codecString }) => !codecString || canPlayType(`video/mp4;codecs="${codecString}"`));
+}

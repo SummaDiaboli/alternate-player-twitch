@@ -163,13 +163,14 @@ function createReportPage() {
 async function createDebug(reportPage) {
 	const frame = { style: {}, addEventListener: (type, listener) => { frame.onload = listener; }, contentDocument: reportPage.page };
 	const reloads = [];
+	const assigned = [];
 	const context = {
 		getMessageText: key => key,
 		console: { error() {} },
 		navigator: { userAgent: 'TestBrowser/1', languages: [], deviceMemory: 8, hardwareConcurrency: 4 },
 		performance: { now: () => 0 },
 		chrome: { extension: { inIncognitoContext: false }, system: {}, runtime: { getManifest: () => ({ version: '2026.12.10' }) } },
-		window: { location: { href: 'chrome-extension://test/player.html?channel=alpha', reload: () => reloads.push(true) }, screen: {} },
+		window: { location: { href: 'chrome-extension://test/player.html?channel=alpha', reload: () => reloads.push(true), assign: url => assigned.push(url) }, screen: {} },
 		document: {
 			body: { textContent: '', removeAttribute() {}, appendChild: () => frame.onload() },
 			documentElement: { removeAttribute() {} },
@@ -198,7 +199,7 @@ async function createDebug(reportPage) {
 	vm.createContext(context);
 	const { createDebug } = await loadModule(context, 'src/player/debug.js');
 	const debug = createDebug();
-	return { debug, context, reloads };
+	return { debug, context, reloads, assigned };
 }
 
 test('feedback copies the cleaned debug data, opens a GitHub issue and says what to do next', async () => {
@@ -237,4 +238,38 @@ test('an error report names the error in the issue, and when copying fails the d
 	assert.deepEqual(reportPage.visibleForm(), [ 'debug-error' ]);
 	await reportPage.click('reset');
 	assert.equal(reloads.length, 1);
+});
+
+function addMessageElements(reportPage) {
+	const listeners = {};
+	reportPage.elements['debug-message-text'] = { textContent: '' };
+	reportPage.elements['debug-message-link'] = {
+		textContent: '', hidden: true,
+		addEventListener: (type, listener) => { listeners[type] = listener; },
+		click: () => listeners.click({ preventDefault() {} })
+	};
+	return reportPage.elements['debug-message-link'];
+}
+
+test('a message that can be watched on Twitch offers a button that opens the channel there', async () => {
+	const reportPage = createReportPage();
+	const button = addMessageElements(reportPage);
+	const { debug, assigned } = await createDebug(reportPage);
+	assert.throws(() => debug.finishAndShowMessage('J0201', 'J0731', 'https://www.twitch.tv/alpha?twitch5=0'));
+	await new Promise(resolve => setImmediate(resolve));
+	assert.deepEqual(reportPage.visibleForm(), [ 'debug-message' ]);
+	assert.equal(reportPage.elements['debug-message-text'].textContent, 'J0201');
+	assert.equal(button.hidden, false);
+	assert.equal(button.textContent, 'J0731');
+	button.click();
+	assert.deepEqual(assigned, [ 'https://www.twitch.tv/alpha?twitch5=0' ]);
+});
+
+test('a message without a way out shows no button', async () => {
+	const reportPage = createReportPage();
+	const button = addMessageElements(reportPage);
+	const { debug } = await createDebug(reportPage);
+	assert.throws(() => debug.finishAndShowMessage('J0217'));
+	await new Promise(resolve => setImmediate(resolve));
+	assert.equal(button.hidden, true);
 });

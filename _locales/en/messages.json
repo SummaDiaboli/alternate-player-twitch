@@ -138,7 +138,7 @@
 		"message": "The browser was unable to play the video. Perhaps it allocated too much RAM."
 	},
 	"J0201": {
-		"message": "Your browser is unable to play the video or audio. If this shit happens on all Twitch.tv channels, then your browser does not support H.264 or AAC. In this case, please remove the “Alternate Player for Twitch.tv” extension from your browser."
+		"message": "Your browser can't play this broadcast's video format. Turning on hardware acceleration in your browser settings may help, or you can watch it on Twitch.tv."
 	},
 	"J0203": {
 		"message": "The specified channel does not exist. Perhaps you typed the wrong address."
@@ -705,7 +705,7 @@
 		"message": "The extension, mostly chat, can be broken by: browser settings (cookies), other browser extensions, ad blockers, firewalls, antiviruses. To diagnose a problem, try temporarily turning off all of the above."
 	},
 	"J0731": {
-		"message": "Watch this broadcast on Twitch.tv website"
+		"message": "Watch on Twitch.tv"
 	},
 	"J1010": {
 		"message": "Changes in the new version of the extension",
@@ -1181,6 +1181,10 @@
 	"F1632": {
 		"message": "<strong>A new version of Alternate Player is available on GitHub.</strong> To update, pull the latest changes (git pull), then click the reload button for the extension on the chrome://extensions page. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>See what changed</a>",
 		"description": "Update banner: a newer version is on GitHub, and how to install it."
+	},
+	"F1641": {
+		"message": "<ul><li>If your browser can't play a stream in its best quality, the stream now starts in the best quality your browser can play, instead of stopping with an error.<li>When a stream can't be played at all, the error page has a button to watch it on Twitch.tv.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
 	},
 	"F1640": {
 		"message": "<ul><li>Reporting a problem now opens an issue on GitHub with the details filled in for you.<li>The stats window shows the picture size and video format again on every stream.<li>The player was tidied up behind the scenes. If something works differently than before, please let us know.</ul>",

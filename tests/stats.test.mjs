@@ -73,3 +73,20 @@ test('the converter reports each new fMP4 format to the stats', () => {
 	const converter = read('src/player/converter.js');
 	assert.match(converter, /if \(needsInit\) \{[^}]*stats\.fmp4FormatReceived\(fmp4\);/);
 });
+
+test('variants the browser cannot play are left out, and variants without codecs are kept', async () => {
+	const { removeUnplayableVariants } = await loadCodecs();
+	const options = [
+		{ identifier: 'chunked', codecString: 'hev1.1.6.L150.90,mp4a.40.2' },
+		{ identifier: '1080p60', codecString: 'avc1.64002A,mp4a.40.2' },
+		{ identifier: 'audio_only', codecString: 'mp4a.40.2' },
+		{ identifier: 'old', codecString: '' }
+	];
+	const asked = [];
+	const playable = removeUnplayableVariants(options, type => {
+		asked.push(type);
+		return !type.includes('hev1');
+	});
+	assert.deepEqual(playable.map(option => option.identifier), [ '1080p60', 'audio_only', 'old' ]);
+	assert.equal(asked[0], 'video/mp4;codecs="hev1.1.6.L150.90,mp4a.40.2"');
+});

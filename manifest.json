@@ -3,7 +3,7 @@
 	"minimum_chrome_version": "111",
 	"name": "Alternate Player for Twitch.tv",
 	"short_name": "Alternate Player",
-	"version": "2026.12.10",
+	"version": "2026.12.10.1",
 	"description": "__MSG_M0001__",
 	"icons": {
 		"128": "manifest.png"

@@ -3,6 +3,7 @@ import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
 import { twitch, controls, debug, events, loader, notification, stats } from './app.js';
 import { ACCESS_DENIED, LIST_ENDED, SEGMENT_LIST_LOAD_TIMEOUT, VARIANT_LIST_LOAD_TIMEOUT, processingAwaitingLoad, processingLoaded, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
+import { removeUnplayableVariants } from './codecs.js';
 import { parseList, thisListEndsWithAd } from './hlsParser.js';
 import { globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';
 import { cancelPromise, wait } from './utils.js';
@@ -164,7 +165,17 @@ export function createVariants() {
 				if (this._isFeeding()) {
 					debug.saveVariantList(resultText);
 				}
-				const { streamId, watchTrackingUrl, options } = parseList(true, absoluteVariantListUrl, resultText);
+				const { streamId, watchTrackingUrl, options: allOptions } = parseList(true, absoluteVariantListUrl, resultText);
+				const options = removeUnplayableVariants(allOptions, type => MediaSource.isTypeSupported(type));
+				for (const option of allOptions.filter(option => !options.includes(option))) {
+					log.logError(`[List] Browser cannot play ${option.identifier} ${option.codecString}`);
+				}
+				if (options.length === 0 && allOptions.length !== 0) {
+					if (this._isAdFree) {
+						throw 'Browser cannot play any variant';
+					}
+					debug.finishAndShowMessage('J0201', 'J0731', twitch.getChannelUrl(true));
+				}
 				const optionList = twitch.sortVariantList({
 					streamId,
 					sessionId: _sessionId++,

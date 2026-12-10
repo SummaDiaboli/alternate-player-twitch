@@ -71,9 +71,11 @@ export function createDebug() {
 		showPage().then(document => {
 			document.getElementById('debug-message-text').textContent = messageText;
 			if (linkCode) {
-				const link = document.getElementById('debug-message-link');
-				link.textContent = getMessageText(linkCode);
-				link.href = linkUrl;
+				// A way out, such as watching the broadcast on Twitch.tv: it opens in the player's tab.
+				const button = document.getElementById('debug-message-link');
+				button.textContent = getMessageText(linkCode);
+				button.hidden = false;
+				button.addEventListener('click', () => window.location.assign(linkUrl));
 			}
 			showForm(document, 'debug-message', true);
 		});
