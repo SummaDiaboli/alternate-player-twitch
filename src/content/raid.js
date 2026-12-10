@@ -1,13 +1,15 @@
 import { isNonEmptyString, leftButton, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 
+/** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
+
 export function createRaid(pageState) {
 	const { parseAddress } = pageState;
 
 	function insertThirdPartyExtensions() {
-		chrome.runtime.sendMessage({
+		chrome.runtime.sendMessage(/** @type {RuntimeMessage} */ ({
 			type: 'InsertThirdPartyExtensions'
-		}, response => {
+		}), response => {
 			if (chrome.runtime.lastError) {
 				console.error(`[content.js] Failed to send request for third-party extensions: ${chrome.runtime.lastError.message}`);
 		} else {
@@ -67,10 +69,10 @@ export function createRaid(pageState) {
 		if (!isNonEmptyString(channelCode)) {
 			return;
 		}
-		chrome.runtime.sendMessage({
+		chrome.runtime.sendMessage(/** @type {RuntimeMessage} */ ({
 			type: 'ChatChannel',
 			channelCode
-		});
+		}));
 	}
 
 	function watchRaidInChat() {
@@ -91,10 +93,10 @@ export function createRaid(pageState) {
 				return;
 			}
 			log.logOk(`[content.js] Chat moved to channel ${previousChannelCode}, notifying about raid`);
-			chrome.runtime.sendMessage({
+			chrome.runtime.sendMessage(/** @type {RuntimeMessage} */ ({
 				type: 'Raid',
 				channelCode: previousChannelCode
-			});
+			}));
 		};
 		handleCurrentAddress();
 		setInterval(wrapErrors(() => {

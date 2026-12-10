@@ -4,5 +4,5 @@
     "lib": ["ES2020", "WebWorker"],
     "tsBuildInfoFile": ".cache/tsconfig.background.tsbuildinfo"
   },
-  "files": ["src/shared/contracts.js", "src/entries/background.js"]
+  "files": ["src/shared/types.js", "src/entries/background.js"]
 }

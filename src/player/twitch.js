@@ -9,6 +9,8 @@ import { metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNo
 import { openAddressInNewTab } from './dom.js';
 import { cancelPromise, chain, wait } from './utils.js';
 
+/** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
+
 export function createTwitch() {
 	const streamMetadataUpdateInterval = 6e4;
 	const WATCH_TRACKING_INTERVAL = 6e4;
@@ -895,7 +897,7 @@ export function createTwitch() {
 		});
 		return optionList;
 	}
-	const handleChatMessage = wrapErrors((message, senderObject, replyCallback) => {
+	const handleChatMessage = wrapErrors(/** @param {RuntimeMessage} message */ (message, senderObject, replyCallback) => {
 		const isInsertRequest = message.type === 'InsertThirdPartyExtensions';
 		const isRaidRequest = message.type === 'Raid';
 		const isChatChannelRequest = message.type === 'ChatChannel';

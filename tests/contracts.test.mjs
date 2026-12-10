@@ -523,7 +523,8 @@ test('audio device permission is declared as optional and requested at runtime',
 
 test('runtime messages name their type in one field, with English values only', () => {
 	const allCode = [ contentCode, background, playerCode ].join('\n');
-	const sentTypes = [...allCode.matchAll(/sendMessage\(\{\s*(\w+): '([^']+)'/g)];
+	// A message may carry a JSDoc cast: sendMessage(/** @type {RuntimeMessage} */ ({ type: … })).
+	const sentTypes = [...allCode.matchAll(/sendMessage\((?:\/\*\*[^*]*\*\/\s*\()?\{\s*(\w+): '([^']+)'/g)];
 	assert.ok(sentTypes.length >= 4, 'messages are found');
 	for (const [ , field, value ] of sentTypes) {
 		assert.equal(field, 'type', `message ${value} names its type in "type"`);

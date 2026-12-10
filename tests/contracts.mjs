@@ -3,6 +3,7 @@
 // as the migration progresses.
 
 import { readdirSync } from 'node:fs';
+import path from 'node:path';
 
 export const SHARED_RUNTIME_JS = [
 	'src/shared/messages.js',
@@ -34,23 +35,15 @@ export const CONTENT_RUNTIME_JS = [
 	'src/content/raid.js'
 ];
 
-export const FIRST_PARTY_JS = [
-	...new Set([
-		...PLAYER_RUNTIME_JS,
-		...CONTENT_RUNTIME_JS,
-		'src/shared/contracts.js',
-		PLAYER_ENTRY_JS,
-		CONTENT_ENTRY_JS,
-		CONTENT_MAIN_JS,
-		BACKGROUND_ENTRY_JS,
-		AUTOCLAIM_ENTRY_JS,
-		GQLTOKEN_ENTRY_JS
-	])
-];
+// Every script under src, found on disk so a new file cannot be missed by the checks that use this.
+export const FIRST_PARTY_JS = readdirSync('src', { recursive: true })
+	.map(file => `src/${file.split(path.sep).join('/')}`)
+	.filter(file => file.endsWith('.js'))
+	.sort();
 
-// Files that are classic scripts: Chrome runs content scripts and gqltoken.js (in Twitch's own page) only that way,
-// and contracts.js holds only types. Every other first-party script is an ES module.
-export const CLASSIC_JS = [ CONTENT_ENTRY_JS, AUTOCLAIM_ENTRY_JS, GQLTOKEN_ENTRY_JS, 'src/shared/contracts.js' ];
+// Files that are classic scripts: Chrome runs content scripts and gqltoken.js (in Twitch's own page) only that way.
+// Every other first-party script is an ES module.
+export const CLASSIC_JS = [ CONTENT_ENTRY_JS, AUTOCLAIM_ENTRY_JS, GQLTOKEN_ENTRY_JS ];
 
 export const MODULE_JS = FIRST_PARTY_JS.filter(file => !CLASSIC_JS.includes(file));
 

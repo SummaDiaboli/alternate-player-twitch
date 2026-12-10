@@ -8,6 +8,7 @@ import { limit, round } from './utils.js';
 
 export function createTheme() {
 	const colorButtonSelector = 'input[type="color"]';
+	/** @type {Map<string, import('../shared/settings.js').SettingKey>} */
 	const colorSettingNames = new Map([
 		[ 'background-color', 'backgroundColor' ],
 		[ 'gradient-color', 'gradientColor' ],

@@ -30,6 +30,7 @@ export function createPlayback() {
 	let _hasVideoTrack = false;
 	let _playbackStarted = 0;
 	let _isAsyncOperation = false;
+	/** @type {import('../shared/settings.js').SettingKey} */
 	let _bufferSizeString = 'playbackStartMs';
 	let _shouldWaitForBufferFill = true;
 	let _streamOffsetMs = NaN;

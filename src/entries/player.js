@@ -35,6 +35,8 @@ import { log } from '../shared/log.js';
 import { connectPlayerUi, settings } from '../shared/settings.js';
 import { globalIsWorkFinished, setErrorReporter, takeRaidPausePending } from '../shared/state.js';
 
+/** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
+
 setErrorReporter({
 	exceptionCaught: exception => debug.exceptionCaught(exception),
 	finishAndShowMessage: messageCode => debug.finishAndShowMessage(messageCode)
@@ -71,10 +73,10 @@ connectPlayerUi({ events, notification });
 wrapErrors(() => {
 	function isChannelAlreadyOpen(channelName) {
 		assert(isNonEmptyString(channelName));
-		chrome.runtime.sendMessage({
+		chrome.runtime.sendMessage(/** @type {RuntimeMessage} */ ({
 			type: 'ThisChannelIsAlreadyOpen',
 			channelName
-		}, response => {
+		}), response => {
 			if (chrome.runtime.lastError) {
 				return;
 			}
@@ -82,7 +84,7 @@ wrapErrors(() => {
 				debug.finishAndShowMessage('J0211');
 			}
 		});
-		chrome.runtime.onMessage.addListener(wrapErrors((message, _, replyCallback) => {
+		chrome.runtime.onMessage.addListener(wrapErrors(/** @param {RuntimeMessage} message */ (message, _, replyCallback) => {
 			if (message.type === 'ThisChannelIsAlreadyOpen') {
 				log.logError(`[Launcher] Channel ${message.channelName} is open in another tab`);
 				if (message.channelName === channelName) {

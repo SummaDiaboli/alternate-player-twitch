@@ -82,6 +82,11 @@ export function connectPlayerUi(ui) {
 	playerUi = ui;
 }
 
+/**
+ * The name of a setting, as settings.get and settings.set take it.
+ * @typedef {Parameters<typeof settings.get>[0]} SettingKey
+ */
+
 export const settings = (() => {
 	const SETTINGS_VERSION = 3;
 	const _bufferingPresets = new Map([ [ 'J0126', {
@@ -188,6 +193,7 @@ export const settings = (() => {
 			return value;
 		}
 	}
+	/** @typedef {keyof typeof _settings | 'maxBufferSizeSetting'} SettingName */
 	const _settings = {
 		settingsVersion: setting.create(SETTINGS_VERSION),
 		randomNumber: setting.create(Math.random()),
@@ -463,6 +469,7 @@ export const settings = (() => {
 		}
 		return _settings[name].currentValue;
 	}
+	/** @param {SettingName} name */
 	function get(name) {
 		name = normalizeSettingName(name);
 		if (name === 'maxBufferSizeSetting') {
@@ -470,6 +477,7 @@ export const settings = (() => {
 		}
 		return get2(name);
 	}
+	/** @param {SettingName} name */
 	function set(name, value, shouldNotSave = false) {
 		name = normalizeSettingName(name);
 		assert(typeof name == 'string');
@@ -515,7 +523,7 @@ export const settings = (() => {
 		for (const metadata of _presetMetadata) {
 			if (metadata.listName === event.target.id) {
 				assert(event.target.value);
-				set(metadata.chosenName, event.target.value);
+				set(/** @type {SettingName} */ (metadata.chosenName), event.target.value);
 				playerUi.events.sendEvent(metadata.eventName);
 				return;
 			}
