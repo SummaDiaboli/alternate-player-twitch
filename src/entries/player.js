@@ -93,23 +93,6 @@ function setDocumentTitle(heading) {
 	document.title = heading;
 }
 
-function assertExtensionPermissions() {
-	return new Promise(execute => {
-		chrome.permissions.contains({
-			origins: chrome.runtime.getManifest().permissions.filter(permission => permission.includes(':'))
-		}, isAllowed => {
-			if (chrome.runtime.lastError) {
-				console.error('permissions.contains', chrome.runtime.lastError.message);
-				debug.finishAndShowMessage('J0221');
-			}
-			if (!isAllowed) {
-				debug.finishAndShowMessage('J0215');
-			}
-			execute();
-		});
-	});
-}
-
 getCurrentTab.tabId = NaN;
 
 getCurrentTab.cookieStore = '';
@@ -660,7 +643,7 @@ wrapErrors(() => {
 	if (!isSplitParent && !isSplitChild) {
 		isChannelAlreadyOpen(channelName);
 	}
-	Promise.all([ assertExtensionPermissions(), settings.restore(), getCurrentTab() ])
+	Promise.all([ settings.restore(), getCurrentTab() ])
 		.then(() => i18n.prepare(settings.get('interfaceLanguage')))
 		.then(() => {
 			if (isSplitParent || isSplitChild) {

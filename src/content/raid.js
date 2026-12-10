@@ -108,7 +108,7 @@
 		}
 
 		function start() {
-			insertIntoPage(allowChat);
+			allowChat();
 			if (window.top !== window) {
 				insertThirdPartyExtensions();
 				setChatStyle();

@@ -61,7 +61,6 @@
 						log.logInfo(`[Conversion] Sending segment ${segment.number} State=${segment.dataValue}`);
 						_worker.postMessage(toWorkerSegment(segment));
 					} else {
-						debug.saveTransportStream(segment);
 						stats.originalSegmentReceived();
 						log.logInfo(`[Conversion] Sending segment ${segment.number}`);
 						_worker.postMessage(toWorkerSegment(segment), [ segment.dataValue ]);
@@ -94,8 +93,6 @@
 					stats.convertedSegmentReceived(segment);
 					if (!segment.dataValue.hasOwnProperty('mediaSegmentData')) {
 						isAdded = false;
-					} else {
-						debug.saveConvertedSegment(segment);
 					}
 				}
 				if (isAdded) {
@@ -122,11 +119,6 @@
 			  case 3:
 				assert(dataModule.length === 3 && typeof dataModule[1] == 'string' && typeof dataModule[2] == 'object');
 				debug.finishAndSendReport(dataModule[1], dataModule[2]);
-				return;
-
-			  case 4:
-				assert(dataModule.length === 2 && typeof dataModule[1] == 'string');
-				debug.finishAndShowMessage(dataModule[1]);
 				return;
 
 			  default:

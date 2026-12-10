@@ -9,13 +9,7 @@ const leftButton = 0;
 
 const middleButton = 1;
 
-const RIGHT_BUTTON = 2;
-
 const leftButtonPressed = 1;
-
-const RIGHT_BUTTON_PRESSED = 2;
-
-const MIDDLE_BUTTON_PRESSED = 4;
 
 const passiveHandler = {
 	passive: true
@@ -182,8 +176,8 @@ function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) {
 }
 
 TW5.helpers = {
-	isContentScript, urlNoRedirect, leftButton, middleButton, RIGHT_BUTTON,
-	leftButtonPressed, RIGHT_BUTTON_PRESSED, MIDDLE_BUTTON_PRESSED, passiveHandler,
+	isContentScript, urlNoRedirect, leftButton, middleButton,
+	leftButtonPressed, passiveHandler,
 	minSettingValue, maxSettingValue, autoTune, minVolume, maxVolume,
 	maxAmplifiedVolume, volumeUpKeyStep, volumeDownKeyStep, chatUnloaded,
 	chatHidden, chatPanel, topSide, rightSide, bottomSide, leftSide,

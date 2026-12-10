@@ -427,34 +427,6 @@
 			setInterval(checkUrlChange, 200);
 		}
 
-		// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
-		function waitForHomeLoad() {
-			return new Promise(execute => {
-				if (document.readyState !== 'loading') {
-					execute();
-				} else {
-					document.addEventListener('DOMContentLoaded', function handleHomeLoad() {
-						document.removeEventListener('DOMContentLoaded', handleHomeLoad);
-						execute();
-					});
-				}
-			});
-		}
-
-		// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
-		function waitForPageLoad() {
-			return new Promise(execute => {
-				if (document.readyState === 'complete') {
-					execute();
-				} else {
-					window.addEventListener('load', function handlePageLoad() {
-						window.removeEventListener('load', handlePageLoad);
-						execute();
-					});
-				}
-			});
-		}
-
 		function start() {
 			window.addEventListener('pointerdown', handlePointerDownAndClick, true);
 			window.addEventListener('click', handlePointerDownAndClick, true);

@@ -449,8 +449,8 @@ test('support modules expose their APIs through factories', () => {
 	const modules = {
 		debug: { variable: 'debug', exported: [
 			'exceptionCaught', 'finishAndSendFeedback', 'finishAndSendReport',
-			'finishAndShowMessage', 'saveConvertedSegment', 'saveSegmentList',
-			'saveStreamToken', 'saveTransportStream', 'saveVariantList'
+			'finishAndShowMessage', 'saveSegmentList',
+			'saveStreamToken', 'saveVariantList'
 		] },
 		events: { variable: 'events', exported: [ 'addHandler', 'removeHandler', 'sendEvent' ] },
 		focus: { variable: 'magicianModule', exported: [ 'getState' ] },
@@ -528,7 +528,7 @@ test('Twitch module exposes the integration API through a factory', () => {
 	assert.deepEqual(exported.sort(), [
 		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
 		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
-		'getAbsoluteSegmentListUrl', 'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
+		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
 		'isAdSegment', 'openChat', 'sendAdTrackingData', 'setBackupPlayerType', 'sortVariantList', 'useLoginForBackup',
 		'startCollectingStreamMetadata', 'startInternal'
 	].sort());

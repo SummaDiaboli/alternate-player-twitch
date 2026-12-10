@@ -35,13 +35,6 @@ function finishWork2(errorOrMessageCode) {
 	throw void 0;
 }
 
-function insertIntoPage(insertCallback) {
-	// MV3 fix: Call function directly instead of injecting inline script (CSP violation)
-	insertCallback();
-}
-
-function removeOldVersionLeftovers() {}
-
 wrapErrors(() => {
 	log.logOk(`[content.js] Started ${performance.now().toFixed()}ms ${location.href}`);
 	const pageState = TW5.content.pageState.create();
@@ -55,7 +48,6 @@ wrapErrors(() => {
 		chatTheme.start();
 		return;
 	}
-	removeOldVersionLeftovers();
 	chatTheme.start();
 	navigation.start();
 })();
