@@ -4,7 +4,7 @@ import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { globalIsWorkFinished } from '../shared/state.js';
-import { fullscreenMode, globalExactTimeMs, magicianModule, player, pulseModule, stats } from './app.js';
+import { fullscreen, globalExactTimeMs, focus, playback, pulse, stats } from './app.js';
 import { extensionVersion } from './constants.js';
 import { showElement } from './dom.js';
 import { finishWork } from './lifecycle.js';
@@ -23,7 +23,7 @@ export function createDebug() {
 	const _segmentListsString = [];
 	function showPage() {
 		try {
-			fullscreenMode.disable();
+			fullscreen.disable();
 		} catch (_) {}
 		document.body.textContent = '';
 		for (const elementRef of document.querySelectorAll('link[rel="stylesheet"], style')) {
@@ -34,7 +34,7 @@ export function createDebug() {
 			elementRef.removeAttribute('style');
 			elementRef.removeAttribute('hidden');
 		}
-		return new Promise(execute => {
+		return new Promise(resolve => {
 			const elementRef = document.createElement('iframe');
 			elementRef.src = 'report.html';
 			elementRef.style.position = 'fixed';
@@ -46,7 +46,7 @@ export function createDebug() {
 			elementRef.style.border = '0';
 			elementRef.addEventListener('load', () => {
 				i18n.TranslateDocument(elementRef.contentDocument);
-				execute(elementRef.contentDocument);
+				resolve(elementRef.contentDocument);
 			});
 			document.body.appendChild(elementRef);
 		});
@@ -55,7 +55,7 @@ export function createDebug() {
 		if (shouldSetupBackground) {
 			document.documentElement.classList.add(formId);
 		}
-		for (let toggleElementVisibility, showOrHideElements = document.forms, yMarker = 0; toggleElementVisibility = showOrHideElements[yMarker]; ++yMarker) {
+		for (let toggleElementVisibility, showOrHideElements = document.forms, index = 0; toggleElementVisibility = showOrHideElements[index]; ++index) {
 			if (toggleElementVisibility.id === formId) {
 				showElement(toggleElementVisibility, true);
 				const focusElement = toggleElementVisibility.querySelector('[autofocus]');
@@ -165,9 +165,9 @@ export function createDebug() {
 	}
 	function detectGpu() {
 		try {
-			const oContext = document.createElement('canvas').getContext('webgl');
-			const oExtension = oContext.getExtension('WEBGL_debug_renderer_info');
-			return `${oContext.getParameter(oExtension.UNMASKED_VENDOR_WEBGL)} | ${oContext.getParameter(oExtension.UNMASKED_RENDERER_WEBGL)}`;
+			const gl = document.createElement('canvas').getContext('webgl');
+			const rendererInfo = gl.getExtension('WEBGL_debug_renderer_info');
+			return `${gl.getParameter(rendererInfo.UNMASKED_VENDOR_WEBGL)} | ${gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)}`;
 		} catch (_) {}
 	}
 	function getConnectionParams() {
@@ -195,19 +195,19 @@ export function createDebug() {
 		detectCpuAndMemory(processorAndRam => {
 			showReport({
 				terminationReason: finishReason,
-				extensionVersion3: extensionVersion,
-				daredevil: navigator.userAgent,
-				time2: new Date().toISOString(),
-				address2: window.location.href,
+				extensionVersion,
+				userAgent: navigator.userAgent,
+				time: new Date().toISOString(),
+				address: window.location.href,
 				incognito: chrome.extension.inIncognitoContext,
 				desync: Date.now() - performance.now() - globalExactTimeMs,
-				magician: magicianModule.getState(),
-				pulse: pulseModule.getReportData(),
+				focus: focus.getState(),
+				pulse: pulse.getReportData(),
 				settingsReport: settings.getReportData(),
 				statsReport: stats.getReportData(),
 				languages: getLanguages(),
 				dateSettings: getDateSettings(),
-				connection2: getConnectionParams(),
+				connection: getConnectionParams(),
 				gpu: detectGpu(),
 				cpuAndMemory: processorAndRam,
 				touchPoints: navigator.maxTouchPoints,
@@ -222,7 +222,7 @@ export function createDebug() {
 					availHeight: window.screen.availHeight,
 					colorDepth: window.screen.colorDepth,
 					pixelDepth: window.screen.pixelDepth,
-					orientation: typeof window.screen.orientation == 'object' ? window.screen.orientation.type : void 0,
+					orientation: typeof window.screen.orientation === 'object' ? window.screen.orientation.type : void 0,
 					screenX: window.screenX,
 					screenY: window.screenY,
 					outerWidth: window.outerWidth,
@@ -231,7 +231,7 @@ export function createDebug() {
 					innerHeight: window.innerHeight,
 					devicePixelRatio: window.devicePixelRatio
 				},
-				streamToken2: _streamToken,
+				streamToken: _streamToken,
 				adFreeStreamToken: _adFreeStreamToken,
 				variantList: compactList(_variantList),
 				segmentLists: _segmentListsString.map(compactList),
@@ -255,7 +255,7 @@ export function createDebug() {
 				finishAndShowMessage('J0200');
 			}
 			try {
-				player.showState('logInfo', 'Finishing work');
+				playback.showState('logInfo', 'Finishing work');
 				globalQueue.showState();
 			} catch (_) {}
 			finishWork(false);

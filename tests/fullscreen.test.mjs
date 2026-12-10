@@ -32,7 +32,7 @@ async function createFullscreen() {
 		leftButton: 0,
 		log: { logOk() {}, logInfo() {}, logError() {} },
 		autoHide: { hide() {} },
-		pictureInPictureModule: { disableControl() {} },
+		pictureInPicture: { disableControl() {} },
 		events: { sendEvent: (name, data) => sentEvents.push([ name, data ]) },
 		updateButton: (id, state) => buttonStates.push([ id, state ])
 	});
@@ -43,10 +43,10 @@ async function createFullscreen() {
 
 test('a standalone player fullscreens its own player and chat', async () => {
 	const { fullscreen, requests } = await createFullscreen();
-	fullscreen.toggle2();
+	fullscreen.toggle();
 	assert.deepEqual(requests, [ 'request' ]);
-	assert.equal(fullscreen.isEnabled2(), true);
-	fullscreen.toggle2();
+	assert.equal(fullscreen.isFullscreen(), true);
+	fullscreen.toggle();
 	assert.deepEqual(requests, [ 'request', 'exit' ]);
 });
 
@@ -54,13 +54,13 @@ test('a split stream asks the split view to go fullscreen instead of fullscreeni
 	const { fullscreen, requests } = await createFullscreen();
 	const asked = [];
 	fullscreen.delegateToParent(shouldEnable => asked.push(shouldEnable));
-	fullscreen.toggle2();
+	fullscreen.toggle();
 	assert.deepEqual(asked, [ true ]);
 	assert.deepEqual(requests, [], 'the stream itself is not fullscreened');
-	assert.equal(fullscreen.isEnabled2(), false, 'nothing changes until the split view reports it');
+	assert.equal(fullscreen.isFullscreen(), false, 'nothing changes until the split view reports it');
 	fullscreen.setRemoteState(true);
-	assert.equal(fullscreen.isEnabled2(), true);
-	fullscreen.toggle2();
+	assert.equal(fullscreen.isFullscreen(), true);
+	fullscreen.toggle();
 	assert.deepEqual(asked, [ true, false ]);
 	assert.equal(fullscreen.disable(), true);
 	assert.deepEqual(asked, [ true, false, false ]);
@@ -89,9 +89,9 @@ test('a split stream updates its button and listeners when the split view change
 test('the real fullscreen module has everything the split view calls on it', async () => {
 	const { fullscreen } = await createFullscreen();
 	// tests/split.test.mjs uses a stand-in, so check the stand-in's calls against the real API.
-	const called = new Set([ ...read('src/player/split.js').matchAll(/fullscreenMode\.(\w+)\(/g) ].map(match => match[1]));
+	const called = new Set([ ...read('src/player/split.js').matchAll(/fullscreen\.(\w+)\(/g) ].map(match => match[1]));
 	assert.ok(called.size > 0);
 	for (const name of called) {
-		assert.equal(typeof fullscreen[name], 'function', `fullscreenMode.${name} is used by split.js`);
+		assert.equal(typeof fullscreen[name], 'function', `fullscreen.${name} is used by split.js`);
 	}
 });

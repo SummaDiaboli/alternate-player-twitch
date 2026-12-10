@@ -3,9 +3,9 @@ import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { setRaidPausePending } from '../shared/state.js';
-import { control, debug, events, globalExactTimeMs, loader, notification, player, splitModule } from './app.js';
+import { controls, debug, events, globalExactTimeMs, loader, notification, playback, split } from './app.js';
 import { getAllCookies, getCurrentTabId, removeCookie } from './browser.js';
-import { metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
+import { ACCESS_DENIED, metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
 import { openAddressInNewTab } from './dom.js';
 import { cancelPromise, chain, wait } from './utils.js';
 import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
@@ -36,7 +36,7 @@ export function createTwitch() {
 	let _isRaidHandled = false;
 	let _isSiteDarkTheme = false;
 	function isPlaybackPaused() {
-		const state = control.getState();
+		const state = controls.getState();
 		const mediaElement = /** @type {HTMLMediaElement} */ (document.getElementById('eye'));
 		return state === stoppedState || state === repeatState && !!mediaElement && mediaElement.paused;
 	}
@@ -44,11 +44,11 @@ export function createTwitch() {
 		if (_isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
 			return;
 		}
-		if (splitModule && splitModule.isChild()) {
+		if (split && split.isChild()) {
 			return;
 		}
-		if (splitModule && splitModule.isParent()) {
-			splitModule.handleRaid(channelCode);
+		if (split && split.isParent()) {
+			split.handleRaid(channelCode);
 			return;
 		}
 		_isRaidHandled = true;
@@ -102,7 +102,7 @@ export function createTwitch() {
 		const WAIT_FOR_TOKEN = 3e4;
 		if (getGqlToken._promise === null) {
 			const generation = ++getGqlToken._generation;
-			getGqlToken._promise = new Promise((execute, reject) => {
+			getGqlToken._promise = new Promise((resolve, reject) => {
 				log.logOk('[Twitch] Inserting frame to request GQL token');
 				const frame = document.createElement('iframe');
 				frame.src = 'https://www.twitch.tv/popout/?tw5gqltoken=1';
@@ -121,7 +121,7 @@ export function createTwitch() {
 					frame.remove();
 					gqlTokenFrame = null;
 					getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
-					reject('ОТКАЗАНО_В_ДОСТУПЕ');
+					reject(ACCESS_DENIED);
 				}), WAIT_FOR_TOKEN);
 				getGqlToken.onGqlTokenChanged = (() => {
 					if (generation === getGqlToken._generation && _gqlToken !== '') {
@@ -129,7 +129,7 @@ export function createTwitch() {
 						frame.remove();
 						gqlTokenFrame = null;
 						getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
-						execute(_gqlToken);
+						resolve(_gqlToken);
 					}
 				});
 			});
@@ -158,7 +158,7 @@ export function createTwitch() {
 		let promise;
 		if (shouldSendGqlToken) {
 			if (_gqlToken !== '' && _gqlTokenExpiresAt > Date.now()) {
-				log.logInfo(`[Twitch] GQL token expires in ${log.F0((_gqlTokenExpiresAt - Date.now()) / 1e3)}s`);
+				log.logInfo(`[Twitch] GQL token expires in ${log.fixed((_gqlTokenExpiresAt - Date.now()) / 1e3, 0)}s`);
 				requestHeaders['Client-Integrity'] = _gqlToken;
 				promise = Promise.resolve();
 			} else {
@@ -180,7 +180,7 @@ export function createTwitch() {
 					clearGqlToken();
 				}
 				if (!shouldSendGqlToken) {
-					throw 'ОТКАЗАНО_В_ДОСТУПЕ';
+					throw ACCESS_DENIED;
 				}
 				if (requestHeaders['Client-Integrity'] !== _gqlToken && _gqlToken !== '') {
 					requestHeaders['Client-Integrity'] = _gqlToken;
@@ -209,7 +209,7 @@ export function createTwitch() {
 						if (requestHeaders['Client-Integrity'] === _gqlToken && _gqlToken !== '') {
 							clearGqlToken();
 						}
-						throw 'ОТКАЗАНО_В_ДОСТУПЕ';
+						throw ACCESS_DENIED;
 					}
 					log.logError(result.errors.some(({message}) => message === 'service timeout') ? '[Twitch] GQL server busy' : '[Twitch] Unknown errors in GQL response');
 				}
@@ -247,7 +247,7 @@ export function createTwitch() {
 				subscriptionCount: subscriptionNotSubscribed
 			});
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				console.error(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 				log.logError(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 				notification.showButt();
@@ -282,7 +282,7 @@ export function createTwitch() {
 				subscriptionCount
 			});
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				console.error(`[Twitch] Failed to follow channel. ${reasonValue}`);
 				log.logError(`[Twitch] Failed to follow channel. ${reasonValue}`);
 				notification.showButt();
@@ -311,18 +311,18 @@ export function createTwitch() {
 		}).then(resultsMap => {
 			for (const result of resultsMap) {
 				if (result.errors || !result.data || !result.data.recordAdEvent || result.data.recordAdEvent.error) {
-					throw `Server could not complete the operation: ${log.O(result)}`;
+					throw `Server could not complete the operation: ${log.describe(result)}`;
 				}
 			}
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to send ad tracking data. ${reasonValue}`);
 			} else {
 				debug.exceptionCaught(reasonValue);
 			}
 		});
 	}
-	function createAdEvent(eventName2, segmentList, quarterNumber) {
+	function createAdEvent(eventName, segmentList, quarterNumber) {
 		const details = {
 			stitched: true,
 			player_mute: true,
@@ -330,7 +330,7 @@ export function createTwitch() {
 			visible: true,
 			roll_type: segmentList.adType.toLowerCase()
 		};
-		switch (eventName2) {
+		switch (eventName) {
 		  case 'video_ad_quartile_complete':
 			details.quartile = quarterNumber;
 
@@ -360,7 +360,7 @@ export function createTwitch() {
 				}
 			}`, {
 			input: {
-				eventName: eventName2,
+				eventName,
 				eventPayload: JSON.stringify(details),
 				radToken: segmentList.adToken
 			}
@@ -412,7 +412,7 @@ export function createTwitch() {
 				try {
 					urls.set(playerType, createOptionListUrl(token, signature, false, true));
 				} catch (reasonValue) {
-					if (typeof reasonValue != 'string') {
+					if (typeof reasonValue !== 'string') {
 						throw reasonValue;
 					}
 					urls.set(playerType, reasonValue);
@@ -428,7 +428,7 @@ export function createTwitch() {
 		if (!isAdFree) {
 			const expiresIn = getAbsoluteOptionListUrl._expiresAt - performance.now();
 			if (expiresIn > 0) {
-				log.logInfo(`[Twitch] Stream token expires in ${log.F0(expiresIn / 1e3)}s`);
+				log.logInfo(`[Twitch] Stream token expires in ${log.fixed(expiresIn / 1e3, 0)}s`);
 				return Promise.resolve(getAbsoluteOptionListUrl._url);
 			}
 		}
@@ -510,7 +510,7 @@ export function createTwitch() {
 		return '0000000000000000' + (settings.get('randomNumber') || .1).toFixed(16).slice(2);
 	}
 	function parseCookie(actionIndex, {name, domain, path, value}) {
-		if (actionIndex === 3 || typeof value != 'string') {
+		if (actionIndex === 3 || typeof value !== 'string') {
 			value = '';
 		}
 		switch (name) {
@@ -619,19 +619,19 @@ export function createTwitch() {
 			if (!result.data) {
 				throw 'No metadata in server response';
 			}
-			const oUser = result.data.user;
-			if (!oUser) {
+			const user = result.data.user;
+			if (!user) {
 				debug.finishAndShowMessage('J0203');
 			}
-			assert(oUser.id === _channelId);
-			const { channel, subscriptionCount } = readChannelMetadata(oUser, _channelCode);
+			assert(user.id === _channelId);
+			const { channel, subscriptionCount } = readChannelMetadata(user, _channelCode);
 			events.sendEvent('twitch-channel-metadata-received', channel);
 			events.sendEvent('twitch-viewer-metadata-received', {
 				name: _viewerName,
 				subscriptionCount
 			});
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to get channel metadata. ${reasonValue}`);
 				events.sendEvent('twitch-channel-metadata-received', {
 					name: _channelCode,
@@ -651,7 +651,7 @@ export function createTwitch() {
 	}
 	function updateStreamMetadata(promiseCancellation, delay) {
 		assert(_channelId);
-		log.logInfo(`[Twitch] Stream metadata loading will start in ${log.F0(delay)}ms`);
+		log.logInfo(`[Twitch] Stream metadata loading will start in ${log.fixed(delay, 0)}ms`);
 		wait(promiseCancellation, delay).then(() => {
 			return sendGqlRequest(promiseCancellation, `query($id: ID!, $all: Boolean!) {
 					user(id: $id) {
@@ -678,42 +678,42 @@ export function createTwitch() {
 				all: _streamId === ''
 			}, false, false, true, 'stream metadata');
 		}).then(result => {
-			const oUser = chain(result.data, 'user');
-			const channelCode = chain(oUser, 'login');
+			const user = chain(result.data, 'user');
+			const channelCode = chain(user, 'login');
 			if (channelCode !== _channelCode && isNonEmptyString(channelCode)) {
 				log.logError(`[Twitch] New channel code ${channelCode}`);
 				location.replace(`?channel=${encodeURIComponent(channelCode)}`);
 				return;
 			}
 			const metadata = {
-				viewerCount: chain(oUser, 'stream', 'viewersCount')
+				viewerCount: chain(user, 'stream', 'viewersCount')
 			};
-			const streamId = chain(oUser, 'stream', 'id');
+			const streamId = chain(user, 'stream', 'id');
 			if (_streamId === '' && isNonEmptyString(streamId)) {
 				log.logOk(`[Twitch] Stream ID ${streamId}`);
 				_streamId = streamId;
 				startWatchingView();
-				const recordId = chain(oUser, 'stream', 'archiveVideo', 'id');
+				const recordId = chain(user, 'stream', 'archiveVideo', 'id');
 				_recordUrl = isNonEmptyString(recordId) ? getRecordingUrl(recordId) : '';
-				const streamType = chain(oUser, 'stream', 'type');
+				const streamType = chain(user, 'stream', 'type');
 				metadata.streamType = streamType === 'live' ? 'live' : streamType === 'rerun' ? 'replay' : null;
 			}
 			if (_streamId === '' || _streamId === streamId) {
-				const streamTitle = chain(oUser, 'broadcastSettings', 'title');
-				if (typeof streamTitle == 'string') {
+				const streamTitle = chain(user, 'broadcastSettings', 'title');
+				if (typeof streamTitle === 'string') {
 					metadata.streamTitle = streamTitle.trim() || getMessageText('J0103');
 				}
-				metadata.gameTitle = chain(oUser, 'broadcastSettings', 'game', 'displayName');
-				const gameAddress = chain(oUser, 'broadcastSettings', 'game', 'slug');
+				metadata.gameTitle = chain(user, 'broadcastSettings', 'game', 'displayName');
+				const gameAddress = chain(user, 'broadcastSettings', 'game', 'slug');
 				if (gameAddress) {
 					metadata.gameAddress = getCategoryUrl(gameAddress);
 				}
-				metadata.streamDuration = performance.now() + globalExactTimeMs - Date.parse(chain(oUser, 'stream', 'createdAt'));
+				metadata.streamDuration = performance.now() + globalExactTimeMs - Date.parse(chain(user, 'stream', 'createdAt'));
 			}
 			events.sendEvent('twitch-stream-metadata-received', metadata);
 			updateStreamMetadata(promiseCancellation, streamMetadataUpdateInterval);
 		}).catch(wrapErrors(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to load stream metadata. ${reasonValue}`);
 				updateStreamMetadata(promiseCancellation, streamMetadataUpdateInterval / 2);
 			} else if (reasonValue === cancelPromise.reason) {
@@ -768,7 +768,7 @@ export function createTwitch() {
 			}
 		} ])));
 		loader.load(null, 'POST', _viewTrackingUrl, metadataLoadMaxDuration, null, sendOptions, 'view tracking', false, 'none').catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to send view tracking data. ${reasonValue}`);
 			} else {
 				debug.exceptionCaught(reasonValue);
@@ -780,7 +780,7 @@ export function createTwitch() {
 			log.logError('[Twitch] Recording URL unknown');
 			return '';
 		}
-		const positionNumber = player.getStreamPlaybackPosition(false);
+		const positionNumber = playback.getStreamPlaybackPosition(false);
 		if (positionNumber === -1) {
 			log.logInfo('[Twitch] Recording URL created without playback position');
 			return _recordUrl;
@@ -788,7 +788,7 @@ export function createTwitch() {
 		return `${_recordUrl}?t=${Math.floor(positionNumber / 60 / 60)}h${Math.floor(positionNumber / 60 % 60)}m${Math.floor(positionNumber % 60)}s`;
 	}
 	function createClip() {
-		const positionNumber = player.getStreamPlaybackPosition(true);
+		const positionNumber = playback.getStreamPlaybackPosition(true);
 		if (_streamId === '' || positionNumber <= 0) {
 			log.logError(`[Twitch] Insufficient data to create clip StreamId=${_streamId} Position=${positionNumber}`);
 			notification.showButt();
@@ -806,8 +806,8 @@ export function createTwitch() {
 		if (optionList.watchTrackingUrl) {
 			_viewTrackingUrl = optionList.watchTrackingUrl;
 		}
-		optionList.options.sort((variant1Obj, variant2) => {
-			switch (variant1Obj.identifier) {
+		optionList.options.sort((variantA, variantB) => {
+			switch (variantA.identifier) {
 			  case 'chunked':
 				return -1;
 
@@ -815,7 +815,7 @@ export function createTwitch() {
 				return 1;
 
 			  default:
-				return variant2.bitrateKbps - variant1Obj.bitrateKbps;
+				return variantB.bitrateKbps - variantA.bitrateKbps;
 			}
 		});
 		return optionList;

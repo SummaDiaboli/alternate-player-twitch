@@ -1,13 +1,13 @@
 import { element, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
-import { debug, events, notification, volumeBoostModule } from './app.js';
+import { debug, events, notification, volumeBoost } from './app.js';
 import { showElement } from './dom.js';
 
 export function createAudioDevices() {
 	const defaultDevice = 'default';
 	const COMMUNICATION_DEVICE = 'communications';
-	let _oMediaElement = null;
+	let _mediaElement = null;
 	function refreshDevicesAndSelect() {
 		const deviceListElement = element('audio-devices-list');
 		log.logOk('[AudioDevices] Getting media device list');
@@ -18,8 +18,8 @@ export function createAudioDevices() {
 				return;
 			}
 			deviceListElement.length = 0;
-			log.logInfo(`[AudioDevices] Current device ${_oMediaElement.sinkId}`);
-			const currentDeviceName = _oMediaElement.sinkId === defaultDevice ? '' : _oMediaElement.sinkId;
+			log.logInfo(`[AudioDevices] Current device ${_mediaElement.sinkId}`);
+			const currentDeviceName = _mediaElement.sinkId === defaultDevice ? '' : _mediaElement.sinkId;
 			const savedDeviceName = settings.get('audioDeviceId');
 			let deviceCount = 0, actualDeviceCount = 0;
 			let hasDefaultDevice = false, hasCurrentDevice = currentDeviceName === '', hasSavedDevice = savedDeviceName === '';
@@ -61,9 +61,9 @@ export function createAudioDevices() {
 				}
 				if (selectionName !== void 0) {
 					log.logOk(`[AudioDevices] Selecting device ${selectionName}`);
-					return _oMediaElement.setSinkId(selectionName).then(() => {
+					return _mediaElement.setSinkId(selectionName).then(() => {
 						log.logInfo('[AudioDevices] Device selected');
-						volumeBoostModule.selectDevice(selectionName);
+						volumeBoost.selectDevice(selectionName);
 						deviceListElement.value = selectionName;
 					}, reasonValue => {
 						log.logError(`[AudioDevices] Failed to select device: ${reasonValue}`);
@@ -112,10 +112,10 @@ export function createAudioDevices() {
 	const handleDeviceSelect = wrapErrors(event => {
 		if (event.target.selectedIndex !== -1) {
 			const selectionName = event.target.value;
-			log.logOk(`[AudioDevices] Selecting device ${selectionName} instead of ${_oMediaElement.sinkId}`);
-			_oMediaElement.setSinkId(selectionName).then(() => {
+			log.logOk(`[AudioDevices] Selecting device ${selectionName} instead of ${_mediaElement.sinkId}`);
+			_mediaElement.setSinkId(selectionName).then(() => {
 				log.logInfo('[AudioDevices] Device selected');
-				volumeBoostModule.selectDevice(selectionName);
+				volumeBoost.selectDevice(selectionName);
 				settings.set('audioDeviceId', selectionName);
 			}, reasonValue => {
 				log.logError(`[AudioDevices] Failed to select device: ${reasonValue}`);
@@ -124,12 +124,12 @@ export function createAudioDevices() {
 			}).catch(debug.exceptionCaught);
 		}
 	});
-	function startInternal(oMediaElement) {
-		if (_oMediaElement) {
+	function startInternal(mediaElement) {
+		if (_mediaElement) {
 			return;
 		}
-		_oMediaElement = oMediaElement;
-		if (!('setSinkId' in _oMediaElement)) {
+		_mediaElement = mediaElement;
+		if (!('setSinkId' in _mediaElement)) {
 			log.logError('[AudioDevices] Browser does not support MediaElement.setSinkId');
 			return;
 		}

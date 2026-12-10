@@ -14,15 +14,15 @@ export function createPulse() {
 	let _timestampMs;
 	const assertHeartbeat = wrapErrors(() => {
 		const time = performance.now();
-		const dateValue2 = Date.now();
+		const nowMs = Date.now();
 		const timeDriftMs = time - _timeMs - checkIntervalMs;
-		const dateDeviation = dateValue2 - _timestampMs - (time - _timeMs);
+		const dateDeviation = nowMs - _timestampMs - (time - _timeMs);
 		if (timeDriftMs < MIN_TIME_DEVIATION || timeDriftMs > MAX_TIME_DEVIATION || Math.abs(dateDeviation) > MAX_DATE_DEVIATION) {
-			log.logError(`[Pulse] ${log.F0(timeDriftMs)} ${log.F0(dateDeviation)}`);
+			log.logError(`[Pulse] ${log.fixed(timeDriftMs, 0)} ${log.fixed(dateDeviation, 0)}`);
 		}
 		_maxDeviationMs = Math.max(_maxDeviationMs, timeDriftMs);
 		_timeMs = time;
-		_timestampMs = dateValue2;
+		_timestampMs = nowMs;
 		_timer = setTimeout(assertHeartbeat, checkIntervalMs);
 	});
 	function handleStateChange(stateNumber) {

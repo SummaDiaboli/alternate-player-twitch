@@ -1,8 +1,8 @@
 import { assert, clampStringLength, thisNumber, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
-import { Twitch, control, debug, events, loader, notification, stats } from './app.js';
-import { SEGMENT_LIST_LOAD_TIMEOUT, VARIANT_LIST_LOAD_TIMEOUT, processingAwaitingLoad, processingLoaded, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
+import { twitch, controls, debug, events, loader, notification, stats } from './app.js';
+import { ACCESS_DENIED, LIST_ENDED, SEGMENT_LIST_LOAD_TIMEOUT, VARIANT_LIST_LOAD_TIMEOUT, processingAwaitingLoad, processingLoaded, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
 import { parseList, thisListEndsWithAd } from './hlsParser.js';
 import { globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';
 import { cancelPromise, wait } from './utils.js';
@@ -80,9 +80,9 @@ export function createVariants() {
 		_update(promiseCancellation, delay) {
 			assert(thisNumber(delay));
 			if (delay >= minListsUpdateInterval || delay === -Infinity) {
-				log.logInfo(`[List] List updates ${+this._isAdFree} will start in ${log.F0(delay)}ms`);
+				log.logInfo(`[List] List updates ${+this._isAdFree} will start in ${log.fixed(delay, 0)}ms`);
 			} else {
-				log.logError(`[List] List updates ${+this._isAdFree} will start in ${minListsUpdateInterval}ms instead of ${log.F0(delay)}ms`);
+				log.logError(`[List] List updates ${+this._isAdFree} will start in ${minListsUpdateInterval}ms instead of ${log.fixed(delay, 0)}ms`);
 				delay = minListsUpdateInterval;
 			}
 			this._isWaiting = true;
@@ -129,7 +129,7 @@ export function createVariants() {
 						stats.segmentsQueued(0, 0);
 					}
 					if (segmentList.isEndOfList) {
-						throw 'КОНЕЦ_СПИСКА';
+						throw LIST_ENDED;
 					}
 					updateIntervalMs = adPlaylistUpdateInterval;
 				} else {
@@ -142,7 +142,7 @@ export function createVariants() {
 				this._update(promiseCancellation, updateStart + updateIntervalMs - performance.now());
 				loader.loadNextSegment();
 			}).catch(wrapErrors(reasonValue => {
-				if (typeof reasonValue == 'string') {
+				if (typeof reasonValue === 'string') {
 					this._listNotUpdated(promiseCancellation, reasonValue);
 					loader.loadNextSegment();
 				} else if (reasonValue === cancelPromise.reason) {
@@ -156,7 +156,7 @@ export function createVariants() {
 		// a new playlist session.
 		_openSession(promiseCancellation, backupType, variantListUrl) {
 			let absoluteVariantListUrl;
-			const urlPromise = variantListUrl ? Promise.resolve(variantListUrl) : Twitch.getAbsoluteOptionListUrl(promiseCancellation, false, this._isAdFree, backupType);
+			const urlPromise = variantListUrl ? Promise.resolve(variantListUrl) : twitch.getAbsoluteOptionListUrl(promiseCancellation, false, this._isAdFree, backupType);
 			return urlPromise.then(resultText => {
 				absoluteVariantListUrl = resultText;
 				return loader.loadText(promiseCancellation, absoluteVariantListUrl, VARIANT_LIST_LOAD_TIMEOUT, `variant list ${+this._isAdFree}${backupType ? ` ${backupType}` : ''}`, false);
@@ -165,7 +165,7 @@ export function createVariants() {
 					debug.saveVariantList(resultText);
 				}
 				const { streamId, watchTrackingUrl, options } = parseList(true, absoluteVariantListUrl, resultText);
-				const optionList = Twitch.sortVariantList({
+				const optionList = twitch.sortVariantList({
 					streamId,
 					sessionId: _sessionId++,
 					watchTrackingUrl,
@@ -181,7 +181,7 @@ export function createVariants() {
 		}
 		_isStaleSegmentList(optionList, segmentList, selectedOption) {
 			const sessionSwitchThreshold = 5;
-			assert(this.optionList === null == (this.segmentList === null));
+			assert((this.optionList === null) === (this.segmentList === null));
 			if (segmentList.segments.length === 0) {
 				log.logError(`[List] Segment list ${+this._isAdFree} is empty`);
 				return true;
@@ -190,8 +190,8 @@ export function createVariants() {
 				return false;
 			}
 			assert(!(this.optionList.streamId !== optionList.streamId && this.optionList.sessionId === optionList.sessionId));
-			if (this.segmentList.nTargetDuration !== segmentList.nTargetDuration) {
-				log.logError(`[List] In list ${+this._isAdFree}, target duration changed ${this.segmentList.nTargetDuration} ==> ${segmentList.nTargetDuration}`);
+			if (this.segmentList.targetDuration !== segmentList.targetDuration) {
+				log.logError(`[List] In list ${+this._isAdFree}, target duration changed ${this.segmentList.targetDuration} ==> ${segmentList.targetDuration}`);
 			}
 			if (this.selectedOption !== null) {
 				const difference = segmentList.sequenceNumber - this.segmentList.sequenceNumber;
@@ -231,22 +231,22 @@ export function createVariants() {
 		}
 		_segmentListUpdated(isShortenedInterval) {
 			const isListEndingWithAd = thisListEndsWithAd(this.segmentList);
-			Twitch.sendAdTrackingData(isListEndingWithAd ? this.segmentList : null);
+			twitch.sendAdTrackingData(isListEndingWithAd ? this.segmentList : null);
 			if (!_isAdPlaying || !isListEndingWithAd) {
 				isShortenedInterval = enqueueSegments(this.optionList, this.segmentList, this.selectedOption) || isShortenedInterval;
 			}
 			if (this.segmentList.isEndOfList) {
-				throw 'КОНЕЦ_СПИСКА';
+				throw LIST_ENDED;
 			}
 			setAdState(isListEndingWithAd);
 			return isListEndingWithAd ? adPlaylistUpdateInterval : getSegmentListUpdateInterval(this.segmentList, isShortenedInterval);
 		}
 		_listNotUpdated(promiseCancellation, reasonText) {
-			if (reasonText === 'ОТКАЗАНО_В_ДОСТУПЕ') {
-				control.stopWatchingStream();
+			if (reasonText === ACCESS_DENIED) {
+				controls.stopWatchingStream();
 				notification.showButt();
 			} else {
-				log[reasonText === 'КОНЕЦ_СПИСКА' ? 'logOk' : 'logError'](`[List] Stream ended. ${reasonText}`);
+				log[reasonText === LIST_ENDED ? 'logOk' : 'logError'](`[List] Stream ended. ${reasonText}`);
 				endStream();
 				this._update(promiseCancellation, getVariantListUpdateInterval());
 			}
@@ -337,7 +337,7 @@ export function createVariants() {
 				this._hasRacedThisBreak = true;
 			} else if (this._hasRacedSinceStart) {
 				// Renewing in the background: its preroll plays out unseen, so one type is enough.
-				return super._openSession(promiseCancellation, Twitch.getBackupPlayerType());
+				return super._openSession(promiseCancellation, twitch.getBackupPlayerType());
 			}
 			// The first session of a stream races too: the stream may start with an ad, and the
 			// winner becomes the type used for background sessions.
@@ -349,9 +349,9 @@ export function createVariants() {
 		// the next type only when the previous one has an ad, fails, or is slow to answer.
 		// Resolves with the first session without an ad; if all have one, the most preferred.
 		_raceSessions(promiseCancellation) {
-			const types = Twitch.getBackupPlayerTypes();
+			const types = twitch.getBackupPlayerTypes();
 			const raceStart = performance.now();
-			return Twitch.getBackupOptionListUrls(promiseCancellation, types).then(urls => new Promise((resolve, reject) => {
+			return twitch.getBackupOptionListUrls(promiseCancellation, types).then(urls => new Promise((resolve, reject) => {
 				log.logInfo(`[List] Trying backup player types: ${types.join(', ')}`);
 				// One cancellation per request: a cancelPromise holds a single abort handler.
 				const childCancellations = [];
@@ -397,7 +397,7 @@ export function createVariants() {
 						}
 					}, reasonValue => {
 						results[index] = { reasonValue };
-						if (typeof reasonValue == 'string') {
+						if (typeof reasonValue === 'string') {
 							log.logError(`[List] Backup player type ${type} failed. ${reasonValue}`);
 							startNext();
 						} else if (reasonValue !== cancelPromise.reason) {
@@ -426,8 +426,8 @@ export function createVariants() {
 					this._hasSessionShownLive = true;
 					return fallback;
 				}
-				log.logOk(`[List] Backup player type ${session.playerType} chosen in ${log.F0(performance.now() - raceStart)}ms${session.endsWithAd ? ', all types have ads' : ''}`);
-				Twitch.setBackupPlayerType(session.playerType);
+				log.logOk(`[List] Backup player type ${session.playerType} chosen in ${log.fixed(performance.now() - raceStart, 0)}ms${session.endsWithAd ? ', all types have ads' : ''}`);
+				twitch.setBackupPlayerType(session.playerType);
 				// If every type had an ad, racing again right away would only find fresh prerolls.
 				session.optionList.wasRaced = true;
 				return session;
@@ -457,7 +457,7 @@ export function createVariants() {
 			}
 			if (!isListEndingWithAd && !this._hasSessionShownLive) {
 				this._hasSessionShownLive = true;
-				log.logOk(`[List] Backup playlist ${this.optionList.playerType} is live, session age ${log.F0((performance.now() - this.optionList.loadedAt) / 1e3)}s`);
+				log.logOk(`[List] Backup playlist ${this.optionList.playerType} is live, session age ${log.fixed((performance.now() - this.optionList.loadedAt) / 1e3, 0)}s`);
 			}
 			if (!this._isActive) {
 				if (performance.now() - this.optionList.loadedAt > backupSessionMaxAge) {
@@ -494,7 +494,7 @@ export function createVariants() {
 			}
 			isShortenedInterval = enqueueSegments(this.optionList, this.segmentList, this.selectedOption) || isShortenedInterval;
 			if (this.segmentList.isEndOfList) {
-				throw 'КОНЕЦ_СПИСКА';
+				throw LIST_ENDED;
 			}
 			return getSegmentListUpdateInterval(this.segmentList, isShortenedInterval);
 		}
@@ -505,7 +505,7 @@ export function createVariants() {
 			// only refusals count (e.g. a subscriber-only stream), not network errors or timeouts,
 			// and only while the stream is live: an offline channel fails too.
 			if (/^Server returned code 40[13]\b/.test(reasonText) && _state === streamStartState && ++this._failureCount >= 2) {
-				Twitch.useLoginForBackup();
+				twitch.useLoginForBackup();
 			}
 			this.clearAll();
 			this._update(promiseCancellation, this._isActive ? adPlaylistUpdateInterval : backupWarmInterval);
@@ -538,7 +538,7 @@ export function createVariants() {
 			}
 		}
 		if (!isAdPlaying) {
-			Twitch.sendAdTrackingData(null);
+			twitch.sendAdTrackingData(null);
 		}
 	}
 	let _addedStreamId;
@@ -693,10 +693,10 @@ export function createVariants() {
 		}
 		if (segmentCount !== 0) {
 			averageSegmentDurationMs = listDurationMs / segmentCount;
-			log.logInfo(`[List] SegmentDurations=${log.F2(minSegmentDuration)}<${log.F2(averageSegmentDurationMs)}<${log.F2(maxSegmentDuration)} ListDuration=${log.F1(listDurationMs)} NotToLoad=${segmentList.segments.length - segmentCount}`);
+			log.logInfo(`[List] SegmentDurations=${log.fixed(minSegmentDuration, 2)}<${log.fixed(averageSegmentDurationMs, 2)}<${log.fixed(maxSegmentDuration, 2)} ListDuration=${log.fixed(listDurationMs, 1)} NotToLoad=${segmentList.segments.length - segmentCount}`);
 		} else {
-			averageSegmentDurationMs = minSegmentDuration = maxSegmentDuration = Math.max(segmentList.nTargetDuration / 3, 1);
-			log.logError(`[List] Estimated segment duration ${log.F1(averageSegmentDurationMs)}`);
+			averageSegmentDurationMs = minSegmentDuration = maxSegmentDuration = Math.max(segmentList.targetDuration / 3, 1);
+			log.logError(`[List] Estimated segment duration ${log.fixed(averageSegmentDurationMs, 1)}`);
 		}
 		return isShortenedInterval ? averageSegmentDurationMs / 2 * 1e3 : averageSegmentDurationMs * 1e3 - 16;
 	}

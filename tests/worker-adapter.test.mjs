@@ -34,7 +34,7 @@ test('worker log severities map legacy wire values to English log methods', () =
 		assert.match(worker, new RegExp(`Добавить\\('${legacy}',`));
 		assert.match(workerAdapter, new RegExp(`\\[\\s*'${legacy}',\\s*'${english}'\\s*\\]`));
 	}
-	assert.match(playerCode, /getWorkerLogSeverityName\(importance\[yMarker\]\)/);
+	assert.match(playerCode, /getWorkerLogSeverityName\(importance\[index\]\)/);
 });
 
 test('worker segment fields are translated at the player boundary', () => {
@@ -49,7 +49,7 @@ test('worker segment fields are translated at the player boundary', () => {
 	}
 	assert.match(playerCode, /_worker\.postMessage\(toWorkerSegment\(segment\)/);
 	assert.doesNotMatch(playerCode, /_worker\.postMessage\(segment\b/);
-	assert.match(playerCode, /fromWorkerSegment\(dataModule\[1\]\)/);
+	assert.match(playerCode, /fromWorkerSegment\(message\[1\]\)/);
 	assert.match(playerCode, /fromWorkerData\(workerSegment\.dataValue\)/);
 	assert.doesNotMatch(playerCode, /hasOwnProperty\('мбМедиасегмент'\)/);
 	assert.match(read('src/player/converter.js'), /^import \{ [^}]*toWorkerSegment[^}]* \} from '\.\/workerAdapter\.js';$/m);

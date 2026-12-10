@@ -29,7 +29,7 @@ async function loadResizer(options = {}) {
 		events: { addHandler: (name, handler) => handlers.set(name, handler) },
 		settings: { set: (name, value) => { saved[name] = value; }, get: name => options.stored?.[name] },
 		connectPlayerUi() {},
-		draggerModule: { cancelDrag: id => cancelled.push(id) }
+		dragger: { cancelDrag: id => cancelled.push(id) }
 	});
 	const { createResizer } = await loadModule(context, 'src/player/split/resizers.js');
 	const applied = [];

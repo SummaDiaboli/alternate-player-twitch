@@ -18,13 +18,13 @@ test('shared modules export their APIs', async () => {
 // `create: true` means the test builds an instance; the others have side effects at creation, so their
 // returned names are read from the source.
 const playerModules = {
-	playback: { name: 'player', create: true, api: [
+	playback: { name: 'playback', create: true, api: [
 		'addNextSegment', 'applyVolume', 'getBufferFill', 'getDroppedFrameCount',
 		'getStreamPlaybackPosition', 'reload', 'seekReplayBack', 'seekReplayForward',
 		'setReplaySpeed', 'showState', 'start', 'stop', 'togglePause'
 	] },
-	variants: { name: 'listModule', create: true, api: [ 'setStreamVariant', 'start', 'stop' ] },
-	controls: { name: 'control', api: [
+	variants: { name: 'variants', create: true, api: [ 'setStreamVariant', 'start', 'stop' ] },
+	controls: { name: 'controls', api: [
 		'getReplaySpeed', 'getState', 'setState', 'start',
 		'stopWatchingStream', 'updateTrackCount', 'updateVolume'
 	] },
@@ -32,7 +32,7 @@ const playerModules = {
 		'applyPanelPosition', 'applyUrl', 'restore',
 		'saveAndApplyClosedPanelState', 'togglePanelState', 'togglePanelPosition'
 	] },
-	split: { name: 'splitModule', create: true, alsoExports: [ 'splitAudio' ], api: [
+	split: { name: 'split', create: true, alsoExports: [ 'splitAudio' ], api: [
 		'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
 	] },
 	stats: { name: 'stats', create: true, globals: 'var events = { addHandler() {} };', api: [
@@ -43,30 +43,30 @@ const playerModules = {
 		'segmentsSkipped', 'someDataDownloaded', 'start', 'updateBufferFullness', 'updateValue',
 		'fmp4FormatReceived'
 	] },
-	theme: { name: 'themeModule', create: true, api: [ 'start' ] },
-	news: { name: 'newsModule', create: true, api: [ 'openHelp', 'openNews', 'start' ] },
+	theme: { name: 'theme', create: true, api: [ 'start' ] },
+	news: { name: 'news', create: true, api: [ 'openHelp', 'openNews', 'start' ] },
 	debug: { name: 'debug', api: [
 		'exceptionCaught', 'finishAndSendFeedback', 'finishAndSendReport',
 		'finishAndShowMessage', 'saveSegmentList', 'saveStreamToken', 'saveVariantList'
 	] },
 	events: { name: 'events', api: [ 'addHandler', 'removeHandler', 'sendEvent' ] },
-	focus: { name: 'magicianModule', api: [ 'getState' ] },
-	pulse: { name: 'pulseModule', api: [ 'getReportData' ] },
-	trash: { name: 'trashModule', create: true, api: [ 'burn', 'discard' ] },
-	windows: { name: 'windowModule', api: [ 'close', 'open', 'setupScrollIndicator', 'toggle' ] },
+	focus: { name: 'focus', api: [ 'getState' ] },
+	pulse: { name: 'pulse', api: [ 'getReportData' ] },
+	trash: { name: 'trash', create: true, api: [ 'burn', 'discard' ] },
+	windows: { name: 'windows', api: [ 'close', 'open', 'setupScrollIndicator', 'toggle' ] },
 	menu: { name: 'menu', api: [ 'setItemAvailability' ] },
-	fullscreen: { name: 'fullscreenMode', api: [ 'delegateToParent', 'disable', 'enable', 'getElement', 'isEnabled2', 'setRemoteState', 'toggle2' ] },
-	pictureInPicture: { name: 'pictureInPictureModule', api: [ 'disableControl', 'startInternal', 'toggle' ] },
-	dragger: { name: 'draggerModule', api: [ 'cancelDrag' ] },
+	fullscreen: { name: 'fullscreen', api: [ 'delegateToParent', 'disable', 'enable', 'getElement', 'isFullscreen', 'setRemoteState', 'toggle' ] },
+	pictureInPicture: { name: 'pictureInPicture', api: [ 'disableControl', 'startInternal', 'toggle' ] },
+	dragger: { name: 'dragger', api: [ 'cancelDrag' ] },
 	autoHide: { name: 'autoHide', api: [ 'hide', 'show', 'start' ] },
 	mediaQuery: { name: 'mediaQuery', api: [ 'refreshFast', 'updateSlowly' ] },
 	notification: { name: 'notification', api: [ 'show', 'showButt', 'showHappiness' ] },
 	scale: { name: 'scale', api: [ 'getEnd', 'getStart', 'setStartAndEnd', 'setWatched' ] },
-	audioDevices: { name: 'audioDeviceModule', api: [ 'startInternal' ] },
-	volumeBoost: { name: 'volumeBoostModule', api: [ 'apply', 'resume', 'selectDevice', 'startInternal' ] },
-	converter: { name: 'converterModule', api: [ 'convertNextSegment', 'stop' ] },
+	audioDevices: { name: 'audioDevices', api: [ 'startInternal' ] },
+	volumeBoost: { name: 'volumeBoost', api: [ 'apply', 'resume', 'selectDevice', 'startInternal' ] },
+	converter: { name: 'converter', api: [ 'convertNextSegment', 'stop' ] },
 	loader: { name: 'loader', api: [ 'load', 'loadJson', 'loadText', 'loadNextSegment' ] },
-	twitch: { name: 'Twitch', api: [
+	twitch: { name: 'twitch', api: [
 		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
 		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
 		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
@@ -74,6 +74,12 @@ const playerModules = {
 		'startCollectingStreamMetadata', 'startInternal'
 	] }
 };
+
+test('each module instance is named after its file', () => {
+	for (const [ file, { name } ] of Object.entries(playerModules)) {
+		assert.equal(name, file);
+	}
+});
 
 for (const [ file, { name, create, globals, alsoExports = [], api } ] of Object.entries(playerModules)) {
 	test(`the ${file} module exports a factory that the entry provides as ${name}`, async () => {
@@ -114,10 +120,10 @@ test('split view state is shared through the split module', () => {
 	assert.match(read('src/player/split/audio.js'), /^export const splitAudio = \{/m);
 	assert.match(read('src/player/split.js'), /^export \{ splitAudio \} from '\.\/split\/audio\.js';$/m);
 	assert.match(read('src/player/controls.js'), /function isCurrentlyMuted\(\)[\s\S]*?splitAudio\.isChild \? splitAudio\.isMuted : settings\.get\('isMuted'\)/);
-	assert.match(read('src/player/controls.js'), /splitAudio\.isMuted = isMuted;[\s\S]*?splitModule\.requestMute\(isMuted\)/);
+	assert.match(read('src/player/controls.js'), /splitAudio\.isMuted = isMuted;[\s\S]*?split\.requestMute\(isMuted\)/);
 	assert.doesNotMatch(css, /\.split-child[^{}]*#toggle-mute/);
-	assert.match(player, /splitModule\.startChild\(\(\) => \{[\s\S]*?control\.updateVolume\(\);/);
-	assert.match(player, /i18n\.prepare\(settings\.get\('interfaceLanguage'\)\)[\s\S]*?splitModule\.startChild/);
+	assert.match(player, /split\.startChild\(\(\) => \{[\s\S]*?controls\.updateVolume\(\);/);
+	assert.match(player, /i18n\.prepare\(settings\.get\('interfaceLanguage'\)\)[\s\S]*?split\.startChild/);
 	assert.match(read('src/player/controls/keyboard.js'), /function isTextEntryTarget\(target\)[\s\S]*?event\.keyCode !== 27 && isTextEntryTarget\(event\.target\)/);
 	assert.match(compactHtml('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
 	assert.match(compactHtml('player.html'), /<use xlink:href=#svg-split \/>/);

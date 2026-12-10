@@ -1,6 +1,6 @@
 import { assert, isObject, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { debug, player, stats } from './app.js';
+import { debug, playback, stats } from './app.js';
 import { processingLoaded, processingTransformed } from './constants.js';
 import { clearFmp4Inits, getFmp4Init, globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';
 import { fromWorkerData, fromWorkerSegment, getWorkerLogSeverityName, toWorkerSegment } from './workerAdapter.js';
@@ -27,10 +27,10 @@ export function createConverter() {
 			_lastLoadedNumber = segment.number;
 			// Each segment says its own format: TS goes through the worker, fMP4 is used as is.
 			// The main and backup playlists can differ, so both can occur in one stream.
-			if (typeof segment.dataValue == 'number' && _worker === null) {
+			if (typeof segment.dataValue === 'number' && _worker === null) {
 				log.logInfo(`[Conversion] Skipping segment ${segment.number} State=${segment.dataValue}`);
 				segment.processingCount = processingTransformed;
-			} else if (segment.fmp4 && typeof segment.dataValue != 'number') {
+			} else if (segment.fmp4 && typeof segment.dataValue !== 'number') {
 				if (_workerPendingCount + deleteCount !== 0) {
 					// Earlier TS segments are still in the worker; keep the order.
 					log.logInfo(`[Conversion] fMP4 segment ${segment.number} waiting for worker`);
@@ -61,7 +61,7 @@ export function createConverter() {
 				if (_worker === null) {
 					createWorker();
 				}
-				if (typeof segment.dataValue == 'number') {
+				if (typeof segment.dataValue === 'number') {
 					log.logInfo(`[Conversion] Sending segment ${segment.number} State=${segment.dataValue}`);
 					_worker.postMessage(toWorkerSegment(segment));
 				} else {
@@ -70,7 +70,7 @@ export function createConverter() {
 					_worker.postMessage(toWorkerSegment(segment), [ segment.dataValue ]);
 				}
 				_workerPendingCount++;
-				if (++deleteCount == 1) {
+				if (++deleteCount === 1) {
 					removeNumber = segmentIndex;
 				}
 			}
@@ -78,21 +78,21 @@ export function createConverter() {
 		if (deleteCount !== 0) {
 			globalQueue.remove(removeNumber, deleteCount);
 		}
-		player.addNextSegment();
+		playback.addNextSegment();
 	}
 	const handleConversionEnd = wrapErrors(event => {
-		const dataModule = event.data;
-		assert(Array.isArray(dataModule));
-		switch (dataModule[0]) {
+		const message = event.data;
+		assert(Array.isArray(message));
+		switch (message[0]) {
 		  case 1:
-			assert(dataModule.length === 2 && isObject(dataModule[1]));
-			const workerSegment = fromWorkerSegment(dataModule[1]);
+			assert(message.length === 2 && isObject(message[1]));
+			const workerSegment = fromWorkerSegment(message[1]);
 			const dataValue = fromWorkerData(workerSegment.dataValue);
 			const segment = new segmentItem(processingTransformed, dataValue, workerSegment.duration, workerSegment.isGap, workerSegment.number);
-			log.logInfo(`[Conversion] Segment received ${segment.number} ConvertedIn=${log.F0(segment.dataValue.conversionTime)}ms`);
+			log.logInfo(`[Conversion] Segment received ${segment.number} ConvertedIn=${log.fixed(segment.dataValue.conversionTime, 0)}ms`);
 			_workerPendingCount = Math.max(_workerPendingCount - 1, 0);
 			let isAdded = true;
-			if (typeof segment.dataValue != 'number') {
+			if (typeof segment.dataValue !== 'number') {
 				stats.convertedSegmentReceived(segment);
 				if (!segment.dataValue.hasOwnProperty('mediaSegmentData')) {
 					isAdded = false;
@@ -105,23 +105,23 @@ export function createConverter() {
 				// fMP4 segments may be waiting for the worker to drain.
 				convertNextSegment();
 			} else if (isAdded) {
-				player.addNextSegment();
+				playback.addNextSegment();
 			}
 			return;
 
 		  case 2:
-			const importance = dataModule[1], recordsString = dataModule[2];
-			assert(dataModule.length === 3 && Array.isArray(importance) && Array.isArray(recordsString) && importance.length === recordsString.length);
-			for (let yMarker = 0; yMarker < importance.length; ++yMarker) {
-				const severityName = getWorkerLogSeverityName(importance[yMarker]);
-				assert(typeof recordsString[yMarker] == 'string');
-				log[severityName](recordsString[yMarker]);
+			const importance = message[1], recordsString = message[2];
+			assert(message.length === 3 && Array.isArray(importance) && Array.isArray(recordsString) && importance.length === recordsString.length);
+			for (let index = 0; index < importance.length; ++index) {
+				const severityName = getWorkerLogSeverityName(importance[index]);
+				assert(typeof recordsString[index] === 'string');
+				log[severityName](recordsString[index]);
 			}
 			return;
 
 		  case 3:
-			assert(dataModule.length === 3 && typeof dataModule[1] == 'string' && typeof dataModule[2] == 'object');
-			debug.finishAndSendReport(dataModule[1], dataModule[2]);
+			assert(message.length === 3 && typeof message[1] === 'string' && typeof message[2] === 'object');
+			debug.finishAndSendReport(message[1], message[2]);
 			return;
 
 		  default:

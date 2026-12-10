@@ -26,11 +26,11 @@ function runSaveAndApplyVolume({ isChild, isMuted, args }) {
 	const end = source.indexOf('function updateVolume()', start);
 	assert.ok(start > 0 && end > start);
 	const calls = { set: {}, requests: [], applied: 0, updated: 0 };
-	const splitModule = { isChild: () => isChild, requestMute: value => calls.requests.push(value) };
+	const split = { isChild: () => isChild, requestMute: value => calls.requests.push(value) };
 	const splitAudio = { isChild, isMuted };
-	const run = new Function('splitModule', 'splitAudio', 'document', 'settings', 'player', 'updateVolume', 'autoHide', 'assert', 'limit', 'getMaxVolume', 'minVolume', 'args',
+	const run = new Function('split', 'splitAudio', 'document', 'settings', 'playback', 'updateVolume', 'autoHide', 'assert', 'limit', 'getMaxVolume', 'minVolume', 'args',
 		`${source.slice(start, end)}; saveAndApplyVolume(...args);`);
-	run(splitModule, splitAudio, { body: { classList: { contains: () => false } } }, { set: (name, value) => { calls.set[name] = value; } },
+	run(split, splitAudio, { body: { classList: { contains: () => false } } }, { set: (name, value) => { calls.set[name] = value; } },
 		{ applyVolume: () => ++calls.applied }, () => ++calls.updated, { show() {} }, assert,
 		(value, low, high) => Math.min(Math.max(value, low), high), () => 100, 0, args);
 	return { calls, splitAudio };

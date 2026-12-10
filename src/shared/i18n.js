@@ -64,11 +64,11 @@ export const i18n = (() => {
 		try {
 			if (!_interfaceLanguageMessages.has(sLanguageCode)) {
 				const sUrl = chrome.runtime.getURL(`_locales/${sLanguageCode}/messages.json`);
-				const oResponse = await fetch(sUrl);
-				if (!oResponse.ok) {
-					throw new Error(`HTTP ${oResponse.status}`);
+				const response = await fetch(sUrl);
+				if (!response.ok) {
+					throw new Error(`HTTP ${response.status}`);
 				}
-				_interfaceLanguageMessages.set(sLanguageCode, await oResponse.json());
+				_interfaceLanguageMessages.set(sLanguageCode, await response.json());
 			}
 			_messageOverride = _interfaceLanguageMessages.get(sLanguageCode);
 		} catch (exception) {
@@ -78,9 +78,9 @@ export const i18n = (() => {
 	}
 	function GetMessage(sMessageName, sSubstitution) {
 		assert(isNonEmptyString(sMessageName));
-		assert(sSubstitution === void 0 || typeof sSubstitution == 'string');
-		const oOverride = _messageOverride === null ? null : _messageOverride[sMessageName];
-		const sMessageText = oOverride && oOverride.message ? applySubstitutions(oOverride.message, sSubstitution) : chrome.i18n.getMessage(sMessageName, sSubstitution);
+		assert(sSubstitution === void 0 || typeof sSubstitution === 'string');
+		const override = _messageOverride === null ? null : _messageOverride[sMessageName];
+		const sMessageText = override && override.message ? applySubstitutions(override.message, sSubstitution) : chrome.i18n.getMessage(sMessageName, sSubstitution);
 		if (!sMessageText) {
 			throw new Error(`No text found for ${sMessageName}`);
 		}
@@ -114,7 +114,7 @@ export const i18n = (() => {
 		}
 	}
 	function formatNumber(numberValue, decimalPlacesCount) {
-		assert(decimalPlacesCount === void 0 || typeof decimalPlacesCount == 'number' && decimalPlacesCount >= 0);
+		assert(decimalPlacesCount === void 0 || typeof decimalPlacesCount === 'number' && decimalPlacesCount >= 0);
 		let formatCallback = _formatNumber.get(decimalPlacesCount);
 		if (!formatCallback) {
 			formatCallback = new Intl.NumberFormat([], decimalPlacesCount === void 0 ? void 0 : {

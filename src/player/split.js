@@ -3,7 +3,7 @@ import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl,
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { events, fullscreenMode } from './app.js';
+import { events, fullscreen } from './app.js';
 import { createButton, showElement } from './dom.js';
 import { createSplitChild } from './split/child.js';
 import { createSplitDialog } from './split/dialog.js';
@@ -251,7 +251,7 @@ export function createSplit() {
 		const startY = event.clientY;
 		let isDragging = false;
 		let target = null;
-		if (typeof nameElement.setPointerCapture == 'function') {
+		if (typeof nameElement.setPointerCapture === 'function') {
 			nameElement.setPointerCapture(event.pointerId);
 		}
 		const setTarget = newTarget => {
@@ -404,9 +404,9 @@ export function createSplit() {
 	const toolbarActions = [
 		[ 'fullscreen', '#svg-fullscreen-false', 'A0511', () => {
 			if (_isFullscreen) {
-				fullscreenMode.disable();
+				fullscreen.disable();
 			} else {
-				fullscreenMode.enable();
+				fullscreen.enable();
 			}
 		} ],
 		[ 'settings', '#svg-settings', 'A0510', () => {
@@ -544,9 +544,9 @@ export function createSplit() {
 		  case splitMessage.fullscreen:
 			// The stream's click allows this frame to request fullscreen too.
 			if (event.data.enabled) {
-				fullscreenMode.enable();
+				fullscreen.enable();
 			} else {
-				fullscreenMode.disable();
+				fullscreen.disable();
 			}
 			break;
 
@@ -576,7 +576,7 @@ export function createSplit() {
 			break;
 
 		  case splitMessage.mute:
-			if (typeof event.data.muted == 'boolean') {
+			if (typeof event.data.muted === 'boolean') {
 				setTileMuted(tile, event.data.muted);
 			} else {
 				toggleTileMuted(tile);
@@ -642,7 +642,7 @@ export function createSplit() {
 		element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
 		toolbar.setup();
 		// The split area also changes shape when the chat is hidden or resized, not only with the window.
-		if (typeof ResizeObserver == 'function') {
+		if (typeof ResizeObserver === 'function') {
 			new ResizeObserver(wrapErrors(applyStripPosition)).observe(getGridElement());
 		} else {
 			window.addEventListener('resize', wrapErrors(applyStripPosition));

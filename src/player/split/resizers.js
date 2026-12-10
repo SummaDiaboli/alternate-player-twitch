@@ -1,6 +1,6 @@
 // The split view's dividers: between the stream columns and rows, beside the chat, and on the edge of
 // the focus layout's strip. Each is dragged, moved with arrow keys, and reset by Home or a double-click.
-import { draggerModule, events } from '../app.js';
+import { dragger, events } from '../app.js';
 import { settings } from '../../shared/settings.js';
 
 /**
@@ -103,8 +103,8 @@ export function createResizer(options) {
 		load: () => setValue(settings.get(settingName)),
 		reset,
 		cancelDrag() {
-			if (draggerModule) {
-				draggerModule.cancelDrag(id);
+			if (dragger) {
+				dragger.cancelDrag(id);
 			}
 		}
 	};

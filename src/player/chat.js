@@ -1,7 +1,7 @@
 import { assert, bottomSide, chatHidden, chatPanel, chatUnloaded, element, leftSide, rightSide, topSide } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
-import { Twitch, draggerModule, events, fullscreenMode, mediaQuery } from './app.js';
+import { twitch, dragger, events, fullscreen, mediaQuery } from './app.js';
 
 export function createChat() {
 	let _chatElement = null;
@@ -28,7 +28,7 @@ export function createChat() {
 		if (_chatElement) {
 			return;
 		}
-		const address = Twitch.openChat();
+		const address = twitch.openChat();
 		log.logInfo(`[Chat] Inserting iframe ${address}`);
 		_chatElement = document.createElement('iframe');
 		_chatElement.src = address;
@@ -40,7 +40,7 @@ export function createChat() {
 	function removePanel() {
 		if (_chatElement) {
 			log.logInfo(`[Chat] Removing iframe ${_chatElement.src}`);
-			Twitch.closeChat();
+			twitch.closeChat();
 			_chatElement.remove();
 			_chatElement = null;
 		}
@@ -103,7 +103,7 @@ export function createChat() {
 		}
 	}
 	function togglePanelState() {
-		const isFullscreen = fullscreenMode.isEnabled2();
+		const isFullscreen = fullscreen.isFullscreen();
 		switch (settings.get('chatState')) {
 		  case chatUnloaded:
 		  case chatHidden:
@@ -153,7 +153,7 @@ export function createChat() {
 		applyPanelPosition();
 	}
 	function handlePanelDrag(params) {
-		if (params.isCancelled2) {
+		if (params.isCancelled) {
 			return;
 		}
 		const position = getPanelPosition();
@@ -199,7 +199,7 @@ export function createChat() {
 		}
 	}
 	function cancelPanelDrag() {
-		draggerModule.cancelDrag('chat-size');
+		dragger.cancelDrag('chat-size');
 	}
 	handleFullscreenChange.normalModeState = -1;
 	function handleFullscreenChange(isEnabled) {

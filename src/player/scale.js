@@ -1,6 +1,6 @@
 import { assert, element, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { control, player } from './app.js';
+import { controls, playback } from './app.js';
 import { repeatState } from './constants.js';
 import { limit } from './utils.js';
 
@@ -16,7 +16,7 @@ export function createScale() {
 		element('scale-watched').style.transform = `scaleX(${((_watchedCount - _startTime) / (_endPosition - _startTime)).toFixed(4)})`;
 	}
 	const handleClick = wrapErrors(event => {
-		if (control.getState() !== repeatState) {
+		if (controls.getState() !== repeatState) {
 			return;
 		}
 		const borderObject = event.currentTarget.getBoundingClientRect();
@@ -26,7 +26,7 @@ export function createScale() {
 		const pointer = event.clientX + 1;
 		const seekToTime = clampTime((pointer - scaleStart) / (scaleEnd - scaleStart) * (_endPosition - _startTime) + _startTime);
 		log.logOk(`[Timeline] Seeking to ${seekToTime}`);
-		player.seekReplayBack(seekToTime);
+		playback.seekReplayBack(seekToTime);
 	});
 	function setStartAndEnd(startTime, endTime) {
 		assert(startTime <= endTime);

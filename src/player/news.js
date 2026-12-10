@@ -3,7 +3,7 @@ import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { events, loader, splitModule, windowModule } from './app.js';
+import { events, loader, split, windows } from './app.js';
 import { extensionVersion } from './constants.js';
 import { isElementShown, showElement } from './dom.js';
 import { wait } from './utils.js';
@@ -22,7 +22,7 @@ export function createNews() {
 		return _newsModule.some(news => convertVersionToMilliseconds(news[0]) > versionNumber);
 	}
 	function addNews(versionsOlderToAddCount, helpVersionToAdd) {
-		assert(typeof versionsOlderToAddCount == 'number' && versionsOlderToAddCount >= 0);
+		assert(typeof versionsOlderToAddCount === 'number' && versionsOlderToAddCount >= 0);
 		assert(helpVersionToAdd === '' || helpVersionToAdd.startsWith('2000'));
 		assert(Number.isFinite(versionsOlderToAddCount) || helpVersionToAdd !== '');
 		const addToElement = element('news-body');
@@ -31,18 +31,18 @@ export function createNews() {
 			const versionName = news[0];
 			if (versionName.startsWith('2000')) {
 				if (versionName === helpVersionToAdd || versionName === forTablet && isMobileDevice()) {
-					addNews2(addToElement, news, 0);
+					addNewsItem(addToElement, news, 0);
 				}
 			} else {
 				const versionNumber = convertVersionToMilliseconds(versionName);
 				if (versionNumber > versionsOlderToAddCount) {
-					addNews2(addToElement, news, versionNumber);
+					addNewsItem(addToElement, news, versionNumber);
 				}
 			}
 		}
-		windowModule.setupScrollIndicator(addToElement);
+		windows.setupScrollIndicator(addToElement);
 	}
-	function addNews2(addToElement, news, newsDate) {
+	function addNewsItem(addToElement, news, newsDate) {
 		if (addToElement.firstElementChild) {
 			addToElement.appendChild(document.createElement('hr'));
 		}
@@ -60,8 +60,8 @@ export function createNews() {
 			link.target = '_blank';
 			link.title = getMessageText('J0148');
 		}
-		for (let yMarker = 2; yMarker < news.length; ++yMarker) {
-			i18n.InsertAdjacentHtmlMessage(addToElement, 'beforeend', news[yMarker]);
+		for (let index = 2; index < news.length; ++index) {
+			i18n.InsertAdjacentHtmlMessage(addToElement, 'beforeend', news[index]);
 		}
 	}
 	function openWindow(shouldConfirmRead) {
@@ -73,7 +73,7 @@ export function createNews() {
 			showElement('postpone-news', false);
 		}
 		events.addHandler('control-left-click', handleLeftClick);
-		windowModule.open('news');
+		windows.open('news');
 	}
 	function handleLeftClick(event) {
 		if (event.callSign === 'close-news' && isElementShown('postpone-news')) {
@@ -81,8 +81,8 @@ export function createNews() {
 			settings.set('previousVersionName', extensionVersion);
 		} else if (event.target.href === 'translate:') {
 			let textString = '';
-			for (let textElement2 = event.target.parentElement; textElement2 && textElement2.nodeName !== 'HR'; textElement2 = textElement2.nextElementSibling) {
-				textString += `${textElement2.textContent}\n\n`;
+			for (let textElement = event.target.parentElement; textElement && textElement.nodeName !== 'HR'; textElement = textElement.nextElementSibling) {
+				textString += `${textElement.textContent}\n\n`;
 			}
 			event.target.href = `https://translate.google.com/?op=translate&sl=${getMessageText('M0010')}&text=${encodeURIComponent(textString)}`;
 		}
@@ -132,7 +132,7 @@ export function createNews() {
 			settings.flushChanges();
 			if (isUpdateAvailable) {
 				log.logOk(`[News] Version ${result.version} is available, ${extensionVersion} is installed`);
-				windowModule.open('extension-update');
+				windows.open('extension-update');
 			}
 		}).catch(wrapErrors(reasonValue => {
 			// The player has already finished its work.
@@ -153,7 +153,7 @@ export function createNews() {
 				showElement('open-news', true).classList.add('unread');
 				// After an update, what changed is shown once by itself, until the viewer marks it as
 				// read. Not in split view streams, where each stream would open it.
-				const isSplitStream = Boolean(splitModule && splitModule.isChild());
+				const isSplitStream = Boolean(split && split.isChild());
 				if (previousVersionName !== initialVersion && !isSplitStream) {
 					openNews();
 				}

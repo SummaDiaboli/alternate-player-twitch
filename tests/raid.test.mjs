@@ -50,7 +50,7 @@ test('paused playback carries through raid navigation', () => {
 	assert.match(twitchSource, /state === stoppedState \|\| state === repeatState && !!mediaElement && mediaElement\.paused/);
 	assert.match(twitchSource, /setRaidPausePending\(isPlaybackPaused\(\)\);/);
 	assert.match(player, /const shouldStartPaused = !isSplitChild && takeRaidPausePending\(\);/);
-	assert.match(player, /if \(shouldStartPaused\) \{[\s\S]*?control\.stopWatchingStream\(\);/);
+	assert.match(player, /if \(shouldStartPaused\) \{[\s\S]*?controls\.stopWatchingStream\(\);/);
 });
 
 test('split raids are handled once by the parent and scoped to the selected tile', () => {
@@ -58,6 +58,6 @@ test('split raids are handled once by the parent and scoped to the selected tile
 	const twitchSource = read('src/player/twitch.js');
 	assert.match(split, /function handleRaid\(channel\)/);
 	assert.match(split, /const tile = _tiles\[_selectedIndex\]/);
-	assert.match(twitchSource, /splitModule\.isChild\(\)[\s\S]*?return;[\s\S]*?splitModule\.handleRaid\(channelCode\)/);
+	assert.match(twitchSource, /split\.isChild\(\)[\s\S]*?return;[\s\S]*?split\.handleRaid\(channelCode\)/);
 	assert.match(twitchSource, /if \(isRaidRequest \|\| isChatChannelRequest\) \{\s*goToRaidChannel\(message\.channelCode\);/);
 });

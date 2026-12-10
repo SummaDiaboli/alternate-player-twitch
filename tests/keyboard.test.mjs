@@ -9,10 +9,10 @@ async function loadKeyboard() {
 	const calls = [];
 	const record = name => (...args) => calls.push([ name, ...args ]);
 	context.getSelection = () => ({ removeAllRanges: record('removeAllRanges') });
-	context.windowModule = { close: record('windowModule.close'), toggle: record('windowModule.toggle') };
+	context.windows = { close: record('windows.close'), toggle: record('windows.toggle') };
 	context.autoHide = { hide: record('autoHide.hide'), show: record('autoHide.show') };
-	context.fullscreenMode = { toggle2: record('fullscreenMode.toggle2') };
-	context.pictureInPictureModule = { toggle: record('pictureInPictureModule.toggle') };
+	context.fullscreen = { toggle: record('fullscreen.toggle') };
+	context.pictureInPicture = { toggle: record('pictureInPicture.toggle') };
 	context.chat = { togglePanelState: record('chat.togglePanelState') };
 	context.getVolume = () => 50;
 	context.getMaxVolume = () => 100;
@@ -40,7 +40,7 @@ const names = calls => calls.map(([ name ]) => name);
 test('Escape closes windows, hides the controls and clears the selection', async () => {
 	const { press, calls } = await loadKeyboard();
 	assert.equal(press(27), true, 'the browser does not also handle it');
-	assert.deepEqual(names(calls), [ 'removeAllRanges', 'windowModule.close', 'autoHide.hide' ]);
+	assert.deepEqual(names(calls), [ 'removeAllRanges', 'windows.close', 'autoHide.hide' ]);
 });
 
 test('F and Enter toggle fullscreen, Shift+Enter picture-in-picture, a held key only once', async () => {
@@ -49,7 +49,7 @@ test('F and Enter toggle fullscreen, Shift+Enter picture-in-picture, a held key 
 	press(13);
 	press(13, { repeat: true });
 	press(13, { shiftKey: true });
-	assert.deepEqual(names(calls), [ 'fullscreenMode.toggle2', 'fullscreenMode.toggle2', 'pictureInPictureModule.toggle' ]);
+	assert.deepEqual(names(calls), [ 'fullscreen.toggle', 'fullscreen.toggle', 'pictureInPicture.toggle' ]);
 });
 
 test('Space pauses or plays, C opens the chat, M mutes, arrows change the volume', async () => {
@@ -74,5 +74,5 @@ test('typing in a text field is not a shortcut, except Escape', async () => {
 	press(70, { target: { tagName: 'DIV', isContentEditable: true } });
 	assert.deepEqual(calls, []);
 	press(27, { target: { tagName: 'INPUT' } });
-	assert.deepEqual(names(calls), [ 'removeAllRanges', 'windowModule.close', 'autoHide.hide' ]);
+	assert.deepEqual(names(calls), [ 'removeAllRanges', 'windows.close', 'autoHide.hide' ]);
 });

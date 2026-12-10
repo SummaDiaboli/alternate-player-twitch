@@ -3,8 +3,11 @@ import { assert, convertExceptionToString, isNonEmptyString } from '../shared/he
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
-import { Twitch, debug, setGlobalExactTimeMs } from './app.js';
+import { twitch, debug, setGlobalExactTimeMs } from './app.js';
 import { ResolveRelativeUrl } from './utils.js';
+
+// A line the parser refuses; the whole list then fails to parse.
+const LINE_REJECTED = 'Line rejected';
 
 export function parseList(isOptionList, absoluteListUrl, parsedList) {
 	const MAX_SUPPORTED_HLS_VERSION = 7;
@@ -16,7 +19,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 	}
 	let versionNumber = 1;
 	let mapRenditionGroups, options, newOption, streamId, watchTrackingUrl;
-	let nTargetDuration, sequenceNumber, isEndOfList, adSegmentCount, adType, clipCount, clipNumber, clipDuration, adToken, clipId1, clipId2, clipId3, clipId4, clipId5, clipId6, quarterNumber, segments, newSegment, initialization;
+	let targetDuration, sequenceNumber, isEndOfList, adSegmentCount, adType, clipCount, clipNumber, clipDuration, adToken, clipId1, clipId2, clipId3, clipId4, clipId5, clipId6, quarterNumber, segments, newSegment, initialization;
 	let isGap, time;
 	if (isOptionList) {
 		mapRenditionGroups = new Map();
@@ -25,7 +28,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 		streamId = '';
 		watchTrackingUrl = '';
 	} else {
-		nTargetDuration = -1;
+		targetDuration = -1;
 		sequenceNumber = 0;
 		isEndOfList = false;
 		adSegmentCount = 0;
@@ -49,7 +52,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 					options.push(newOption);
 					newOption = null;
 				} else {
-					reject2(newSegment !== null);
+					rejectLine(newSegment !== null);
 					newSegment.address = ResolveRelativeUrl(address, absoluteListUrl);
 					newSegment.initAddress = initialization ? initialization.address : '';
 					newSegment.isGap = isGap;
@@ -63,12 +66,12 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 			  case 'INF':
 				{
 					assert(!isOptionList);
-					assert(nTargetDuration !== -1);
+					assert(targetDuration !== -1);
 					assert(newSegment === null);
 					newSegment = Object.create(null);
 					const {duration, segmentName} = parseEXTINF(tagValue);
 					newSegment.duration = duration;
-					newSegment.isAd = Twitch.isAdSegment(segmentName);
+					newSegment.isAd = twitch.isAdSegment(segmentName);
 					if (newSegment.isAd) {
 						time = NaN;
 					}
@@ -78,9 +81,9 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 						log.logError(`[List] Segment ${sequenceNumber + segments.length} has negative duration ${tagValue}`);
 						newSegment.duration = 0;
 					}
-					if (Math.round(newSegment.duration) > nTargetDuration) {
-						log.logError(`[List] Segment ${sequenceNumber + segments.length} duration exceeds target duration by ${newSegment.duration - nTargetDuration}s`);
-						if (newSegment.duration > nTargetDuration * 3) {
+					if (Math.round(newSegment.duration) > targetDuration) {
+						log.logError(`[List] Segment ${sequenceNumber + segments.length} duration exceeds target duration by ${newSegment.duration - targetDuration}s`);
+						if (newSegment.duration > targetDuration * 3) {
 							newSegment.duration = 0;
 						}
 					}
@@ -99,7 +102,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 
 			  case '-X-KEY':
 				assert(!isOptionList);
-				debug.finishAndShowMessage('J0219', 'J0731', Twitch.getChannelUrl(true));
+				debug.finishAndShowMessage('J0219', 'J0731', twitch.getChannelUrl(true));
 				break;
 
 			  case '-X-MAP':
@@ -122,9 +125,9 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 
 			  case '-X-TARGETDURATION':
 				assert(!isOptionList);
-				assert(nTargetDuration === -1);
-				nTargetDuration = parsePositiveInteger(tagValue);
-				assert(nTargetDuration > 0 && nTargetDuration < 60);
+				assert(targetDuration === -1);
+				targetDuration = parsePositiveInteger(tagValue);
+				assert(targetDuration > 0 && targetDuration < 60);
 				break;
 
 			  case '-X-MEDIA-SEQUENCE':
@@ -259,7 +262,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 				assert(false);
 			}
 		} catch (exception) {
-			if (exception instanceof Error && exception.message === 'БРАКОВАТЬ') {
+			if (exception instanceof Error && exception.message === LINE_REJECTED) {
 				throw `List line parsing error:\n${convertExceptionToString(exception)}\n${address}`;
 			}
 		}
@@ -283,9 +286,9 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 		};
 	} else {
 		assert(newSegment === null);
-		assert(nTargetDuration !== -1);
+		assert(targetDuration !== -1);
 		const segmentList = {
-			nTargetDuration,
+			targetDuration,
 			sequenceNumber,
 			isEndOfList,
 			isChaos: false,
@@ -305,16 +308,16 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 			initialization,
 			isFMP4: initialization !== null
 		};
-		log.logInfo(`[List] Parsed segment list TargetDuration=${nTargetDuration} SequenceNumber=${sequenceNumber} EndOfList=${isEndOfList} SegmentCount=${segments.length} AdSegments=${adSegmentCount}`);
+		log.logInfo(`[List] Parsed segment list TargetDuration=${targetDuration} SequenceNumber=${sequenceNumber} EndOfList=${isEndOfList} SegmentCount=${segments.length} AdSegments=${adSegmentCount}`);
 		if (adType) {
 			log.logOk(`[List] Ad found AdType=${adType} AdToken=${adToken.slice(-10)} Clips=${clipCount} ClipNumber=${clipNumber} ClipDuration=${clipDuration} QuarterNumber=${quarterNumber} EndsWithAd=${thisListEndsWithAd(segmentList)}`);
 		}
 		return segmentList;
 	}
 }
-function reject2(conditionValue) {
+function rejectLine(conditionValue) {
 	if (!conditionValue) {
-		throw new Error('БРАКОВАТЬ');
+		throw new Error(LINE_REJECTED);
 	}
 }
 export function parseAttributeList(sourceText) {

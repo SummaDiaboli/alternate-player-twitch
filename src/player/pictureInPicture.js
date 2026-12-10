@@ -1,10 +1,10 @@
 import { wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { fullscreenMode } from './app.js';
+import { fullscreen } from './app.js';
 import { showElement, updateButton } from './dom.js';
 
 export function createPictureInPicture() {
-	let _oMediaElement = null;
+	let _mediaElement = null;
 	const handleModeChange = wrapErrors(() => {
 		refresh();
 	});
@@ -21,8 +21,8 @@ export function createPictureInPicture() {
 			return false;
 		}
 		log.logInfo('[PictureInPicture] Enabling mode');
-		fullscreenMode.disable();
-		_oMediaElement.requestPictureInPicture();
+		fullscreen.disable();
+		_mediaElement.requestPictureInPicture();
 		return true;
 	}
 	function disableControl() {
@@ -34,16 +34,16 @@ export function createPictureInPicture() {
 		return true;
 	}
 	function toggle() {
-		_oMediaElement && !document.body.classList.contains('no-video') && (turnOn() || disableControl());
+		_mediaElement && !document.body.classList.contains('no-video') && (turnOn() || disableControl());
 	}
-	function startInternal(oMediaElement) {
-		if (!document.pictureInPictureEnabled || oMediaElement.disablePictureInPicture) {
-			log.logError(`[PictureInPicture] pictureInPictureEnabled=${document.pictureInPictureEnabled} disablePictureInPicture=${oMediaElement.disablePictureInPicture}`);
+	function startInternal(mediaElement) {
+		if (!document.pictureInPictureEnabled || mediaElement.disablePictureInPicture) {
+			log.logError(`[PictureInPicture] pictureInPictureEnabled=${document.pictureInPictureEnabled} disablePictureInPicture=${mediaElement.disablePictureInPicture}`);
 			return;
 		}
-		_oMediaElement = oMediaElement;
-		oMediaElement.addEventListener('enterpictureinpicture', handleModeChange);
-		oMediaElement.addEventListener('leavepictureinpicture', handleModeChange);
+		_mediaElement = mediaElement;
+		mediaElement.addEventListener('enterpictureinpicture', handleModeChange);
+		mediaElement.addEventListener('leavepictureinpicture', handleModeChange);
 		refresh();
 		showElement('toggle-picture-in-picture', true);
 	}

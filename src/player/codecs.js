@@ -24,7 +24,7 @@ export function splitCodecs(codecs) {
 export function getH264ProfileName(profileIndication, constraintSetFlags) {
 	switch (profileIndication) {
 	  case 66:
-		return (constraintSetFlags & 64) == 0 ? 'Baseline' : 'Constrained Baseline';
+		return (constraintSetFlags & 64) === 0 ? 'Baseline' : 'Constrained Baseline';
 
 	  case 77:
 		return 'Main';
@@ -43,13 +43,13 @@ export function getH264ProfileName(profileIndication, constraintSetFlags) {
 		return 'High';
 
 	  case 110:
-		return (constraintSetFlags & 16) == 0 ? 'High 10' : 'High 10 Intra';
+		return (constraintSetFlags & 16) === 0 ? 'High 10' : 'High 10 Intra';
 
 	  case 122:
-		return (constraintSetFlags & 16) == 0 ? 'High 4:2:2' : 'High 4:2:2 Intra';
+		return (constraintSetFlags & 16) === 0 ? 'High 4:2:2' : 'High 4:2:2 Intra';
 
 	  case 244:
-		return (constraintSetFlags & 16) == 0 ? 'High 4:4:4 Predictive' : 'High 4:4:4 Intra';
+		return (constraintSetFlags & 16) === 0 ? 'High 4:4:4 Predictive' : 'High 4:4:4 Intra';
 
 	  case 44:
 		return 'CAVLC 4:4:4 Intra';

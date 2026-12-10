@@ -1,5 +1,5 @@
 import { element } from '../shared/helpers.js';
-import { events, windowModule } from './app.js';
+import { events, windows } from './app.js';
 
 export function createMenu() {
 	function setItemAvailability(item, isAvailable) {
@@ -7,11 +7,11 @@ export function createMenu() {
 	}
 	element('eye').addEventListener('contextmenu', event => {
 		event.preventDefault();
-		windowModule.toggle('main-menu');
+		windows.toggle('main-menu');
 	});
 	events.addHandler('control-left-click', event => {
 		if (event.target.classList.contains('menu-item')) {
-			windowModule.close(false);
+			windows.close(false);
 		}
 	});
 	return {

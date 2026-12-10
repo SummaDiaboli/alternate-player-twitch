@@ -195,23 +195,23 @@ export function createNavigation(pageState) {
 		getOurButton().classList.toggle('tw5-forbidden', !settings.get('isAutoRedirectAllowed'));
 	}
 
-	/** @returns {{ elementRef: Element, method2: InsertPosition } | undefined} */
-	/** @returns {{ elementRef: Element, method2: InsertPosition } | undefined} */
+	/** @returns {{ elementRef: Element, insertPosition: InsertPosition } | undefined} */
+	/** @returns {{ elementRef: Element, insertPosition: InsertPosition } | undefined} */
 	function getButtonSpot() {
 		if (globalParsedAddress.isMobileVersion) {
 			const mobileMenuElement = document.querySelector('.mw-top-nav__menu');
 			if (mobileMenuElement && mobileMenuElement.parentNode) {
-				return { elementRef: mobileMenuElement, method2: 'beforebegin' };
+				return { elementRef: mobileMenuElement, insertPosition: 'beforebegin' };
 			}
 		} else {
 			const navigationElement = document.querySelector('.top-nav__nav-items-container');
 			if (navigationElement && navigationElement.nextElementSibling) {
-				return { elementRef: navigationElement.nextElementSibling, method2: 'afterend' };
+				return { elementRef: navigationElement.nextElementSibling, insertPosition: 'afterend' };
 			}
 		}
 		const modernMenuElement = document.querySelector('.top-nav__menu > div:last-child > div:first-child');
 		if (modernMenuElement) {
-			return { elementRef: modernMenuElement, method2: 'afterend' };
+			return { elementRef: modernMenuElement, insertPosition: 'afterend' };
 		}
 		return null;
 	}
@@ -223,7 +223,7 @@ export function createNavigation(pageState) {
 		}
 		if (globalParsedAddress.isMobileVersion) {
 			log.logOk('[content.js] Inserting our button for mobile site');
-			location.elementRef.insertAdjacentHTML(location.method2, `
+			location.elementRef.insertAdjacentHTML(location.insertPosition, `
 			<div class="tw5-auto-redirect tw5-js-remove">
 				<button id="tw5-auto-redirect">
 					<svg viewBox="0 0 128 128">
@@ -275,7 +275,7 @@ export function createNavigation(pageState) {
 			`);
 		} else {
 			log.logOk('[content.js] Inserting our button');
-			location.elementRef.insertAdjacentHTML(location.method2, `
+			location.elementRef.insertAdjacentHTML(location.insertPosition, `
 			<div class="tw5-auto-redirect tw5-js-remove">
 				<button id="tw5-auto-redirect">
 					<svg viewBox="0 0 128 128">

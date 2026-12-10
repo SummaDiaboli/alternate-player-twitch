@@ -49,8 +49,8 @@ export default [
 
 	// Not cleaned up yet.
 	{
-		// Loose equality is replaced by strict equality in the naming and consistency pass.
-		files: ['src/**/*.js', 'worker/**/*.js'],
+		// Loose equality stays in the worker until its own pass.
+		files: ['worker/**/*.js'],
 		rules: { 'eqeqeq': 'off' },
 	},
 	{

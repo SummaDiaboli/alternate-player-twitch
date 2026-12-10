@@ -2,7 +2,7 @@ import { assert, autoTune, bufferOverflow, element, isObject, minBufferSize, pla
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
 import { globalIsWorkFinished } from '../shared/state.js';
-import { audioDeviceModule, control, debug, events, globalExactTimeMs, pictureInPictureModule, scale, stats, volumeBoostModule } from './app.js';
+import { audioDevices, controls, debug, events, globalExactTimeMs, pictureInPicture, scale, stats, volumeBoost } from './app.js';
 import { launchState, loadingState, playbackStartState, playbackState, processingTransformed, repeatState, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
 import { finishWork } from './lifecycle.js';
 import { globalQueue } from './segmentQueue.js';
@@ -24,9 +24,9 @@ export function createPlayback() {
 	const playbackImpossible = 0;
 	const playbackPossible = 1;
 	const playbackPossibleAfterSeek = 2;
-	let _oMediaElement;
-	let _oMediaSource;
-	let _oMediaSourceBuffer = null;
+	let _mediaElement;
+	let _mediaSource;
+	let _sourceBuffer = null;
 	let _hasVideoTrack = false;
 	let _playbackStarted = 0;
 	let _isAsyncOperation = false;
@@ -37,7 +37,7 @@ export function createPlayback() {
 	let _needsSeek = false;
 	const _liveStream = {
 		handleSourceOpen() {
-			assert(_oMediaElement.paused);
+			assert(_mediaElement.paused);
 			_playbackStarted = Math.max(_playbackStarted, 1);
 			addNextSegment();
 		},
@@ -48,8 +48,8 @@ export function createPlayback() {
 		},
 		handleWaiting() {},
 		handlePlaying() {
-			if (control.getState() === playbackStartState && !_oMediaElement.paused) {
-				control.setState(playbackState);
+			if (controls.getState() === playbackStartState && !_mediaElement.paused) {
+				controls.setState(playbackState);
 			}
 		},
 		handleSeeking: placeholder,
@@ -58,7 +58,7 @@ export function createPlayback() {
 			reloadPlayer(loadingState);
 		},
 		handleTimeUpdate() {
-			if (!_oMediaElement.seeking && !_oMediaElement.paused && !_oMediaElement.ended) {
+			if (!_mediaElement.seeking && !_mediaElement.paused && !_mediaElement.ended) {
 				assertPlaybackPosition(assertPlayback);
 			}
 		}
@@ -66,7 +66,7 @@ export function createPlayback() {
 	const _repeat = {
 		isPaused: true,
 		handleSourceOpen() {
-			assert(_oMediaElement.paused);
+			assert(_mediaElement.paused);
 			_playbackStarted = Math.max(_playbackStarted, 1);
 		},
 		handleProgress: placeholder,
@@ -74,25 +74,25 @@ export function createPlayback() {
 		handlePlaying: placeholder,
 		handleSeeked: placeholder,
 		handleSeeking() {
-			scale.setWatched(_oMediaElement.currentTime);
+			scale.setWatched(_mediaElement.currentTime);
 		},
 		handleEnded() {
 			if (!this.isPaused) {
-				_oMediaElement.play();
+				_mediaElement.play();
 			}
 		},
 		handleTimeUpdate() {
-			if (!this.isPaused && !_oMediaElement.seeking) {
+			if (!this.isPaused && !_mediaElement.seeking) {
 				this.assertPlaybackPosition(assertPlayback);
 			}
-			scale.setWatched(_oMediaElement.currentTime);
+			scale.setWatched(_mediaElement.currentTime);
 		},
 		assertPlaybackPosition(time) {
 			assert(Number.isFinite(time));
 			assert(time === assertPlaybackStarted || time === assertPlayback || time >= 0);
-			const buffer = _oMediaElement.buffered;
+			const buffer = _mediaElement.buffered;
 			const lastArea = buffer.length - 1;
-			const currentTime = _oMediaElement.currentTime + 1e-4;
+			const currentTime = _mediaElement.currentTime + 1e-4;
 			let seekToTime = time >= 0 ? time : currentTime;
 			let seekReason = '';
 			for (let shouldStartFromBeginning = false; ;) {
@@ -120,23 +120,23 @@ export function createPlayback() {
 			}
 			if (seekToTime !== currentTime) {
 				showState('logOk', `${seekReason}Seeking to ${seekToTime}`);
-				_oMediaElement.currentTime = seekToTime;
+				_mediaElement.currentTime = seekToTime;
 			}
 		}
 	};
 	let _behavior = _liveStream;
 	function showState(importanceName, record) {
-		const buffer = _oMediaSource.sourceBuffers.length !== 0 ? _oMediaSource.sourceBuffers[0] : null;
+		const buffer = _mediaSource.sourceBuffers.length !== 0 ? _mediaSource.sourceBuffers[0] : null;
 		const bufferRangesString = convertRangesToString(buffer ? buffer.buffered : null);
-		const rangesString = convertRangesToString(_oMediaElement.buffered);
+		const rangesString = convertRangesToString(_mediaElement.buffered);
 		const isRangesEqual = bufferRangesString === rangesString;
-		if (importanceName === 'logInfo' && (buffer && buffer.buffered.length > 1 || _oMediaElement.buffered.length > 1)) {
+		if (importanceName === 'logInfo' && (buffer && buffer.buffered.length > 1 || _mediaElement.buffered.length > 1)) {
 			importanceName = 'logOk';
 		}
-		if (_oMediaElement.error || !isRangesEqual) {
+		if (_mediaElement.error || !isRangesEqual) {
 			importanceName = 'logError';
 		}
-		log[importanceName](`${record.charAt(0) === '[' ? '' : '[Player] '}${record} •••` + (buffer && buffer.updating ? ' [U]' : '') + (_oMediaElement.paused ? ' [P]' : '') + (_oMediaElement.seeking ? ' [S]' : '') + (_oMediaElement.ended ? ' [E]' : '') + (_oMediaElement.error ? ` error=${_oMediaElement.error.code}` : '') + (_oMediaElement.src.startsWith('blob:') || _oMediaElement.src.startsWith('mediasource:') ? '' : ` src=${_oMediaElement.src}`) + (_oMediaSource.readyState === 'open' ? '' : ` MSE.readyState=${_oMediaSource.readyState}`) + (_oMediaSource.sourceBuffers.length === 1 ? '' : ` MSE.buffers=${_oMediaSource.sourceBuffers.length}`) + (_oMediaElement.networkState === HTMLMediaElement.NETWORK_LOADING ? '' : ` networkState=${_oMediaElement.networkState}`) + ` readyState=${_oMediaElement.readyState}` + ` currentTime=${_oMediaElement.currentTime}` + (isRangesEqual ? ` buffered=${rangesString}` : ` MSE.buffered=${bufferRangesString} buffered=${rangesString}`) + (_oMediaElement.duration === Infinity ? '' : ` duration=${_oMediaElement.duration}`) + ` seekable=${convertRangesToString(_oMediaElement.seekable)}` + ` played=${convertRangesToString(_oMediaElement.played)}`);
+		log[importanceName](`${record.charAt(0) === '[' ? '' : '[Player] '}${record} •••` + (buffer && buffer.updating ? ' [U]' : '') + (_mediaElement.paused ? ' [P]' : '') + (_mediaElement.seeking ? ' [S]' : '') + (_mediaElement.ended ? ' [E]' : '') + (_mediaElement.error ? ` error=${_mediaElement.error.code}` : '') + (_mediaElement.src.startsWith('blob:') || _mediaElement.src.startsWith('mediasource:') ? '' : ` src=${_mediaElement.src}`) + (_mediaSource.readyState === 'open' ? '' : ` MSE.readyState=${_mediaSource.readyState}`) + (_mediaSource.sourceBuffers.length === 1 ? '' : ` MSE.buffers=${_mediaSource.sourceBuffers.length}`) + (_mediaElement.networkState === HTMLMediaElement.NETWORK_LOADING ? '' : ` networkState=${_mediaElement.networkState}`) + ` readyState=${_mediaElement.readyState}` + ` currentTime=${_mediaElement.currentTime}` + (isRangesEqual ? ` buffered=${rangesString}` : ` MSE.buffered=${bufferRangesString} buffered=${rangesString}`) + (_mediaElement.duration === Infinity ? '' : ` duration=${_mediaElement.duration}`) + ` seekable=${convertRangesToString(_mediaElement.seekable)}` + ` played=${convertRangesToString(_mediaElement.played)}`);
 	}
 	function convertRangesToString(regions) {
 		let resultText = '';
@@ -154,13 +154,13 @@ export function createPlayback() {
 		}
 		return resultText;
 	}
-	function getBufferFill(buffer = _oMediaElement.buffered) {
+	function getBufferFill(buffer = _mediaElement.buffered) {
 		let watchedCount = 0;
 		let unwatchedCount = 0;
 		if (buffer.length !== 0) {
 			const startTime = buffer.start(0);
 			const endTime = buffer.end(buffer.length - 1);
-			const currentTime = limit(_oMediaElement.currentTime, startTime, endTime);
+			const currentTime = limit(_mediaElement.currentTime, startTime, endTime);
 			watchedCount = currentTime - startTime;
 			unwatchedCount = endTime - currentTime;
 		}
@@ -170,9 +170,9 @@ export function createPlayback() {
 		};
 	}
 	function getDroppedFrameCount() {
-		return _oMediaElement.getVideoPlaybackQuality ? _oMediaElement.getVideoPlaybackQuality() : {
-			totalVideoFrames: _oMediaElement.webkitDecodedFrameCount,
-			droppedVideoFrames: _oMediaElement.webkitDroppedFrameCount
+		return _mediaElement.getVideoPlaybackQuality ? _mediaElement.getVideoPlaybackQuality() : {
+			totalVideoFrames: _mediaElement.webkitDecodedFrameCount,
+			droppedVideoFrames: _mediaElement.webkitDroppedFrameCount
 		};
 	}
 	function getStreamPlaybackPosition(isForClip) {
@@ -180,13 +180,13 @@ export function createPlayback() {
 			return -1;
 		}
 		watchErrors();
-		let positionNumber = _oMediaElement.currentTime;
-		if (isForClip && control.getState() === repeatState) {
+		let positionNumber = _mediaElement.currentTime;
+		if (isForClip && controls.getState() === repeatState) {
 			positionNumber = scale.getEnd();
 		}
-		if (!isForClip && positionNumber === 0 && _oMediaSourceBuffer !== null) {
-			if (_oMediaSourceBuffer.buffered.length !== 0) {
-				positionNumber = _oMediaSourceBuffer.buffered.start(0);
+		if (!isForClip && positionNumber === 0 && _sourceBuffer !== null) {
+			if (_sourceBuffer.buffered.length !== 0) {
+				positionNumber = _sourceBuffer.buffered.start(0);
 			}
 		}
 		return positionNumber === 0 ? -1 : Math.max(positionNumber + _streamOffsetMs, 0);
@@ -194,22 +194,22 @@ export function createPlayback() {
 	function calculateStreamOffset(segment) {
 		if (Number.isFinite(segment.dataValue.encodePositionMs) && Number.isFinite(segment.dataValue.streamPosition)) {
 			const streamOffset = segment.dataValue.streamPosition - segment.dataValue.encodePositionMs;
-			log[Math.abs(streamOffset - _streamOffsetMs) > 2 ? 'logError' : 'logInfo'](`[Player] Stream offset: ${log.F1(streamOffset)}s`);
+			log[Math.abs(streamOffset - _streamOffsetMs) > 2 ? 'logError' : 'logInfo'](`[Player] Stream offset: ${log.fixed(streamOffset, 1)}s`);
 			_streamOffsetMs = streamOffset;
 		}
 	}
 	function showStreamDelay(segment) {
-		if (stats.isWindowOpen() && Number.isFinite(segment.dataValue.encodePositionMs) && Number.isFinite(segment.dataValue.encodingTime) && _oMediaElement.currentTime !== 0) {
+		if (stats.isWindowOpen() && Number.isFinite(segment.dataValue.encodePositionMs) && Number.isFinite(segment.dataValue.encodingTime) && _mediaElement.currentTime !== 0) {
 			const receiveTime = (performance.now() + globalExactTimeMs - segment.dataValue.encodingTime) / 1e3;
-			const playbackTime = segment.dataValue.encodePositionMs - _oMediaElement.currentTime;
+			const playbackTime = segment.dataValue.encodePositionMs - _mediaElement.currentTime;
 			const delayString = `${receiveTime.toFixed(1)} + ${playbackTime.toFixed(1)} = ${(receiveTime + playbackTime).toFixed(1)}`;
 			log[receiveTime > 0 && playbackTime > -.1 ? 'logInfo' : 'logError'](`[Player] Stream delay: ${delayString}s`);
 			element('stats-stream-delay').textContent = delayString;
 		}
 	}
 	function applyVolume() {
-		if (_oMediaElement) {
-			volumeBoostModule.apply(_oMediaElement);
+		if (_mediaElement) {
+			volumeBoost.apply(_mediaElement);
 		}
 	}
 	function reloadAndWaitForBuffer(newStateNumber) {
@@ -218,9 +218,9 @@ export function createPlayback() {
 	}
 	function reloadPlayer(newStateNumber) {
 		showState('logOk', 'Reloading player');
-		control.setState(newStateNumber);
+		controls.setState(newStateNumber);
 		_behavior = _liveStream;
-		_oMediaSourceBuffer = null;
+		_sourceBuffer = null;
 		_needsSeek = false;
 		createMediaSource();
 		connectMediaSourceToMediaElement();
@@ -238,7 +238,7 @@ export function createPlayback() {
 			if (!Array.isArray(reloadTimes)) {
 				reloadTimes = [];
 			}
-			reloadTimes = reloadTimes.filter(time => typeof time == 'number' && nowMs - time < mediaErrorReloadWindowMs);
+			reloadTimes = reloadTimes.filter(time => typeof time === 'number' && nowMs - time < mediaErrorReloadWindowMs);
 			if (reloadTimes.length >= mediaErrorReloadLimit) {
 				return false;
 			}
@@ -251,7 +251,7 @@ export function createPlayback() {
 		}
 	}
 	function watchErrors() {
-		const mediaError = _oMediaElement.error;
+		const mediaError = _mediaElement.error;
 		if (mediaError) {
 			if (!globalIsWorkFinished) {
 				log.logError(`[Player] Media error ${mediaError.code} ${mediaError.message || ''}`);
@@ -288,7 +288,7 @@ export function createPlayback() {
 		const record = `[MediaElement] ${event.type}`;
 		switch (event.type) {
 		  case 'loadstart':
-			showState('logInfo', `${record} src=${_oMediaElement.src} currentSrc=${_oMediaElement.currentSrc}`);
+			showState('logInfo', `${record} src=${_mediaElement.src} currentSrc=${_mediaElement.currentSrc}`);
 			break;
 
 		  case 'progress':
@@ -326,7 +326,7 @@ export function createPlayback() {
 			break;
 
 		  case 'timeupdate':
-			log.logInfo(`${record} readyState=${_oMediaElement.readyState} currentTime=${_oMediaElement.currentTime} Unwatched=${log.F2(getBufferFill().unwatchedCount)}`);
+			log.logInfo(`${record} readyState=${_mediaElement.readyState} currentTime=${_mediaElement.currentTime} Unwatched=${log.fixed(getBufferFill().unwatchedCount, 2)}`);
 			_behavior.handleTimeUpdate();
 			break;
 
@@ -335,12 +335,12 @@ export function createPlayback() {
 		}
 	});
 	function assertPlaybackPosition(checkSourceId, willBeAddedCount = 0) {
-		const buffer = _oMediaElement.buffered;
+		const buffer = _mediaElement.buffered;
 		const lastArea = buffer.length - 1;
 		if (lastArea === -1) {
 			return false;
 		}
-		const currentTime = _oMediaElement.currentTime + 1e-4;
+		const currentTime = _mediaElement.currentTime + 1e-4;
 		let seekToTime = Math.max(currentTime, buffer.start(0));
 		let seekReason = '';
 		const unwatchedCount = buffer.end(lastArea) - seekToTime;
@@ -366,7 +366,7 @@ export function createPlayback() {
 		}
 		assert(bufferExhausted < minBufferSize);
 		let requiredForPlaybackCount = checkSourceId === assertPlayback ? bufferExhausted : checkSourceId === ASSERT_PLAYBACK_STOP ? Infinity : minBufferSize;
-		let canPlay = _oMediaSource.readyState === 'ended';
+		let canPlay = _mediaSource.readyState === 'ended';
 		let remainingInRegionMs;
 		for (let areaIndex = 0; areaIndex <= lastArea; ++areaIndex) {
 			if (seekToTime < buffer.start(areaIndex)) {
@@ -380,32 +380,32 @@ export function createPlayback() {
 				break;
 			}
 		}
-		if (!canPlay && !_oMediaElement.paused) {
-			bufferExhausted2(remainingInRegionMs, unwatchedCount, willBeAddedCount);
+		if (!canPlay && !_mediaElement.paused) {
+			handleBufferExhausted(remainingInRegionMs, unwatchedCount, willBeAddedCount);
 		}
 		if ((canPlay || checkSourceId === assertSegmentAdded) && (seekToTime !== currentTime || _needsSeek)) {
 			if (seekToTime === currentTime) {
-				seekToTime = _oMediaElement.currentTime;
+				seekToTime = _mediaElement.currentTime;
 			}
 			showState(seekReason ? 'logError' : 'logOk', `${seekReason}Seeking to ${seekToTime}`);
 			_needsSeek = false;
-			_oMediaElement.currentTime = seekToTime;
+			_mediaElement.currentTime = seekToTime;
 			return playbackPossibleAfterSeek;
 		}
 		return canPlay ? playbackPossible : playbackImpossible;
 	}
 	function startPlayback(checkCount) {
-		if (_oMediaElement.seeking || checkCount === playbackPossibleAfterSeek || !_oMediaElement.paused || _oMediaElement.ended) {
+		if (_mediaElement.seeking || checkCount === playbackPossibleAfterSeek || !_mediaElement.paused || _mediaElement.ended) {
 			return;
 		}
-		if (_shouldWaitForBufferFill && _oMediaSource.readyState !== 'ended') {
+		if (_shouldWaitForBufferFill && _mediaSource.readyState !== 'ended') {
 			const {unwatchedCount} = getBufferFill();
 			const bufferSize = settings.get(_bufferSizeString);
 			if (unwatchedCount < bufferSize) {
-				log.logInfo(`[Player] Unwatched in buffer ${log.F3(unwatchedCount)}s < ${bufferSize}s`);
+				log.logInfo(`[Player] Unwatched in buffer ${log.fixed(unwatchedCount, 3)}s < ${bufferSize}s`);
 				return;
 			}
-			log.logOk(`[Player] Unwatched in buffer ${log.F3(unwatchedCount)}s >= ${bufferSize}s`);
+			log.logOk(`[Player] Unwatched in buffer ${log.fixed(unwatchedCount, 3)}s >= ${bufferSize}s`);
 		} else {
 			log.logOk('[Player] No need to wait for buffer fill');
 		}
@@ -418,38 +418,38 @@ export function createPlayback() {
 		  case playbackPossible:
 			showState('logOk', 'Playback started');
 			_shouldWaitForBufferFill = true;
-			_oMediaElement.play();
-			control.setState(playbackStartState);
+			_mediaElement.play();
+			controls.setState(playbackStartState);
 		}
 	}
 	function stopPlayback(newStateNumber) {
 		if (newStateNumber !== void 0) {
-			control.setState(newStateNumber);
+			controls.setState(newStateNumber);
 		}
-		_oMediaElement.pause();
+		_mediaElement.pause();
 	}
-	function bufferExhausted2(lastRangeRemaining, unwatchedCount, willBeAddedCount) {
-		assert(_oMediaSource.readyState !== 'ended');
+	function handleBufferExhausted(lastRangeRemaining, unwatchedCount, willBeAddedCount) {
+		assert(_mediaSource.readyState !== 'ended');
 		assert(lastRangeRemaining < minBufferSize);
 		const isEarly = unwatchedCount > 1;
 		stats.playerBufferExhausted(isEarly);
 		_bufferSizeString = 'maxBufferSizeSetting';
 		const bufferSize = settings.get(_bufferSizeString);
 		if (lastRangeRemaining + willBeAddedCount >= minBufferSize && unwatchedCount + willBeAddedCount >= bufferSize) {
-			showState(isEarly ? 'logError' : 'logOk', `Buffer exhausted, no stop needed WillBeAdded=${log.F3(willBeAddedCount)}s ToEndOfLastRegion=${log.F3(lastRangeRemaining)}s Unwatched=${log.F3(unwatchedCount)}s BufferSize=${bufferSize}s`);
+			showState(isEarly ? 'logError' : 'logOk', `Buffer exhausted, no stop needed WillBeAdded=${log.fixed(willBeAddedCount, 3)}s ToEndOfLastRegion=${log.fixed(lastRangeRemaining, 3)}s Unwatched=${log.fixed(unwatchedCount, 3)}s BufferSize=${bufferSize}s`);
 		} else {
-			showState(isEarly ? 'logError' : 'logOk', `Pausing playback to fill buffer ToEndOfLastRegion=${log.F3(lastRangeRemaining)}s Unwatched=${log.F3(unwatchedCount)}s BufferSize=${bufferSize}s`);
+			showState(isEarly ? 'logError' : 'logOk', `Pausing playback to fill buffer ToEndOfLastRegion=${log.fixed(lastRangeRemaining, 3)}s Unwatched=${log.fixed(unwatchedCount, 3)}s BufferSize=${bufferSize}s`);
 			_needsSeek = true;
 			stopPlayback(loadingState);
 		}
 	}
 	function terminateStream(segment) {
 		showState('logOk', `Segment ${segment.number} triggered stream end`);
-		if (_oMediaElement.buffered.length === 0 || _oMediaElement.paused && getBufferFill().unwatchedCount < bufferExhausted + .1) {
+		if (_mediaElement.buffered.length === 0 || _mediaElement.paused && getBufferFill().unwatchedCount < bufferExhausted + .1) {
 			reloadAndWaitForBuffer(loadingState);
 		} else {
-			_shouldWaitForBufferFill = typeof segment.dataValue == 'number' || !_oMediaElement.seeking && _oMediaElement.paused;
-			_oMediaSource.endOfStream();
+			_shouldWaitForBufferFill = typeof segment.dataValue === 'number' || !_mediaElement.seeking && _mediaElement.paused;
+			_mediaSource.endOfStream();
 			startPlayback();
 		}
 	}
@@ -463,26 +463,26 @@ export function createPlayback() {
 			}
 			replayDurationMs = MAX_AUDIO_REPLAY_DURATION;
 		}
-		const {watchedCount} = getBufferFill(_oMediaSourceBuffer.buffered);
+		const {watchedCount} = getBufferFill(_sourceBuffer.buffered);
 		if (watchedCount < replayDurationMs + VIDEO_REMOVAL_INTERVAL) {
 			return Promise.resolve(segment);
 		}
-		const removeBefore = _oMediaElement.currentTime - replayDurationMs;
-		return new Promise((execute, reject) => {
-			showState('logInfo', `Removing watched video Watched=${log.F3(watchedCount)}s RemoveBefore=${log.F3(removeBefore)}s`);
-			_oMediaSourceBuffer.addEventListener('updateend', removed);
+		const removeBefore = _mediaElement.currentTime - replayDurationMs;
+		return new Promise((resolve, reject) => {
+			showState('logInfo', `Removing watched video Watched=${log.fixed(watchedCount, 3)}s RemoveBefore=${log.fixed(removeBefore, 3)}s`);
+			_sourceBuffer.addEventListener('updateend', removed);
 			let elapsedTimeMs = -performance.now();
-			_oMediaSourceBuffer.remove(0, removeBefore);
+			_sourceBuffer.remove(0, removeBefore);
 			function removed() {
 				try {
-					if (_oMediaSourceBuffer === null) {
+					if (_sourceBuffer === null) {
 						reject(cancelPromise.reason);
 					} else {
 						elapsedTimeMs += performance.now();
-						_oMediaSourceBuffer.removeEventListener('updateend', removed);
-						const {watchedCount} = getBufferFill(_oMediaSourceBuffer.buffered);
-						showState(elapsedTimeMs > 100 || watchedCount < minBufferSize ? 'logError' : 'logInfo', `Watched video removed in ${log.F0(elapsedTimeMs)}ms Watched=${log.F0(watchedCount)}s`);
-						execute(segment);
+						_sourceBuffer.removeEventListener('updateend', removed);
+						const {watchedCount} = getBufferFill(_sourceBuffer.buffered);
+						showState(elapsedTimeMs > 100 || watchedCount < minBufferSize ? 'logError' : 'logInfo', `Watched video removed in ${log.fixed(elapsedTimeMs, 0)}ms Watched=${log.fixed(watchedCount, 0)}s`);
+						resolve(segment);
 					}
 				} catch (exception) {
 					reject(exception);
@@ -498,20 +498,20 @@ export function createPlayback() {
 	}
 	function addSegment(segment, maybeAdd, addString) {
 		watchErrors();
-		return new Promise((execute, reject) => {
+		return new Promise((resolve, reject) => {
 			showState('logInfo', `Adding ${addString} ${segment.number}`);
-			_oMediaSourceBuffer.addEventListener('updateend', added);
+			_sourceBuffer.addEventListener('updateend', added);
 			let elapsedTimeMs = -performance.now();
-			_oMediaSourceBuffer.appendBuffer(maybeAdd);
+			_sourceBuffer.appendBuffer(maybeAdd);
 			function added() {
 				try {
-					if (_oMediaSourceBuffer === null) {
+					if (_sourceBuffer === null) {
 						reject(cancelPromise.reason);
 					} else {
 						elapsedTimeMs += performance.now();
-						_oMediaSourceBuffer.removeEventListener('updateend', added);
-						showState(elapsedTimeMs > 100 ? 'logError' : 'logInfo', `Added ${addString} ${segment.number} in ${log.F0(elapsedTimeMs)}ms`);
-						execute(segment);
+						_sourceBuffer.removeEventListener('updateend', added);
+						showState(elapsedTimeMs > 100 ? 'logError' : 'logInfo', `Added ${addString} ${segment.number} in ${log.fixed(elapsedTimeMs, 0)}ms`);
+						resolve(segment);
 					}
 				} catch (exception) {
 					reject(exception);
@@ -520,10 +520,10 @@ export function createPlayback() {
 		});
 	}
 	function assertBufferExhaustion(segment) {
-		if (!_oMediaElement.seeking && !_oMediaElement.paused && !_oMediaElement.ended) {
+		if (!_mediaElement.seeking && !_mediaElement.paused && !_mediaElement.ended) {
 			assertPlaybackPosition(assertPlayback, segment.duration);
 		}
-		if (_oMediaElement.played.length !== 0) {
+		if (_mediaElement.played.length !== 0) {
 			stats.updateBufferFullness(getBufferFill().unwatchedCount);
 		}
 		return segment;
@@ -556,19 +556,19 @@ export function createPlayback() {
 		const {duration} = globalQueue.countConvertedSegments();
 		if (duration >= bufferOverflow) {
 			log.logError(`[Player] MediaSource closed for too long ${duration}s >= ${bufferOverflow}s`);
-			assert(control.getState() === launchState || control.getState() === streamStartState);
-			control.stopWatchingStream();
+			assert(controls.getState() === launchState || controls.getState() === streamStartState);
+			controls.stopWatchingStream();
 		}
 	}
 	function findAndHandleStreamVariantChange() {
-		for (let yMarker = globalQueue.length; --yMarker >= 0; ) {
-			if (globalQueue[yMarker].dataValue === variantChangeState && globalQueue[yMarker].processingCount === processingTransformed) {
+		for (let index = globalQueue.length; --index >= 0; ) {
+			if (globalQueue[index].dataValue === variantChangeState && globalQueue[index].processingCount === processingTransformed) {
 				globalQueue.showState();
 				do {
-					if (globalQueue[yMarker].dataValue === variantChangeState || typeof globalQueue[yMarker].dataValue != 'number') {
-						globalQueue.remove(yMarker);
+					if (globalQueue[index].dataValue === variantChangeState || typeof globalQueue[index].dataValue !== 'number') {
+						globalQueue.remove(index);
 					}
-				} while (--yMarker >= 0);
+				} while (--index >= 0);
 				globalQueue.showState();
 				reloadAndWaitForBuffer(loadingState);
 				break;
@@ -584,9 +584,9 @@ export function createPlayback() {
 		}
 		assert(_behavior === _liveStream);
 		if (segment.dataValue === streamStartState) {
-			assert(_oMediaSource.sourceBuffers.length === 0);
+			assert(_mediaSource.sourceBuffers.length === 0);
 			_streamOffsetMs = NaN;
-			control.setState(segment.dataValue);
+			controls.setState(segment.dataValue);
 			globalQueue.remove(0);
 			addNextSegment();
 			return;
@@ -595,34 +595,34 @@ export function createPlayback() {
 			return;
 		}
 		if (segment.dataValue === repeatState) {
-			assert(control.getState() !== stoppedState && control.getState() !== repeatState);
+			assert(controls.getState() !== stoppedState && controls.getState() !== repeatState);
 			startReplay();
 			globalQueue.remove(0);
 			addNextSegment();
 			return;
 		}
-		const readinessText = _oMediaSource.readyState;
+		const readinessText = _mediaSource.readyState;
 		if (readinessText !== 'open') {
-			log.logInfo(`[Player] Segment ${segment.number} addition deferred MediaSource.readyState=${readinessText} MediaElement.src=${_oMediaElement.src}`);
+			log.logInfo(`[Player] Segment ${segment.number} addition deferred MediaSource.readyState=${readinessText} MediaElement.src=${_mediaElement.src}`);
 			if (readinessText === 'closed' && _playbackStarted === 0) {
 				preventQueueOverflow();
 			}
 			return;
 		}
-		if (segment.isGap && _oMediaSource.sourceBuffers.length !== 0) {
+		if (segment.isGap && _mediaSource.sourceBuffers.length !== 0) {
 			terminateStream(segment);
 			return;
 		}
 		if (segment.dataValue === streamEndState) {
-			assert(segment.isGap && _oMediaSource.sourceBuffers.length === 0);
-			control.setState(segment.dataValue);
+			assert(segment.isGap && _mediaSource.sourceBuffers.length === 0);
+			controls.setState(segment.dataValue);
 			globalQueue.remove(0);
 			addNextSegment();
 			return;
 		}
-		if (_oMediaSource.sourceBuffers.length === 0) {
+		if (_mediaSource.sourceBuffers.length === 0) {
 			addBuffers(segment);
-			control.updateTrackCount(segment.dataValue.hasVideo, segment.dataValue.hasAudio);
+			controls.updateTrackCount(segment.dataValue.hasVideo, segment.dataValue.hasAudio);
 		}
 		_isAsyncOperation = true;
 		let promise = removeWatchedVideo(segment).then(assertBufferExhaustion);
@@ -632,61 +632,61 @@ export function createPlayback() {
 		promise.then(addMediaSegment).then(wasSegmentAdded).catch(wasSegmentNotAdded);
 	}
 	function seekReplayBack(seekToTime) {
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		_repeat.assertPlaybackPosition(seekToTime);
 	}
 	function seekReplayForward(hasFrames, seekAmountMs) {
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		assert(Number.isFinite(seekAmountMs));
 		if (hasFrames) {
 			seekAmountMs *= stats.getFrameDurationSeconds().min;
 		}
 		if (seekAmountMs !== 0) {
-			seekReplayBack(limit(_oMediaElement.currentTime + seekAmountMs, scale.getStart(), scale.getEnd()));
+			seekReplayBack(limit(_mediaElement.currentTime + seekAmountMs, scale.getStart(), scale.getEnd()));
 		}
 	}
 	function togglePause() {
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		if (_repeat.isPaused = !_repeat.isPaused) {
 			log.logOk('[Player] Pausing replay');
-			_oMediaElement.pause();
+			_mediaElement.pause();
 		} else {
 			log.logOk('[Player] Resuming replay');
 			_repeat.assertPlaybackPosition(assertPlaybackStarted);
-			_oMediaElement.play();
+			_mediaElement.play();
 		}
 		events.sendEvent('player-pause', _repeat.isPaused);
 	}
 	function setReplaySpeed(speedValue) {
 		assert(speedValue > 0);
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		log.logOk(`[Player] Speed set to ${speedValue}`);
-		_oMediaElement.playbackRate = speedValue;
+		_mediaElement.playbackRate = speedValue;
 	}
 	function startReplay() {
 		_repeat.isPaused = true;
 		_behavior = _repeat;
 		stopPlayback();
-		if (_oMediaSource.sourceBuffers.length !== 0 && _oMediaSource.readyState === 'open') {
-			_oMediaSource.endOfStream();
+		if (_mediaSource.sourceBuffers.length !== 0 && _mediaSource.readyState === 'open') {
+			_mediaSource.endOfStream();
 		}
-		if (_oMediaElement.played.length === 0 || getBufferFill().watchedCount < REPLAY_AVAILABLE_IF_WATCHED) {
+		if (_mediaElement.played.length === 0 || getBufferFill().watchedCount < REPLAY_AVAILABLE_IF_WATCHED) {
 			showState('logOk', 'Nothing to replay');
-			control.setState(stoppedState);
+			controls.setState(stoppedState);
 			return;
 		}
 		showState('logOk', 'Starting replay');
 		events.sendEvent('player-pause', _repeat.isPaused);
-		scale.setStartAndEnd(_oMediaElement.buffered.start(0), _oMediaElement.buffered.end(_oMediaElement.buffered.length - 1));
-		scale.setWatched(_oMediaElement.currentTime);
-		control.setState(repeatState);
-		setReplaySpeed(control.getReplaySpeed());
+		scale.setStartAndEnd(_mediaElement.buffered.start(0), _mediaElement.buffered.end(_mediaElement.buffered.length - 1));
+		scale.setWatched(_mediaElement.currentTime);
+		controls.setState(repeatState);
+		setReplaySpeed(controls.getReplaySpeed());
 	}
 	function addBuffers(segment) {
 		log.logOk(`[Player] Adding buffer ${segment.dataValue.codecString}`);
 		assert(segment.isGap && segment.dataValue.codecString);
 		try {
-			_oMediaSourceBuffer = _oMediaSource.addSourceBuffer(segment.dataValue.codecString);
+			_sourceBuffer = _mediaSource.addSourceBuffer(segment.dataValue.codecString);
 		} catch (exception) {
 			if (isObject(exception) && exception.name === 'NotSupportedError') {
 				debug.finishAndShowMessage('J0201');
@@ -695,50 +695,50 @@ export function createPlayback() {
 			}
 		}
 		_hasVideoTrack = segment.dataValue.hasVideo;
-		_oMediaSourceBuffer.addEventListener('updatestart', watchMediaSourceEvents);
-		_oMediaSourceBuffer.addEventListener('update', watchMediaSourceEvents);
-		_oMediaSourceBuffer.addEventListener('updateend', watchMediaSourceEvents);
-		_oMediaSourceBuffer.addEventListener('abort', watchMediaSourceEvents);
-		_oMediaSourceBuffer.addEventListener('error', watchMediaSourceEvents);
+		_sourceBuffer.addEventListener('updatestart', watchMediaSourceEvents);
+		_sourceBuffer.addEventListener('update', watchMediaSourceEvents);
+		_sourceBuffer.addEventListener('updateend', watchMediaSourceEvents);
+		_sourceBuffer.addEventListener('abort', watchMediaSourceEvents);
+		_sourceBuffer.addEventListener('error', watchMediaSourceEvents);
 	}
 	function connectMediaSourceToMediaElement() {
-		if (_oMediaElement.src) {
-			URL.revokeObjectURL(_oMediaElement.src);
+		if (_mediaElement.src) {
+			URL.revokeObjectURL(_mediaElement.src);
 		}
-		_oMediaElement.src = URL.createObjectURL(_oMediaSource);
-		audioDeviceModule.startInternal(_oMediaElement);
+		_mediaElement.src = URL.createObjectURL(_mediaSource);
+		audioDevices.startInternal(_mediaElement);
 	}
 	function createMediaSource() {
 		try {
-			_oMediaSource = new MediaSource();
+			_mediaSource = new MediaSource();
 		} catch (exception) {
 			console.error(`MediaSource ${exception}`);
 			debug.finishAndShowMessage('J0221');
 		}
-		_oMediaSource.addEventListener('sourceopen', watchMediaSourceEvents);
-		_oMediaSource.addEventListener('sourceended', watchMediaSourceEvents);
-		_oMediaSource.addEventListener('sourceclose', watchMediaSourceEvents);
-		_oMediaSource.sourceBuffers.addEventListener('addsourcebuffer', watchMediaSourceEvents);
-		_oMediaSource.sourceBuffers.addEventListener('removesourcebuffer', watchMediaSourceEvents);
+		_mediaSource.addEventListener('sourceopen', watchMediaSourceEvents);
+		_mediaSource.addEventListener('sourceended', watchMediaSourceEvents);
+		_mediaSource.addEventListener('sourceclose', watchMediaSourceEvents);
+		_mediaSource.sourceBuffers.addEventListener('addsourcebuffer', watchMediaSourceEvents);
+		_mediaSource.sourceBuffers.addEventListener('removesourcebuffer', watchMediaSourceEvents);
 	}
 	function start() {
-		assert(!_oMediaElement);
+		assert(!_mediaElement);
 		createMediaSource();
-		_oMediaElement = document.getElementById('eye');
-		volumeBoostModule.startInternal();
+		_mediaElement = document.getElementById('eye');
+		volumeBoost.startInternal();
 		applyVolume();
-		pictureInPictureModule.startInternal(_oMediaElement);
+		pictureInPicture.startInternal(_mediaElement);
 		for (const eventName of [ 'progress', 'error', 'playing', 'seeking', 'seeked', 'ended', 'timeupdate', 'waiting', 'loadstart', 'suspend', 'abort', 'emptied', 'stalled', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'durationchange', 'play', 'pause', 'ratechange', 'resize' ]) {
-			_oMediaElement.addEventListener(eventName, watchMediaElementEvents);
+			_mediaElement.addEventListener(eventName, watchMediaElementEvents);
 		}
 		connectMediaSourceToMediaElement();
 		return true;
 	}
 	function stop() {
-		if (_oMediaElement) {
-			URL.revokeObjectURL(_oMediaElement.src);
-			_oMediaElement.removeAttribute('src');
-			_oMediaElement.load();
+		if (_mediaElement) {
+			URL.revokeObjectURL(_mediaElement.src);
+			_mediaElement.removeAttribute('src');
+			_mediaElement.load();
 		}
 	}
 	return {

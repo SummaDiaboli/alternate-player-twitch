@@ -170,16 +170,16 @@ export const settings = (() => {
 			return new this(initialValue, null, minimumNumber, maximumNumber, autoTuneName);
 		}
 		static assertValue(value) {
-			assert(value == value && value !== Infinity && value !== -Infinity && value !== void 0 && typeof value != 'function' && typeof value != 'symbol' && typeof value != 'object');
+			assert(value === value && value !== Infinity && value !== -Infinity && value !== void 0 && typeof value !== 'function' && typeof value !== 'symbol' && typeof value !== 'object');
 		}
 		fixValue(value) {
 			setting.assertValue(value);
-			assert(typeof value == typeof this.initialValue);
+			assert(typeof value === typeof this.initialValue);
 			if (this.enumeration) {
 				if (!this.enumeration.includes(value)) {
 					value = this.initialValue;
 				}
-			} else if (typeof value == 'number') {
+			} else if (typeof value === 'number') {
 				if (value === autoTune) {
 					if (this.autoTuneName === '') {
 						value = this.initialValue;
@@ -280,7 +280,7 @@ export const settings = (() => {
 			console.error('storage.local.get', readError.message);
 			errorReporter.finishAndShowMessage('J0221');
 		}
-		log.logInfo(`[Settings] Settings read from storage: ${log.O(restoredSettings)}`);
+		log.logInfo(`[Settings] Settings read from storage: ${log.describe(restoredSettings)}`);
 		const legacyKeys = Object.keys(restoredSettings).filter(name => normalizeSettingName(name) !== name);
 		finishRestore(translateRestoredSettings(restoredSettings), legacyKeys);
 	}
@@ -359,11 +359,11 @@ export const settings = (() => {
 		assert(_deferredSaveTimer !== 0);
 		_deferredSaveTimer = 0;
 		assert(isObject(_deferredSave));
-		save2(_deferredSave, _isDeletionDeferred, _deferredLegacyKeys);
+		writeSettings(_deferredSave, _isDeletionDeferred, _deferredLegacyKeys);
 		_deferredSave = null;
 		_deferredLegacyKeys = [];
 	}
-	function save2(save, shouldRemoveRest, legacyKeys = []) {
+	function writeSettings(save, shouldRemoveRest, legacyKeys = []) {
 		if (shouldRemoveRest) {
 			chrome.storage.local.clear().catch(handleSaveError);
 			log.logInfo('[Settings] All settings removed from storage');
@@ -371,7 +371,7 @@ export const settings = (() => {
 			chrome.storage.local.remove(legacyKeys).catch(handleSaveError);
 		}
 		chrome.storage.local.set(save).catch(handleSaveError);
-		log.logInfo(`[Settings] Settings written to storage: ${log.O(save)}`);
+		log.logInfo(`[Settings] Settings written to storage: ${log.describe(save)}`);
 	}
 	function handleSaveError(error) {
 		console.error('storage.local.set', error.message);
@@ -398,7 +398,7 @@ export const settings = (() => {
 				exportDataObj[name] = _settings[name].currentValue;
 			}
 		}
-		log.logInfo(`[Settings] Selected settings for export: ${log.O(exportDataObj)}`);
+		log.logInfo(`[Settings] Selected settings for export: ${log.describe(exportDataObj)}`);
 		writeTextToLocalFile(JSON.stringify(exportDataObj), 'application/json', getMessageText('J0133'));
 	}
 	function importSettings(fromFileData) {
@@ -449,9 +449,9 @@ export const settings = (() => {
 		}));
 		reader.readAsText(fromFileData);
 	}
-	function get2(name) {
+	function readSetting(name) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings.hasOwnProperty(name));
 		assert(_settings.settingsVersion.currentValue);
 		for (const metadata of _presetMetadata) {
@@ -469,14 +469,14 @@ export const settings = (() => {
 	function get(name) {
 		name = normalizeSettingName(name);
 		if (name === 'maxBufferSizeSetting') {
-			return Math.max(get2('playbackStartMs'), get2('bufferSize'));
+			return Math.max(readSetting('playbackStartMs'), readSetting('bufferSize'));
 		}
-		return get2(name);
+		return readSetting(name);
 	}
 	/** @param {SettingName} name */
 	function set(name, value, shouldNotSave = false) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings[name].fixValue(value) === value);
 		const save = {};
 		for (const metadata of _presetMetadata) {
@@ -533,7 +533,7 @@ export const settings = (() => {
 	}
 	function getSettingParam(name) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings.hasOwnProperty(name));
 		return _settings[name];
 	}

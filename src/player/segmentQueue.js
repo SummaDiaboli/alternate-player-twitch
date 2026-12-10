@@ -1,14 +1,14 @@
 // Segments waiting to be loaded, converted and played, and the fMP4 initialization segments they need.
 import { assert, bufferOverflow, isObject, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { converterModule, debug, loader, trashModule } from './app.js';
+import { converter, debug, loader, trash } from './app.js';
 import { processingAwaitingLoad, processingLoaded, processingLoading, processingTransformed } from './constants.js';
 import { cancelPromise } from './utils.js';
 
 export class segmentItem {
 	constructor(processingCount, dataValue, duration, isGap, number) {
-		assert(typeof processingCount == 'number' && processingCount >= processingAwaitingLoad && processingCount <= processingTransformed);
-		assert(typeof dataValue == 'number' && processingCount >= processingLoaded || typeof dataValue == 'string' && processingCount === processingAwaitingLoad || isObject(dataValue) && processingCount > processingAwaitingLoad);
+		assert(typeof processingCount === 'number' && processingCount >= processingAwaitingLoad && processingCount <= processingTransformed);
+		assert(typeof dataValue === 'number' && processingCount >= processingLoaded || typeof dataValue === 'string' && processingCount === processingAwaitingLoad || isObject(dataValue) && processingCount > processingAwaitingLoad);
 		switch (arguments.length) {
 		  case 2:
 			duration = 0;
@@ -16,7 +16,7 @@ export class segmentItem {
 
 		  case 4:
 			assert(Number.isFinite(duration) && duration >= 0);
-			assert(typeof isGap == 'boolean');
+			assert(typeof isGap === 'boolean');
 			number = ++segmentItem._number;
 
 		  case 5:
@@ -26,7 +26,7 @@ export class segmentItem {
 		  default:
 			assert(false);
 		}
-		if (typeof dataValue == 'number') {
+		if (typeof dataValue === 'number') {
 			log.logOk(`[Queue] Segment added ${number} State=${dataValue} Processing=${processingCount}`);
 		}
 		this.processingCount = processingCount;
@@ -38,7 +38,7 @@ export class segmentItem {
 		this.fmp4 = null;
 	}
 	toString() {
-		if (typeof this.dataValue == 'number') {
+		if (typeof this.dataValue === 'number') {
 			return `${this.number}-${this.processingCount}-${this.dataValue}`;
 		}
 		if (this.isGap) {
@@ -87,17 +87,17 @@ export function loadFmp4Init(address, isFreshCopyNeeded = false) {
 	}
 	const cancellation = new cancelPromise();
 	globalFmp4InitLoads.set(address, cancellation);
-	loader.load(cancellation, 'GET', address, 15e3, null, null, 'initialization segment', false, 0).then(wrapErrors(buffer2 => {
+	loader.load(cancellation, 'GET', address, 15e3, null, null, 'initialization segment', false, 0).then(wrapErrors(initBuffer => {
 		if (globalFmp4InitLoads.get(address) !== cancellation) {
 			return;
 		}
 		globalFmp4InitLoads.delete(address);
-		globalFmp4InitBuffers.set(address, buffer2);
+		globalFmp4InitBuffers.set(address, initBuffer);
 		while (globalFmp4InitBuffers.size > FMP4_INIT_CACHE_SIZE) {
 			globalFmp4InitBuffers.delete(globalFmp4InitBuffers.keys().next().value);
 		}
-		log.logOk(`[fMP4] Loaded initialization segment ${buffer2.byteLength} bytes …${address.slice(-60)}`);
-		converterModule.convertNextSegment();
+		log.logOk(`[fMP4] Loaded initialization segment ${initBuffer.byteLength} bytes …${address.slice(-60)}`);
+		converter.convertNextSegment();
 	})).catch(wrapErrors(reasonValue => {
 		if (globalFmp4InitLoads.get(address) === cancellation) {
 			globalFmp4InitLoads.delete(address);
@@ -119,7 +119,7 @@ export function clearFmp4Inits() {
 globalQueue.countConvertedSegments = function() {
 	let quantity = 0, duration = 0;
 	for (;quantity < this.length && this[quantity].processingCount === processingTransformed; ++quantity) {
-		if (typeof this[quantity].dataValue != 'number') {
+		if (typeof this[quantity].dataValue !== 'number') {
 			duration += this[quantity].duration;
 		}
 	}
@@ -152,7 +152,7 @@ globalQueue.remove = function(elementValue, quantity = 1) {
 	}
 	assert(Number.isInteger(quantity) && quantity > 0);
 	let index;
-	if (typeof elementValue == 'number') {
+	if (typeof elementValue === 'number') {
 		assert(Number.isInteger(elementValue) && elementValue >= 0);
 		index = elementValue;
 	} else if ((index = this.indexOf(elementValue)) === -1) {
@@ -170,13 +170,13 @@ globalQueue.remove = function(elementValue, quantity = 1) {
 			break;
 
 		  case processingLoaded:
-			trashModule.discard(this[index].dataValue);
+			trash.discard(this[index].dataValue);
 			break;
 
 		  case processingTransformed:
 			if (isObject(this[index].dataValue)) {
-				trashModule.discard(this[index].dataValue.isInitSegment);
-				trashModule.discard(this[index].dataValue.mediaSegmentData);
+				trash.discard(this[index].dataValue.isInitSegment);
+				trash.discard(this[index].dataValue.mediaSegmentData);
 			}
 		}
 		log.logInfo(`[Queue] Removing ${this[index]}`);

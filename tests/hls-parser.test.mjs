@@ -11,7 +11,7 @@ async function loadParser() {
 	context.URL = URL;
 	context.performance = { now: () => 0 };
 	context.Date = Date;
-	context.Twitch = { isAdSegment: name => name.startsWith('Amazon') };
+	context.twitch = { isAdSegment: name => name.startsWith('Amazon') };
 	context.debug = {
 		finishAndShowMessage(code) {
 			shownMessages.push(code);
@@ -79,7 +79,7 @@ const segmentList = [
 test('a segment list gives its segments, ads, gaps and initialization segment', async () => {
 	const { parser } = await loadParser();
 	const list = parser.parseList(false, 'https://cdn.test/live/index.m3u8', segmentList);
-	assert.equal(list.nTargetDuration, 5);
+	assert.equal(list.targetDuration, 5);
 	assert.equal(list.sequenceNumber, 100);
 	assert.equal(list.isEndOfList, false);
 	assert.equal(list.isFMP4, true);
@@ -119,4 +119,9 @@ test('attribute lists and segment durations are parsed', async () => {
 		[ [ 'BANDWIDTH', '1000' ], [ 'CODECS', 'avc1.4D401F,mp4a.40.2' ], [ 'VIDEO', '720p' ] ]);
 	assert.deepEqual(plain(parser.parseEXTINF('2.002,live')), { duration: 2.002, segmentName: 'live' });
 	assert.deepEqual(plain(parser.parseEXTINF('4')), { duration: 4, segmentName: '' });
+});
+
+test('a segment address without its #EXTINF line is a parsing error', async () => {
+	const { parser } = await loadParser();
+	assert.throws(() => parser.parseList(false, 'https://cdn.test/index.m3u8', '#EXTM3U\n#EXT-X-TARGETDURATION:2\na.ts'), /^List line parsing error:[\s\S]*a\.ts$/);
 });

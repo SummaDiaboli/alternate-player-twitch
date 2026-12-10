@@ -1,6 +1,6 @@
 import { assert, element, isNonEmptyString, leftButton, leftButtonPressed, passiveHandler, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { events, fullscreenMode } from './app.js';
+import { events, fullscreen } from './app.js';
 import { createElementEventHandler } from './dom.js';
 
 export function createDragger() {
@@ -14,7 +14,7 @@ export function createDragger() {
 		this.pressedElement = pressedElement;
 		this.draggedElement = draggedElement;
 		this.step = 1;
-		this.isCancelled2 = false;
+		this.isCancelled = false;
 		this.hasXChanged = false;
 		this.hasYChanged = false;
 		this.deltaX = 0;
@@ -38,14 +38,14 @@ export function createDragger() {
 		document.addEventListener('pointerup', handlePointerUpAndCancel, passiveHandler);
 		document.addEventListener('pointercancel', handlePointerUpAndCancel);
 		events.addHandler('focus-manager-state-changed', handleTabLeave);
-		fullscreenMode.getElement().style.setProperty('cursor', getComputedStyle(pressedElement).cursor, 'important');
-		fullscreenMode.getElement().classList.add('drag-handle-intercept');
+		fullscreen.getElement().style.setProperty('cursor', getComputedStyle(pressedElement).cursor, 'important');
+		fullscreen.getElement().classList.add('drag-handle-intercept');
 		_params.draggedElement.classList.add('drag-handle');
 		events.sendEvent(`drag-handle-dragging-${_params.draggedElement.id}`, _params);
 	});
 	const handlePointerMove = wrapErrors(event => {
 		if (_pointerId === event.pointerId) {
-			if ((event.buttons & leftButtonPressed) == 0) {
+			if ((event.buttons & leftButtonPressed) === 0) {
 				endDrag('button released');
 			} else {
 				const time = performance.now();
@@ -78,7 +78,7 @@ export function createDragger() {
 	function cancelDrag(nodeId) {
 		assert(nodeId === void 0 || isNonEmptyString(nodeId));
 		if (!Number.isNaN(_pointerId) && (nodeId === void 0 || nodeId === _params.draggedElement.id)) {
-			_params.isCancelled2 = true;
+			_params.isCancelled = true;
 			endDrag('operation cancelled');
 		}
 	}
@@ -87,8 +87,8 @@ export function createDragger() {
 			log.logOk(`[Drag] Ending drag: ${reasonText} X=${_lastX} Y=${_lastY}`);
 			_params.step = 3;
 			events.sendEvent(`drag-handle-dragging-${_params.draggedElement.id}`, _params);
-			fullscreenMode.getElement().style.removeProperty('cursor');
-			fullscreenMode.getElement().classList.remove('drag-handle-intercept');
+			fullscreen.getElement().style.removeProperty('cursor');
+			fullscreen.getElement().classList.remove('drag-handle-intercept');
 			_params.draggedElement.classList.remove('drag-handle');
 			document.removeEventListener('pointermove', handlePointerMove);
 			document.removeEventListener('pointerup', handlePointerUpAndCancel);

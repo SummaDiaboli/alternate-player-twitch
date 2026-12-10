@@ -2,7 +2,7 @@
 import { element, minVolume, volumeDownKeyStep, volumeUpKeyStep, wrapErrors } from '../../shared/helpers.js';
 import { log } from '../../shared/log.js';
 import { settings } from '../../shared/settings.js';
-import { Twitch, autoHide, chat, fullscreenMode, newsModule, notification, pictureInPictureModule, player, windowModule } from '../app.js';
+import { twitch, autoHide, chat, fullscreen, news, notification, pictureInPicture, playback, windows } from '../app.js';
 import { repeatState } from '../constants.js';
 import { getMaxVolume, getVolume } from '../utils.js';
 
@@ -45,7 +45,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 			event.preventDefault();
 			if (isPressed1) {
 				getSelection().removeAllRanges();
-				windowModule.close(false);
+				windows.close(false);
 				autoHide.hide(false);
 			}
 			break;
@@ -54,13 +54,13 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 		  case 13:
 		  case 13 + ALT_KEY:
 			if (isPressed1) {
-				fullscreenMode.toggle2();
+				fullscreen.toggle();
 			}
 			break;
 
 		  case 13 + SHIFT_KEY:
 			if (isPressed1) {
-				pictureInPictureModule.toggle();
+				pictureInPicture.toggle();
 			}
 			break;
 
@@ -72,7 +72,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 
 		  case 88:
 			if (isPressed1) {
-				windowModule.toggle('main-menu');
+				windows.toggle('main-menu');
 			}
 			break;
 
@@ -84,13 +84,13 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 
 		  case 86:
 			if (isPressed1) {
-				windowModule.toggle('settings');
+				windows.toggle('settings');
 			}
 			break;
 
 		  case 73:
 			if (isPressed1) {
-				windowModule.toggle('channel');
+				windows.toggle('channel');
 			}
 			break;
 
@@ -102,7 +102,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 
 		  case 112:
 			if (isPressed1) {
-				newsModule.openHelp();
+				news.openHelp();
 			}
 			break;
 
@@ -160,7 +160,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 		  case 75:
 		  case 12:
 			if (isPressed1 && getState() === repeatState) {
-				player.togglePause();
+				playback.togglePause();
 				autoHide.show();
 			}
 			break;
@@ -169,7 +169,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 		  case 37:
 			if (isPressed && getState() === repeatState) {
 				log.logOk(`[Controls] Seeking -${arrowSeekTo}s`);
-				player.seekReplayForward(false, -arrowSeekTo);
+				playback.seekReplayForward(false, -arrowSeekTo);
 				autoHide.show();
 			}
 			break;
@@ -178,7 +178,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 		  case 39:
 			if (isPressed && getState() === repeatState) {
 				log.logOk(`[Controls] Seeking +${arrowSeekTo}s`);
-				player.seekReplayForward(false, arrowSeekTo);
+				playback.seekReplayForward(false, arrowSeekTo);
 				autoHide.show();
 			}
 			break;
@@ -187,7 +187,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 		  case 37 + SHIFT_KEY:
 			if (isPressed && getState() === repeatState) {
 				log.logOk(`[Controls] Seeking -${FRAME_SEEK_STEP} frames`);
-				player.seekReplayForward(true, -FRAME_SEEK_STEP);
+				playback.seekReplayForward(true, -FRAME_SEEK_STEP);
 			}
 			break;
 
@@ -195,7 +195,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 		  case 39 + SHIFT_KEY:
 			if (isPressed && getState() === repeatState) {
 				log.logOk(`[Controls] Seeking +1 frame`);
-				player.seekReplayForward(true, 1);
+				playback.seekReplayForward(true, 1);
 			}
 			break;
 
@@ -241,7 +241,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 
 		  case 88 + ALT_KEY:
 			if (isPressed1) {
-				Twitch.createClip();
+				twitch.createClip();
 			}
 			break;
 

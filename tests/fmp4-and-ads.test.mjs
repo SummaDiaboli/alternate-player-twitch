@@ -48,7 +48,7 @@ async function createInitLoader() {
 	const pending = [];
 	const { context } = await loadCommon();
 	context.loader = { load: (cancellation, method, address) => new Promise(resolve => { requests.push(address); pending.push(resolve); }) };
-	context.converterModule = { convertNextSegment() {} };
+	context.converter = { convertNextSegment() {} };
 	const { loadFmp4Init, getFmp4Init } = await loadModule(context, 'src/player/segmentQueue.js');
 	const buffers = { get: address => getFmp4Init(address), has: address => getFmp4Init(address) !== null };
 	return { loadFmp4Init, requests, buffers, finish: async bytes => { pending.shift()({ byteLength: bytes }); await new Promise(setImmediate); } };

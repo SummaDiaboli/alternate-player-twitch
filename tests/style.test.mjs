@@ -43,3 +43,32 @@ test('Chrome\'s generated rule index is not tracked', () => {
 	const tracked = execFileSync('git', ['ls-files', '_metadata'], { encoding: 'utf8' }).trim();
 	assert.equal(tracked, '');
 });
+
+// Russian names left by the original author. Stored settings keys (their migration), language names and the
+// worker's fields (renamed with the worker) stay.
+const CYRILLIC_ALLOWED = new Set([ 'src/shared/settings.js', 'src/shared/i18n.js', 'src/player/stats.js', 'src/player/workerAdapter.js' ]);
+
+test('first-party code has no Russian names or messages', () => {
+	for (const file of FIRST_PARTY_JS) {
+		if (!CYRILLIC_ALLOWED.has(file)) {
+			assert.doesNotMatch(readFileSync(file, 'utf8'), /[Ѐ-ӿ]/, file);
+		}
+	}
+});
+
+test('names have no Hungarian type prefixes (oObject, nNumber)', () => {
+	for (const file of FIRST_PARTY_JS) {
+		// The worker's stats fields (data.nAudioObjectType) are renamed with the worker.
+		const source = readFileSync(file, 'utf8').replace(/\bdata\.n[A-Z]\w*/g, '');
+		assert.doesNotMatch(source, /\b_?[on][A-Z][a-z]\w*/, file);
+	}
+});
+
+test('names do not end in a 2 to tell them apart from another name', () => {
+	// Stored settings keys, HTTP/2, the numbered clip IDs of an ad, and MessageChannel's second port.
+	const allowed = new Set([ 'volume2', 'replayDuration2', 'isHTTP2', 'clipId2', 'port2' ]);
+	for (const file of FIRST_PARTY_JS) {
+		const found = [ ...readFileSync(file, 'utf8').matchAll(/(?<!#)\b[A-Za-z_$][\w$]*[a-z_]2\b/g) ].map(match => match[0]).filter(name => !allowed.has(name));
+		assert.deepEqual([ ...new Set(found) ], [], file);
+	}
+});

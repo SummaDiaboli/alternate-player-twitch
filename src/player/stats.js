@@ -3,7 +3,7 @@ import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { events, player } from './app.js';
+import { events, playback } from './app.js';
 import { describeAudioCodec, describeVideoCodec, getH264ProfileName, splitCodecs } from './codecs.js';
 import { launchState, processingAwaitingLoad, processingLoaded, processingLoading, processingTransformed } from './constants.js';
 import { showElement } from './dom.js';
@@ -25,7 +25,7 @@ export function createStats() {
 	const HIGHLIGHT_VIDEO_LOSS_ABSOLUTE = 300;
 	const highlightBufferExhaustion = 5;
 	let _timer = 0;
-	let _nTargetDuration = 0;
+	let _targetDuration = 0;
 	let _minVideoSampleDurationMs = -Infinity;
 	let _maxVideoSampleDurationMs = +Infinity;
 	let _updateInterval = null;
@@ -83,7 +83,7 @@ export function createStats() {
 		}
 		addNumber(count, selectionValue, averageSelectionValue) {
 			const historyStart = 5;
-			const shouldSelect = Boolean(typeof selectionValue == 'function' ? selectionValue(count) : selectionValue);
+			const shouldSelect = Boolean(typeof selectionValue === 'function' ? selectionValue(count) : selectionValue);
 			if (this._filledCount !== 0) {
 				this._tableElement.children[historyStart + this._index].classList.add('stats-detailed');
 			}
@@ -98,17 +98,17 @@ export function createStats() {
 			let minNumber = Infinity, shouldHighlightMinimal = false;
 			let maxNumber = -Infinity, shouldHighlightMaximal = false;
 			let averageNumber = 0, numbersCount = 0;
-			for (let yMarker = 0; yMarker < this._filledCount; ++yMarker) {
-				if (Number.isFinite(this._historyCount[yMarker])) {
-					if (this._historyCount[yMarker] < minNumber || this._historyCount[yMarker] === minNumber && this._moduleSelectFlag[yMarker]) {
-						minNumber = this._historyCount[yMarker];
-						shouldHighlightMinimal = this._moduleSelectFlag[yMarker];
+			for (let index = 0; index < this._filledCount; ++index) {
+				if (Number.isFinite(this._historyCount[index])) {
+					if (this._historyCount[index] < minNumber || this._historyCount[index] === minNumber && this._moduleSelectFlag[index]) {
+						minNumber = this._historyCount[index];
+						shouldHighlightMinimal = this._moduleSelectFlag[index];
 					}
-					if (this._historyCount[yMarker] > maxNumber || this._historyCount[yMarker] === maxNumber && this._moduleSelectFlag[yMarker]) {
-						maxNumber = this._historyCount[yMarker];
-						shouldHighlightMaximal = this._moduleSelectFlag[yMarker];
+					if (this._historyCount[index] > maxNumber || this._historyCount[index] === maxNumber && this._moduleSelectFlag[index]) {
+						maxNumber = this._historyCount[index];
+						shouldHighlightMaximal = this._moduleSelectFlag[index];
 					}
-					averageNumber += this._historyCount[yMarker];
+					averageNumber += this._historyCount[index];
 					++numbersCount;
 				}
 			}
@@ -118,7 +118,7 @@ export function createStats() {
 				shouldSelectAverage = false;
 			} else {
 				averageNumber /= numbersCount;
-				shouldSelectAverage = Boolean(typeof averageSelectionValue == 'function' ? averageSelectionValue(averageNumber) : averageSelectionValue);
+				shouldSelectAverage = Boolean(typeof averageSelectionValue === 'function' ? averageSelectionValue(averageNumber) : averageSelectionValue);
 			}
 			updateValue(this._tableElement.children[0], this._toString(minNumber), shouldHighlightMinimal);
 			updateValue(this._tableElement.children[2], this._toString(averageNumber), shouldSelectAverage);
@@ -135,7 +135,7 @@ export function createStats() {
 			fragmentElement.appendChild(document.createElement('td')).className = 'analysis-average';
 			appendSymbol(fragmentElement);
 			fragmentElement.appendChild(document.createElement('td')).className = 'analysis-max';
-			for (let yMarker = this._historyCount.length; --yMarker >= 0; ) {
+			for (let index = this._historyCount.length; --index >= 0; ) {
 				fragmentElement.appendChild(document.createElement('td')).className = 'analysis-history stats-detailed';
 			}
 			this._tableElement.textContent = '';
@@ -153,7 +153,7 @@ export function createStats() {
 	}
 	function updateStats() {
 		document.getElementById('stats-watch-duration').textContent = i18n.secondsToString(performance.now() / 1e3, true);
-		const {droppedVideoFrames, totalVideoFrames} = player.getDroppedFrameCount();
+		const {droppedVideoFrames, totalVideoFrames} = playback.getDroppedFrameCount();
 		updateValue('stats-skipped', droppedVideoFrames, droppedVideoFrames >= HIGHLIGHT_DROPPED_FRAMES).nextElementSibling.nextElementSibling.textContent = totalVideoFrames;
 		let awaitingLoadCount = 0, loadingValue = 0, convertedCount = 0, convertedValue = 0;
 		for (const segment of globalQueue) {
@@ -176,7 +176,7 @@ export function createStats() {
 				assert(false);
 			}
 		}
-		const {watchedCount, unwatchedCount} = player.getBufferFill();
+		const {watchedCount, unwatchedCount} = playback.getBufferFill();
 		let elementRef = updateValue('stats-queue', awaitingLoadCount.toFixed(1), awaitingLoadCount > settings.get('maxBufferSizeSetting'));
 		elementRef = elementRef.nextElementSibling.nextElementSibling;
 		elementRef.textContent = loadingValue.toFixed(1);
@@ -288,7 +288,7 @@ export function createStats() {
 		updateValue('stats-overflowed', _bufferOverflowCount = 0, false).nextElementSibling.nextElementSibling.textContent = (_skippedInBufferCount = 0).toFixed(1);
 	}
 	function getTargetDuration() {
-		return _nTargetDuration;
+		return _targetDuration;
 	}
 	function getFrameDurationSeconds() {
 		return {
@@ -314,14 +314,14 @@ export function createStats() {
 		};
 	}
 	function segmentListParsed(list) {
-		_nTargetDuration = list.nTargetDuration;
+		_targetDuration = list.targetDuration;
 		if (isWindowOpen()) {
 			if (list.segments.length !== 0) {
 				element('stats-server').textContent = new URL(list.segments[list.segments.length - 1].address).host;
 			}
 			const listDurationMs = list.segments.reduce((sum, {duration}) => sum + duration, 0);
 			element('stats-list').textContent = `${list.segments.length} × ${(listDurationMs / list.segments.length).toFixed(1)} = ${listDurationMs.toFixed(1)} − ${list.adSegmentCount}`;
-			element('stats-target-duration').textContent = list.nTargetDuration;
+			element('stats-target-duration').textContent = list.targetDuration;
 		}
 	}
 	function segmentsQueued(segmentsAddedCount, secondsAddedCount) {
@@ -404,7 +404,7 @@ export function createStats() {
 		element('stats-audio-bitrate').textContent = '';
 	}
 	function convertedSegmentReceived(segment) {
-		const isWindowOpen2 = isWindowOpen();
+		const isStatsWindowOpen = isWindowOpen();
 		const data = segment.dataValue;
 		if (data.hasOwnProperty('mediaSegmentData')) {
 			if (segment.isGap) {
@@ -440,10 +440,10 @@ export function createStats() {
 				const relativeDeviation = data.avgVideoSampleDuration / data.maxVideoSampleDurationMs;
 				const absoluteDeviation = data.maxVideoSampleDurationMs - data.avgVideoSampleDuration;
 				if (relativeDeviation <= HIGHLIGHT_VIDEO_LOSS_RELATIVE && absoluteDeviation >= HIGHLIGHT_VIDEO_LOSS_ABSOLUTE) {
-					log.logError(`[Stats] Frame duration deviation exceeded in segment ${segment.number}` + ` AvgFrameDuration=${log.F0(data.avgVideoSampleDuration)}ms` + ` AbsoluteDeviation=${log.F0(absoluteDeviation)}ms` + ` RelativeDeviation=${log.F2(relativeDeviation)}`);
+					log.logError(`[Stats] Frame duration deviation exceeded in segment ${segment.number}` + ` AvgFrameDuration=${log.fixed(data.avgVideoSampleDuration, 0)}ms` + ` AbsoluteDeviation=${log.fixed(absoluteDeviation, 0)}ms` + ` RelativeDeviation=${log.fixed(relativeDeviation, 2)}`);
 					data.hasVideoLoss = true;
 				}
-				if (isWindowOpen2) {
+				if (isStatsWindowOpen) {
 					let deviationText = `@${(1e3 / data.avgVideoSampleDuration).toFixed(1)}`;
 					if (data.maxVideoSampleDurationMs - data.minVideoSampleDuration > 2) {
 						deviationText += ` −${(100 - data.avgVideoSampleDuration / data.maxVideoSampleDurationMs * 100).toFixed()}%` + ` +${(data.avgVideoSampleDuration / data.minVideoSampleDuration * 100 - 100).toFixed()}%`;
@@ -451,11 +451,11 @@ export function createStats() {
 					updateValue('stats-frame-rate', deviationText, relativeDeviation <= HIGHLIGHT_FRAME_RATE);
 				}
 			}
-			if (Number.isFinite(data.audioBitrate) && isWindowOpen2) {
+			if (Number.isFinite(data.audioBitrate) && isStatsWindowOpen) {
 				element('stats-audio-bitrate').textContent = `${data.audioBitrate.toFixed()} ${getMessageText('J0143')}`;
 			}
 		}
-		if (thisNumber(data.conversionTime) && isWindowOpen2) {
+		if (thisNumber(data.conversionTime) && isStatsWindowOpen) {
 			element('stats-converted-in').textContent = data.conversionTime.toFixed();
 		}
 		if (data.isRejected) {
@@ -463,13 +463,13 @@ export function createStats() {
 		}
 		if (data.hasVideoLoss) {
 			++_videoLossCount;
-			if (isWindowOpen2) {
+			if (isStatsWindowOpen) {
 				updateValue('stats-video-loss', _videoLossCount, true);
 			}
 		}
 		if (data.hasAudioLoss) {
 			++_audioLossCount;
-			if (isWindowOpen2) {
+			if (isStatsWindowOpen) {
 				updateValue('stats-audio-loss', _audioLossCount, true);
 			}
 		}
@@ -490,12 +490,12 @@ export function createStats() {
 	}
 	function getAdFrequency() {
 		let resultText = '';
-		for (let yMarker = 0; yMarker < _adStartCount.length; ++yMarker) {
-			if (yMarker !== 0) {
-				resultText += ` <${((_adStartCount[yMarker] - _adEndCount[yMarker - 1]) / 1e3).toFixed()}> `;
+		for (let index = 0; index < _adStartCount.length; ++index) {
+			if (index !== 0) {
+				resultText += ` <${((_adStartCount[index] - _adEndCount[index - 1]) / 1e3).toFixed()}> `;
 			}
-			if (yMarker < _adEndCount.length) {
-				resultText += ((_adEndCount[yMarker] - _adStartCount[yMarker]) / 1e3).toFixed();
+			if (index < _adEndCount.length) {
+				resultText += ((_adEndCount[index] - _adStartCount[index]) / 1e3).toFixed();
 			} else {
 				resultText += '?';
 			}

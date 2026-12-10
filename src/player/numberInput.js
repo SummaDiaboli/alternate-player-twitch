@@ -39,7 +39,7 @@ export class numberInput {
 	afterChange(_newValue) {}
 	_changeValue() {
 		const VALUE_CHANGE_DELAY = 3;
-		if (++this._intervalMs == 1 || this._intervalMs > VALUE_CHANGE_DELAY) {
+		if (++this._intervalMs === 1 || this._intervalMs > VALUE_CHANGE_DELAY) {
 			const setupParams = settings.getSettingParam(this._settingName);
 			const numericValue = settings.get(this._settingName);
 			let newNumericValue;
