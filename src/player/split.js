@@ -1,53 +1,19 @@
 import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
-import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, isObject, maxSplitChannels, parseChannelList, wrapErrors } from '../shared/helpers.js';
+import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, maxSplitChannels, parseChannelList, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { events, fullscreenMode } from './app.js';
 import { showElement } from './dom.js';
+import { createSplitChild } from './split/child.js';
+import { getLocationChannelList, getSplitKey, isSplitKey, isSplitPageMessage, postToChild, splitMessage } from './split/protocol.js';
 import { createSplitResizers } from './split/resizers.js';
 
-// A split stream's sound: muted unless the split view unmutes it. Read by the volume controls.
-export const splitAudio = {
-	isChild: false,
-	isMuted: true
-};
+export { splitAudio } from './split/audio.js';
 
 export function createSplit() {
-	const splitReadyMessage = 'tw5-split-ready';
-	const splitAudioMessage = 'tw5-split-audio';
-	const splitSelectMessage = 'tw5-split-select';
-	const splitMuteMessage = 'tw5-split-mute';
-	// A stream asks the split view to enter or leave fullscreen; the split view reports its state.
-	const splitFullscreenMessage = 'tw5-split-fullscreen';
-	const splitFullscreenStateMessage = 'tw5-split-fullscreen-state';
-	// A stream tells the split view when its controls show or hide, so the layout toolbar matches them.
-	const splitControlsMessage = 'tw5-split-controls';
-	// The split view asks the selected stream to open its settings window.
-	const splitOpenSettingsMessage = 'tw5-split-open-settings';
-	// A stream tells the split view when one of its windows (settings, menu) opens or closes.
-	const splitWindowMessage = 'tw5-split-window';
-	// A stream passes on the split view's keys: 1 to 4 pick a stream, G switches the layout.
-	const splitKeyMessage = 'tw5-split-key';
-	// A stream tells the split view when it is offline or has ended. The player keeps checking
-	// and plays again by itself when the channel goes live.
-	const splitStateMessage = 'tw5-split-state';
-	const endedStateText = '3';
-	const splitKeyPattern = /^(?:(?:Digit|Numpad)[1-4]|KeyG)$/;
-
-	function getSplitKey(event) {
-		if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
-			return '';
-		}
-		const target = event.target;
-		if (target && (/^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) {
-			return '';
-		}
-		return splitKeyPattern.test(event.code) ? event.code : '';
-	}
-
+	const child = createSplitChild();
 	let _isParent = false;
-	let _isChild = false;
 	let _channels = [];
 	const _tiles = [];
 	let _selectedIndex = 0;
@@ -66,48 +32,13 @@ export function createSplit() {
 	let _dialogIsOpen = false;
 	let _isDialogInitialized = false;
 
-	function getLocationChannelList() {
-		return parseChannelList(new URLSearchParams(location.search).get('channel') || '');
-	}
-
-	function isChild() {
-		return _isChild;
-	}
-
 	function isParent() {
 		return _isParent;
 	}
 
-	// A click on the stream's controls, such as its volume, is marked so the focus layout
-	// can leave the main stream as it is.
-	function reportSelect(event) {
-		if (_isChild) {
-			const target = event && event.target;
-			window.parent.postMessage({
-				type: splitSelectMessage,
-				fromControls: Boolean(target && typeof target.closest == 'function' && target.closest('.panel'))
-			}, location.origin);
-		}
-	}
-
-	function requestMute(isMuted) {
-		if (_isChild) {
-			window.parent.postMessage({
-				type: splitMuteMessage,
-				muted: typeof isMuted == 'boolean' ? isMuted : null
-			}, location.origin);
-		}
-	}
-
-	function postToChild(tile, message) {
-		if (tile.frame.contentWindow) {
-			tile.frame.contentWindow.postMessage(message, location.origin);
-		}
-	}
-
 	function sendFullscreenState(tile) {
-		postToChild(tile, {
-			type: splitFullscreenStateMessage,
+		postToChild(tile.frame, {
+			type: splitMessage.fullscreenState,
 			enabled: _isFullscreen
 		});
 	}
@@ -121,8 +52,8 @@ export function createSplit() {
 	}
 
 	function sendAudioState(tile) {
-		postToChild(tile, {
-			type: splitAudioMessage,
+		postToChild(tile.frame, {
+			type: splitMessage.audio,
 			muted: tile.isMuted
 		});
 	}
@@ -522,7 +453,7 @@ export function createSplit() {
 		[ 'settings', '#svg-settings', 'A0510', () => {
 			const tile = _tiles[_selectedIndex];
 			if (tile) {
-				postToChild(tile, { type: splitOpenSettingsMessage });
+				postToChild(tile.frame, { type: splitMessage.openSettings });
 			}
 		} ]
 	];
@@ -772,7 +703,7 @@ export function createSplit() {
 	}
 
 	function handleChildMessage(event) {
-		if (event.origin !== location.origin || !isObject(event.data)) {
+		if (!isSplitPageMessage(event)) {
 			return;
 		}
 		const tile = _tiles.find(tileItem => tileItem.frame.contentWindow === event.source);
@@ -780,12 +711,12 @@ export function createSplit() {
 			return;
 		}
 		switch (event.data.type) {
-		  case splitReadyMessage:
+		  case splitMessage.ready:
 			sendAudioState(tile);
 			sendFullscreenState(tile);
 			break;
 
-		  case splitFullscreenMessage:
+		  case splitMessage.fullscreen:
 			// The stream's click allows this frame to request fullscreen too.
 			if (event.data.enabled) {
 				fullscreenMode.enable();
@@ -794,32 +725,32 @@ export function createSplit() {
 			}
 			break;
 
-		  case splitSelectMessage:
+		  case splitMessage.select:
 			if (!(event.data.fromControls && settings.get('splitLayout') === 'focus')) {
 				selectTile(_tiles.indexOf(tile));
 			}
 			break;
 
-		  case splitKeyMessage:
-			if (typeof event.data.code == 'string' && splitKeyPattern.test(event.data.code)) {
+		  case splitMessage.key:
+			if (isSplitKey(event.data.code)) {
 				handleSplitKey(event.data.code);
 			}
 			break;
 
-		  case splitStateMessage:
+		  case splitMessage.state:
 			tile.element.classList.toggle('tile-offline', Boolean(event.data.ended));
 			break;
 
-		  case splitWindowMessage:
+		  case splitMessage.window:
 			tile.element.classList.toggle('tile-window-open', Boolean(event.data.open));
 			break;
 
-		  case splitControlsMessage:
+		  case splitMessage.controls:
 			tile.isControlsVisible = Boolean(event.data.visible);
 			updateToolbarVisibility();
 			break;
 
-		  case splitMuteMessage:
+		  case splitMessage.mute:
 			if (typeof event.data.muted == 'boolean') {
 				setTileMuted(tile, event.data.muted);
 			} else {
@@ -911,100 +842,6 @@ export function createSplit() {
 		element('toggle-split').addEventListener('click', openDialog);
 	}
 
-	function startChild(applyVolume) {
-		_isChild = true;
-		document.body.classList.add('split-child');
-		splitAudio.isChild = true;
-		splitAudio.isMuted = true;
-		function applyMutedState() {
-			if (typeof applyVolume == 'function') {
-				applyVolume();
-			} else {
-				const mediaElement = /** @type {HTMLMediaElement} */ (document.getElementById('eye'));
-				if (mediaElement) {
-					mediaElement.muted = splitAudio.isMuted;
-				}
-			}
-		}
-		window.addEventListener('message', wrapErrors(event => {
-			if (event.origin !== location.origin || !isObject(event.data)) {
-				return;
-			}
-			if (event.data.type === splitAudioMessage) {
-				splitAudio.isMuted = Boolean(event.data.muted);
-				applyMutedState();
-			} else if (event.data.type === splitFullscreenStateMessage) {
-				fullscreenMode.setRemoteState(Boolean(event.data.enabled));
-			} else if (event.data.type === splitOpenSettingsMessage) {
-				// The button is hidden in split view; clicking it keeps the usual window handling.
-				const settingsButton = /** @type {HTMLElement} */ (document.querySelector('[data-window-toggle="settings"]'));
-				if (settingsButton) {
-					settingsButton.click();
-				}
-			}
-		}));
-		// The player hides its controls by adding auto-hide to the page.
-		document.addEventListener('keydown', wrapErrors(event => {
-			const code = getSplitKey(event);
-			if (code) {
-				window.parent.postMessage({ type: splitKeyMessage, code }, location.origin);
-			}
-		}));
-		// An open window (settings, menu) is marked with data-window-opened.
-		let isControlsVisible = null;
-		let isWindowOpen = null;
-		let isEnded = null;
-		const reportControls = () => {
-			const isVisible = !document.body.classList.contains('auto-hide');
-			if (isVisible !== isControlsVisible) {
-				isControlsVisible = isVisible;
-				window.parent.postMessage({ type: splitControlsMessage, visible: isVisible }, location.origin);
-			}
-			const isOpen = Boolean(document.body.getAttribute('data-window-opened'));
-			if (isOpen !== isWindowOpen) {
-				isWindowOpen = isOpen;
-				window.parent.postMessage({ type: splitWindowMessage, open: isOpen }, location.origin);
-			}
-			const isStreamEnded = document.body.getAttribute('data-state') === endedStateText;
-			if (isStreamEnded !== isEnded) {
-				isEnded = isStreamEnded;
-				window.parent.postMessage({ type: splitStateMessage, ended: isStreamEnded }, location.origin);
-			}
-		};
-		if (typeof MutationObserver == 'function') {
-			new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class', 'data-window-opened', 'data-state' ] });
-		}
-		reportControls();
-		fullscreenMode.delegateToParent(isEnabled => {
-			window.parent.postMessage({
-				type: splitFullscreenMessage,
-				enabled: isEnabled
-			}, location.origin);
-		});
-		// A click also focuses the stream; that focus was already reported by the click.
-		let isPointerPressed = false;
-		document.addEventListener('pointerdown', event => {
-			isPointerPressed = true;
-			setTimeout(() => {
-				isPointerPressed = false;
-			}, 0);
-			reportSelect(event);
-		}, {
-			capture: true,
-			passive: true
-		});
-		window.addEventListener('focus', () => {
-			if (!isPointerPressed) {
-				reportSelect();
-			}
-		});
-		applyMutedState();
-		window.parent.postMessage({
-			type: splitReadyMessage,
-			channel: getLocationChannelList()[0] || ''
-		}, location.origin);
-	}
-
 	function startThemeSync() {
 		readChatTheme().then(wrapErrors(themeValue => {
 			_isDarkTheme = themeValue === 'dark';
@@ -1067,12 +904,12 @@ export function createSplit() {
 
 	return {
 		handleRaid,
-		isChild,
+		isChild: child.isChild,
 		isParent,
 		openDialog,
-		requestMute,
+		requestMute: child.requestMute,
 		start,
-		startChild,
+		startChild: child.start,
 		startParent
 	};
 }

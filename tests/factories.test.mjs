@@ -111,7 +111,8 @@ test('the entry creates every module once, debug first so errors during startup 
 
 test('split view state is shared through the split module', () => {
 	assert.doesNotMatch(playerCode, /TW5\.player/, 'modules share state through imports, not TW5.player');
-	assert.match(read('src/player/split.js'), /^export const splitAudio = \{/m);
+	assert.match(read('src/player/split/audio.js'), /^export const splitAudio = \{/m);
+	assert.match(read('src/player/split.js'), /^export \{ splitAudio \} from '\.\/split\/audio\.js';$/m);
 	assert.match(read('src/player/controls.js'), /function isCurrentlyMuted\(\)[\s\S]*?splitAudio\.isChild \? splitAudio\.isMuted : settings\.get\('isMuted'\)/);
 	assert.match(read('src/player/controls.js'), /splitAudio\.isMuted = isMuted;[\s\S]*?splitModule\.requestMute\(isMuted\)/);
 	assert.doesNotMatch(css, /\.split-child[^{}]*#toggle-mute/);
