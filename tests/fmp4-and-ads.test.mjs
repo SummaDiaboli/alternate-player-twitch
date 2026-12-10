@@ -21,7 +21,7 @@ test('ad-time backup playlist races player types instead of stopping on ads (#20
 test('fMP4 init segment and codecs travel with each queued segment (#20)', () => {
 	const variants = read('src/player/variants.js');
 	const converter = read('src/player/converter.js');
-	assert.match(variants, /newSegment\.initAddress = initialization \? initialization\.address : '';/);
+	assert.match(read('src/player/hlsParser.js'), /newSegment\.initAddress = initialization \? initialization\.address : '';/);
 	assert.match(variants, /addedObj\.fmp4 = fmp4;/);
 	assert.doesNotMatch(variants, /globalFmp4(Codecs|Initialization|HasVideo|HasAudio)\s*=/);
 	assert.match(converter, /getFmp4Init\(fmp4\.initAddress\)/);
