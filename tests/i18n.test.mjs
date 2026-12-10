@@ -90,3 +90,25 @@ test('the report page and the manifest only use messages that exist', () => {
 		}
 	}
 });
+
+// Whole words only: "fichier" (file) or "доступ" (access) contain crude words without being crude.
+const CRUDE_WORDS = {
+	en: /\b(?:shit\w*|fuck\w*|damn|crap|bastard|piss\w*)\b/i,
+	ru: /(?<![а-яё])(?:дерьм\w*|говн\w*|хрен\w*|хер\w*|хуй\w*|пизд\w*|бля\w*|жоп\w*)/iu,
+	fr: /\b(?:merde|putain|bordel|chier|connerie)\b/i,
+	es: /\b(?:mierda|joder|coño|carajo|puta)\b/iu,
+	de: /\b(?:scheiße|scheiss\w*|kacke|arsch\w*|verdammt)\b/iu
+};
+
+test('no message uses crude language', () => {
+	for (const locale of LOCALES) {
+		for (const [ key, { message } ] of Object.entries(localeFiles[locale])) {
+			assert.doesNotMatch(message, CRUDE_WORDS[locale], `${locale} ${key}`);
+		}
+	}
+});
+
+test('the "can\'t play" message no longer tells people to remove the extension', () => {
+	assert.doesNotMatch(localeFiles.en.J0201.message, /remove/i);
+	assert.match(localeFiles.en.J0201.message, /hardware acceleration/);
+});

@@ -138,7 +138,7 @@
 		"message": "Le navigateur n'a pas pu lire la vidéo. Il a peut-être alloué trop de mémoire vive."
 	},
 	"J0201": {
-		"message": "Votre navigateur ne peut pas lire la vidéo ou l'audio. Si cela se produit sur toutes les chaînes Twitch.tv, votre navigateur ne prend pas en charge H.264 ou AAC. Dans ce cas, veuillez supprimer l'extension « Alternate Player for Twitch.tv » de votre navigateur."
+		"message": "Votre navigateur ne peut pas lire le format vidéo de cette diffusion. Activer l'accélération matérielle dans les paramètres du navigateur peut aider, sinon vous pouvez la regarder sur Twitch.tv."
 	},
 	"J0203": {
 		"message": "La chaîne indiquée n'existe pas. Vous avez peut-être saisi une mauvaise adresse."
@@ -705,7 +705,7 @@
 		"message": "L'extension, et surtout le chat, peut être perturbée par : les paramètres du navigateur (cookies), d'autres extensions de navigateur, les bloqueurs de publicités, les pare-feu et les antivirus. Pour diagnostiquer un problème, essayez de désactiver temporairement tous ces éléments."
 	},
 	"J0731": {
-		"message": "Regarder cette diffusion sur le site Twitch.tv"
+		"message": "Regarder sur Twitch.tv"
 	},
 	"J1010": {
 		"message": "Modifications dans la nouvelle version de l'extension",

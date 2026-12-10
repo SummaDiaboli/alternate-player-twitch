@@ -138,7 +138,7 @@
 		"message": "Der Browser konnte das Video nicht abspielen. Möglicherweise wurde zu viel RAM zugewiesen."
 	},
 	"J0201": {
-		"message": "Ihr Browser kann das Video oder Audio nicht abspielen. Wenn dieses Problem auf allen Twitch.tv-Kanälen auftritt, unterstützt Ihr Browser H.264 oder AAC nicht. Entfernen Sie in diesem Fall die Erweiterung „Alternate Player for Twitch.tv“ aus Ihrem Browser."
+		"message": "Ihr Browser kann das Videoformat dieser Übertragung nicht abspielen. Das Einschalten der Hardwarebeschleunigung in den Browsereinstellungen kann helfen, oder Sie sehen sie auf Twitch.tv an."
 	},
 	"J0203": {
 		"message": "Der angegebene Kanal existiert nicht. Möglicherweise haben Sie die falsche Adresse eingegeben."
@@ -705,7 +705,7 @@
 		"message": "Die Erweiterung, vor allem der Chat, kann durch Folgendes gestört werden: Browser-Einstellungen (Cookies), andere Browser-Erweiterungen, Werbeblocker, Firewalls, Antivirenprogramme. Um ein Problem zu diagnostizieren, versuchen Sie, alle genannten Punkte vorübergehend zu deaktivieren."
 	},
 	"J0731": {
-		"message": "Diese Übertragung auf der Website Twitch.tv ansehen"
+		"message": "Auf Twitch.tv ansehen"
 	},
 	"J1010": {
 		"message": "Änderungen in der neuen Version der Erweiterung",

@@ -138,7 +138,7 @@
 		"message": "The browser was unable to play the video. Perhaps it allocated too much RAM."
 	},
 	"J0201": {
-		"message": "Your browser is unable to play the video or audio. If this shit happens on all Twitch.tv channels, then your browser does not support H.264 or AAC. In this case, please remove the “Alternate Player for Twitch.tv” extension from your browser."
+		"message": "Your browser can't play this broadcast's video format. Turning on hardware acceleration in your browser settings may help, or you can watch it on Twitch.tv."
 	},
 	"J0203": {
 		"message": "The specified channel does not exist. Perhaps you typed the wrong address."
@@ -705,7 +705,7 @@
 		"message": "The extension, mostly chat, can be broken by: browser settings (cookies), other browser extensions, ad blockers, firewalls, antiviruses. To diagnose a problem, try temporarily turning off all of the above."
 	},
 	"J0731": {
-		"message": "Watch this broadcast on Twitch.tv website"
+		"message": "Watch on Twitch.tv"
 	},
 	"J1010": {
 		"message": "Changes in the new version of the extension",

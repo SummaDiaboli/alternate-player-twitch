@@ -138,7 +138,7 @@
 		"message": "El navegador no ha podido reproducir el vídeo. Puede que haya asignado demasiada memoria RAM."
 	},
 	"J0201": {
-		"message": "Tu navegador no puede reproducir el vídeo ni el audio. Si esto ocurre en todos los canales de Twitch.tv, es que tu navegador no admite H.264 ni AAC. En ese caso, desinstala la extensión «Alternate Player for Twitch.tv» de tu navegador."
+		"message": "Tu navegador no puede reproducir el formato de vídeo de esta transmisión. Activar la aceleración por hardware en la configuración del navegador puede ayudar; si no, puedes verla en Twitch.tv."
 	},
 	"J0203": {
 		"message": "El canal especificado no existe. Puede que hayas escrito una dirección incorrecta."
@@ -705,7 +705,7 @@
 		"message": "La extensión, sobre todo el chat, puede verse afectada por: opciones del navegador (cookies), otras extensiones del navegador, bloqueadores de anuncios, cortafuegos y antivirus. Para diagnosticar un problema, prueba a desactivar temporalmente todo lo anterior."
 	},
 	"J0731": {
-		"message": "Ver esta transmisión en el sitio web de Twitch.tv"
+		"message": "Ver en Twitch.tv"
 	},
 	"J1010": {
 		"message": "Cambios en la nueva versión de la extensión",
