@@ -4,7 +4,7 @@ import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { setRaidPausePending } from '../shared/state.js';
 import { control, debug, events, globalExactTimeMs, loader, notification, player, splitModule } from './app.js';
-import { getAllCookies, getCurrentTab, removeCookie } from './browser.js';
+import { getAllCookies, getCurrentTabId, removeCookie } from './browser.js';
 import { metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
 import { openAddressInNewTab } from './dom.js';
 import { cancelPromise, chain, wait } from './utils.js';
@@ -904,7 +904,7 @@ export function createTwitch() {
 		if (!isInsertRequest && !isRaidRequest && !isChatChannelRequest) {
 			return false;
 		}
-		if ((senderObject.tab ? senderObject.tab.id : chrome.tabs.TAB_ID_NONE) !== getCurrentTab.tabId) {
+		if ((senderObject.tab ? senderObject.tab.id : chrome.tabs.TAB_ID_NONE) !== getCurrentTabId()) {
 			return false;
 		}
 		if (isRaidRequest || isChatChannelRequest) {
@@ -912,15 +912,12 @@ export function createTwitch() {
 			return false;
 		}
 		log.logInfo('[Twitch] Received request to insert third-party extensions');
-		chrome.management.getAll(wrapErrors(extensionsMap => {
-			if (chrome.runtime.lastError) {
-				throw new Error(`Failed to get extension list: ${chrome.runtime.lastError.message}`);
-			}
+		chrome.management.getAll().then(wrapErrors(extensionsMap => {
 			//! Send to content script a list of known browser extensions that are currently installed and enabled in the browser.
 			//! These extensions will be loaded into <iframe>. See insertThirdPartyExtensions() in content.js.
 			//! Chrome itself cannot load installed extensions into another extension.
 			//! See https://bugs.chromium.org/p/chromium/issues/detail?id=599167
-						message.thirdPartyExtensions = '';
+			message.thirdPartyExtensions = '';
 			for (const extensionObject of extensionsMap) {
 				if (extensionObject.enabled) {
 					switch (extensionObject.id) {
@@ -950,6 +947,8 @@ export function createTwitch() {
 			} catch (exception) {
 				log.logError(`[Twitch] Error sending response: ${exception}`);
 			}
+		}), wrapErrors(error => {
+			throw new Error(`Failed to get extension list: ${error.message}`);
 		}));
 		return true;
 	});

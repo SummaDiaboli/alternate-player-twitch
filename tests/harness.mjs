@@ -15,6 +15,15 @@ export function readJson(relativePath) {
 	return JSON.parse(read(relativePath));
 }
 
+// Like Chrome's extension APIs: the result goes to the callback when there is one, else to the returned promise.
+function answer(value, callback) {
+	if (callback) {
+		callback(value);
+		return void 0;
+	}
+	return Promise.resolve(value);
+}
+
 function makeChrome(messages, storageData, calls) {
 	return {
 		i18n: {
@@ -42,25 +51,25 @@ function makeChrome(messages, storageData, calls) {
 		storage: {
 			local: {
 				get(_keys, callback) {
-					callback({ ...storageData });
+					return answer({ ...storageData }, callback);
 				},
 				set(values, callback) {
 					calls.writes.push({ type: 'set', values: { ...values } });
 					Object.assign(storageData, values);
-					callback?.();
+					return answer(void 0, callback);
 				},
 				remove(keys, callback) {
 					const names = Array.isArray(keys) ? keys : [keys];
 					calls.writes.push({ type: 'remove', keys: [...names] });
 					for (const key of names) delete storageData[key];
-					callback?.();
+					return answer(void 0, callback);
 				},
 				clear(callback) {
 					calls.writes.push({ type: 'clear' });
 					for (const key of Object.keys(storageData)) {
 						delete storageData[key];
 					}
-					callback?.();
+					return answer(void 0, callback);
 				}
 			},
 			// Tests fire changes saved by another page through calls.storageListeners.

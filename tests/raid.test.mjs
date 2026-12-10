@@ -34,7 +34,8 @@ test('runtime messages name their type in one field, with English values only', 
 	}
 	assert.doesNotMatch(allCode, /message\.request(?:Text)?\b/);
 	assert.doesNotMatch(allCode, /'(?:Рейд|ВставитьСторонниеРасширения|ЭтотКаналУжеОткрыт)'/);
-	assert.match(playerCode, /chrome\.runtime\.lastError[\s\S]*?response === true/);
+	// Another tab answers true when it has this channel open; no answer at all rejects, which is not an error.
+	assert.match(playerCode, /\.then\(response => \{\s*if \(response === true\) \{[\s\S]*?\}\)\.catch\(/);
 });
 
 test('raid message listener stays registered while chat is closed', () => {

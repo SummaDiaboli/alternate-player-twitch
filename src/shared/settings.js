@@ -262,29 +262,27 @@ export const settings = (() => {
 	let _isDeletionDeferred = false;
 	let _deferredLegacyKeys = [];
 	/** @returns {Promise<void>} */
-	function restore() {
+	async function restore() {
 		log.logInfo('[Settings] Restoring settings');
 		// Saves a change still waiting when the page closes. Adding the same listener again does nothing.
 		window.addEventListener('beforeunload', flushChanges);
-		return new Promise((execute, reject) => {
-			chrome.storage.local.get(null, restoredSettings => {
-				if (globalIsWorkFinished) {
-					return;
-				}
-				try {
-					if (chrome.runtime.lastError) {
-						console.error('storage.local.get', chrome.runtime.lastError.message);
-						errorReporter.finishAndShowMessage('J0221');
-					}
-					log.logInfo(`[Settings] Settings read from storage: ${log.O(restoredSettings)}`);
-					const legacyKeys = Object.keys(restoredSettings).filter(name => normalizeSettingName(name) !== name);
-					finishRestore(translateRestoredSettings(restoredSettings), legacyKeys);
-					execute();
-				} catch (exception) {
-					reject(exception);
-				}
-			});
-		});
+		let restoredSettings, readError;
+		try {
+			restoredSettings = await chrome.storage.local.get(null);
+		} catch (error) {
+			readError = error;
+		}
+		if (globalIsWorkFinished) {
+			// The page already stopped: startup does not go on.
+			return new Promise(() => {});
+		}
+		if (readError) {
+			console.error('storage.local.get', readError.message);
+			errorReporter.finishAndShowMessage('J0221');
+		}
+		log.logInfo(`[Settings] Settings read from storage: ${log.O(restoredSettings)}`);
+		const legacyKeys = Object.keys(restoredSettings).filter(name => normalizeSettingName(name) !== name);
+		finishRestore(translateRestoredSettings(restoredSettings), legacyKeys);
 	}
 	function finishRestore(restoredSettings, legacyKeys = []) {
 		assert(isObject(restoredSettings));
@@ -367,19 +365,17 @@ export const settings = (() => {
 	}
 	function save2(save, shouldRemoveRest, legacyKeys = []) {
 		if (shouldRemoveRest) {
-			chrome.storage.local.clear(assertSaveResult);
+			chrome.storage.local.clear().catch(handleSaveError);
 			log.logInfo('[Settings] All settings removed from storage');
 		} else if (legacyKeys.length !== 0) {
-			chrome.storage.local.remove(legacyKeys, assertSaveResult);
+			chrome.storage.local.remove(legacyKeys).catch(handleSaveError);
 		}
-		chrome.storage.local.set(save, assertSaveResult);
+		chrome.storage.local.set(save).catch(handleSaveError);
 		log.logInfo(`[Settings] Settings written to storage: ${log.O(save)}`);
 	}
-	function assertSaveResult() {
-		if (chrome.runtime.lastError) {
-			console.error('storage.local.set', chrome.runtime.lastError.message);
-			errorReporter.finishAndShowMessage('J0221');
-		}
+	function handleSaveError(error) {
+		console.error('storage.local.set', error.message);
+		errorReporter.finishAndShowMessage('J0221');
 	}
 	function reset() {
 		log.logOk('[Settings] Resetting settings');

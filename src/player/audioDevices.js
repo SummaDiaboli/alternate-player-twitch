@@ -76,32 +76,38 @@ export function createAudioDevices() {
 			deviceListElement.disabled = true;
 		}).catch(debug.exceptionCaught);
 	}
-	function handleClickAndRequestAudioDevicesAccess({callSign}) {
-		if (callSign !== 'audio-devices-access') {
+	async function requestAudioDevicesAccess() {
+		log.logOk('[AudioDevices] Requesting contentSettings permission');
+		let isPermissionGranted = false, reasonText = '';
+		try {
+			isPermissionGranted = await chrome.permissions.request({
+				permissions: [ 'contentSettings' ]
+			});
+		} catch (error) {
+			reasonText = error.message;
+		}
+		if (!isPermissionGranted) {
+			log.logError(`[AudioDevices] Permission not granted: ${reasonText}`);
+			notification.showButt();
 			return;
 		}
-		log.logOk('[AudioDevices] Requesting contentSettings permission');
-		chrome.permissions.request({
-			permissions: [ 'contentSettings' ]
-		}, wrapErrors(isPermissionGranted => {
-			if (isPermissionGranted) {
-				log.logOk('[AudioDevices] Getting access to audio devices');
-				chrome.contentSettings.microphone.set({
-					primaryPattern: `*://${chrome.runtime.id}/*`,
-					setting: 'allow',
-					scope: chrome.extension.inIncognitoContext ? 'incognito_session_only' : 'regular'
-				}, wrapErrors(() => {
-					if (chrome.runtime.lastError) {
-						log.logError(`[AudioDevices] Access not granted: ${chrome.runtime.lastError.message}`);
-						notification.showButt();
-					}
-					refreshDevicesAndSelect();
-				}));
-			} else {
-				log.logError(`[AudioDevices] Permission not granted: ${chrome.runtime.lastError && chrome.runtime.lastError.message}`);
-				notification.showButt();
-			}
-		}));
+		log.logOk('[AudioDevices] Getting access to audio devices');
+		try {
+			await chrome.contentSettings.microphone.set({
+				primaryPattern: `*://${chrome.runtime.id}/*`,
+				setting: 'allow',
+				scope: chrome.extension.inIncognitoContext ? 'incognito_session_only' : 'regular'
+			});
+		} catch (error) {
+			log.logError(`[AudioDevices] Access not granted: ${error.message}`);
+			notification.showButt();
+		}
+		refreshDevicesAndSelect();
+	}
+	function handleClickAndRequestAudioDevicesAccess({callSign}) {
+		if (callSign === 'audio-devices-access') {
+			requestAudioDevicesAccess().catch(debug.exceptionCaught);
+		}
 	}
 	const handleDeviceSelect = wrapErrors(event => {
 		if (event.target.selectedIndex !== -1) {

@@ -9,13 +9,11 @@ export function createRaid(pageState) {
 	function insertThirdPartyExtensions() {
 		chrome.runtime.sendMessage(/** @type {RuntimeMessage} */ ({
 			type: 'InsertThirdPartyExtensions'
-		}), response => {
-			if (chrome.runtime.lastError) {
-				console.error(`[content.js] Failed to send request for third-party extensions: ${chrome.runtime.lastError.message}`);
-		} else {
-			console.log(response.status);
+		})).then(response => {
 			// The background injects FFZ, or BTTV when FFZ is not installed; they handle their own UI.
-		}
+			console.log(response.status);
+		}, error => {
+			console.error(`[content.js] Failed to send request for third-party extensions: ${error.message}`);
 		});
 	}
 
