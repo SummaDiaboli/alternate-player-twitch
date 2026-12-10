@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { LOCALES } from './contracts.mjs';
 import { read } from './harness.mjs';
 import { loadModule } from './kit/modules.mjs';
 import { compactHtml, cssText } from './kit/markup.mjs';
@@ -1442,7 +1443,7 @@ test('a stream forwards only the split keys', async () => {
 });
 
 test('the layout tooltips mention the G key in every language', async () => {
-	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
+	for (const locale of LOCALES) {
 		const messages = JSON.parse(read(`_locales/${locale}/messages.json`));
 		const settingsKeyHint = messages.A0510.message.split('\n').at(-1);
 		const layoutKeyHint = settingsKeyHint.replace(' V', ' G');
