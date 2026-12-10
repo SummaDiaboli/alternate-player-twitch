@@ -14,6 +14,8 @@ const BACKUP_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ]
 //   isFmp4(type) -> boolean
 //   latency?(type) -> ms each playlist request takes (default 0)
 //   anonymousError?: backup media playlists of anonymous sessions fail with this loader error
+//   sourceCodecs?: the site's variant list starts with a 1440p "Source" (chunked) variant in these codecs
+//   canPlay?(type) -> whether the browser can play a 'video/mp4;codecs="…"' type (default: all)
 // }
 const HEIGHTS = { site: [ 1080, 720, 360, 160 ], autoplay: [ 360, 160 ], 'picture-by-picture': [ 360, 160 ], popout: [ 1080, 720, 360, 160 ], frontpage: [ 1080, 720, 360, 160 ] };
 async function createPlayer(scenario) {
@@ -26,6 +28,10 @@ async function createPlayer(scenario) {
 	const tokenRequests = [];
 	const sentEvents = [];
 	const initLoads = [];
+	const shownMessages = [];
+	// Like the real debug and wrapErrors: once a message is shown the player's work is finished, and wrapped
+	// callbacks do nothing more.
+	let isWorkFinished = false;
 	let backupIndex = 0;
 	let isBackupUsingLogin = false;
 
@@ -73,6 +79,11 @@ async function createPlayer(scenario) {
 			'#EXTM3U',
 			'#EXT-X-TWITCH-INFO:SERVER-TIME="1796694944.00",BROADCAST-ID="42",C="aHR0cHM6Ly9leGFtcGxlLmNvbS8="'
 		];
+		if (type === 'site' && scenario.sourceCodecs) {
+			lines.push('#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="chunked",NAME="1440p60 (source)",AUTOSELECT=YES,DEFAULT=YES',
+				`#EXT-X-STREAM-INF:BANDWIDTH=12000000,RESOLUTION=2560x1440,CODECS="${scenario.sourceCodecs}",VIDEO="chunked",FRAME-RATE=60.000`,
+				`https://usher.test/media/${type}/${session}/1440.m3u8`);
+		}
 		for (const height of HEIGHTS[type]) {
 			lines.push(`#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="${height}p",NAME="${height}p",AUTOSELECT=YES,DEFAULT=YES`,
 				`#EXT-X-STREAM-INF:BANDWIDTH=${height * 7000},RESOLUTION=${Math.round(height * 16 / 9)}x${height},CODECS="${codecs}",VIDEO="${height}p",FRAME-RATE=30.000`,
@@ -126,7 +137,7 @@ async function createPlayer(scenario) {
 		thisNumber: value => typeof value === 'number',
 		isNonEmptyString: value => typeof value === 'string' && value !== '',
 		log: { logInfo() {}, logOk() {}, logError() {}, fixed: String, describe: String },
-		wrapErrors: callback => (...args) => callback(...args),
+		wrapErrors: callback => (...args) => isWorkFinished ? void 0 : callback(...args),
 		wait, cancelPromise,
 		clampStringLength: text => text,
 		convertExceptionToString: String,
@@ -144,7 +155,8 @@ async function createPlayer(scenario) {
 		},
 		globalQueue: { add: segment => { segment.queuedAt = now; queue.push(segment); return segment; } },
 		settings: { get: name => ({ variantName: 'chunked', variantBitrate: 1e9, bufferSize: 4 })[name], set() {} },
-		debug: { saveVariantList() {}, saveSegmentList() {}, finishAndShowMessage: code => { throw new Error(code); } },
+		debug: { saveVariantList() {}, saveSegmentList() {}, finishAndShowMessage: (...message) => { shownMessages.push(message); isWorkFinished = true; throw void 0; } },
+		MediaSource: { isTypeSupported: type => scenario.canPlay ? scenario.canPlay(type) : true },
 		stats: { segmentsQueued() {}, segmentListParsed() {}, segmentsSkipped() {} },
 		events: { sendEvent: (name, value) => sentEvents.push({ name, value, at: now }) },
 		controls: { stopWatchingStream() {} },
@@ -189,6 +201,7 @@ async function createPlayer(scenario) {
 		},
 		twitch: {
 			isAdSegment: name => name !== '' && name !== 'live',
+			getChannelUrl: shouldNotRedirect => `https://www.twitch.tv/somechannel${shouldNotRedirect ? '?twitch5=0' : ''}`,
 			sendAdTrackingData() {},
 			getAbsoluteOptionListUrl(promiseCancellation, isHttpsDisabled, isAdFree, backupType, isBatched) {
 				const type = isAdFree ? backupType || BACKUP_TYPES[backupIndex] : 'site';
@@ -244,7 +257,7 @@ async function createPlayer(scenario) {
 	const heightOf = segment => Number(/cdn\.test\/[^/]+\/\d+\/(\d+)\//.exec(segment.dataValue)[1]);
 	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);
 	const adFreeReports = () => sentEvents.filter(event => event.name === 'list-ad-free-unavailable').map(({ value, at }) => [ value, at ]);
-	return { initLoads, adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
+	return { shownMessages, initLoads, adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
 }
 
 test('a preroll on page load plays the next backup type when the preferred one has its own ad, at 360p', async () => {
@@ -535,4 +548,26 @@ test('switching back to an fMP4 stream downloads a fresh initialization segment'
 	const gapCount = queued.filter(segment => segment.isGap && segment.fmp4).length;
 	assert.equal(fresh.length, gapCount, 'only where a new buffer starts, not for every segment');
 	player.variants.stop();
+});
+
+test('a Source quality the browser cannot play is skipped, and the best playable quality starts', async () => {
+	const player = await createPlayer({
+		isFmp4: () => true,
+		isAd: () => false,
+		sourceCodecs: 'hev1.1.6.L150.90,mp4a.40.2',
+		canPlay: type => !type.includes('hev1')
+	});
+	player.variants.start();
+	await player.advanceTo(10e3);
+	assert.deepEqual(player.shownMessages, []);
+	assert.ok(player.media().length > 0, 'segments are queued');
+	assert.deepEqual([ ...new Set(player.media().map(player.heightOf)) ], [ 1080 ]);
+});
+
+test('when the browser can play no quality, the error page offers the stream on Twitch', async () => {
+	const player = await createPlayer({ isFmp4: () => true, isAd: () => false, canPlay: () => false });
+	player.variants.start();
+	await player.advanceTo(10e3);
+	assert.deepEqual(player.shownMessages, [ [ 'J0201', 'J0731', 'https://www.twitch.tv/somechannel?twitch5=0' ] ]);
+	assert.deepEqual(player.media(), []);
 });
