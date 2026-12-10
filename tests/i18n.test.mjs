@@ -54,14 +54,14 @@ test('English developer descriptions contain no Russian text', () => {
 	}
 });
 
-test('message lookup resolves and throws for unknown keys', () => {
-	const { i18n } = loadCommon();
+test('message lookup resolves and throws for unknown keys', async () => {
+	const { i18n } = await loadCommon();
 	assert.ok(i18n.GetMessage('M0001').length > 0);
 	assert.throws(() => i18n.GetMessage('NO_SUCH_KEY'));
 });
 
 test('interface language override loads the selected locale', async () => {
-	const { i18n } = loadCommon({ locale: 'en' });
+	const { i18n } = await loadCommon({ locale: 'en' });
 	const key = INTERFACE_LANGUAGE_KEYS.browserDefault;
 	const browserText = localeFiles.en[key].message;
 	assert.equal(i18n.GetMessage(key), browserText);

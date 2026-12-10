@@ -1,7 +1,6 @@
-// @ts-nocheck: checked after the module split.
-'use strict';
+import { assert, clampStringLength, isContentScript, type } from './helpers.js';
 
-const log = (() => {
+export const log = (() => {
 	const maxRecordLength = 1500;
 	let _logParts = null;
 	let _lastRecordNumber = -1;
@@ -74,6 +73,3 @@ const log = (() => {
 		getReportData
 	};
 })();
-
-
-TW5.log = log;

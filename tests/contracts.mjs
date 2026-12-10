@@ -2,8 +2,10 @@
 // the spelling of internal identifiers, so they can be updated layer by layer
 // as the migration progresses.
 
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
+
 export const SHARED_RUNTIME_JS = [
-	'src/shared/namespace.js',
 	'src/shared/messages.js',
 	'src/shared/state.js',
 	'src/shared/helpers.js',
@@ -14,43 +16,16 @@ export const SHARED_RUNTIME_JS = [
 
 export const PLAYER_ENTRY_JS = 'src/entries/player.js';
 
-export const PLAYER_RUNTIME_JS = [
-	...SHARED_RUNTIME_JS,
-	'src/player/workerAdapter.js',
-	'src/player/playback.js',
-	'src/player/variants.js',
-	'src/player/controls.js',
-	'src/player/chat.js',
-	'src/player/stats.js',
-	'src/player/theme.js',
-	'src/player/news.js',
-	'src/player/githubReport.js',
-	'src/player/debug.js',
-	'src/player/events.js',
-	'src/player/trash.js',
-	'src/player/focus.js',
-	'src/player/pulse.js',
-	'src/player/windows.js',
-	'src/player/menu.js',
-	'src/player/fullscreen.js',
-	'src/player/pictureInPicture.js',
-	'src/player/dragger.js',
-	'src/player/autoHide.js',
-	'src/player/mediaQuery.js',
-	'src/player/notification.js',
-	'src/player/scale.js',
-	'src/player/audioDevices.js',
-	'src/player/volumeBoost.js',
-	'src/player/converter.js',
-	'src/player/loader.js',
-	'src/player/twitch.js',
-	'src/player/split.js'
-];
+// The player page's ES modules: every file in src/player, which the entry imports.
+export const PLAYER_MODULES_JS = readdirSync('src/player').filter(file => file.endsWith('.js')).sort().map(file => `src/player/${file}`);
+
+export const PLAYER_RUNTIME_JS = [ ...SHARED_RUNTIME_JS, ...PLAYER_MODULES_JS ];
 
 export const CONTENT_ENTRY_JS = 'src/entries/content.js';
 export const BACKGROUND_ENTRY_JS = 'src/entries/background.js';
 export const AUTOCLAIM_ENTRY_JS = 'src/entries/autoclaim.js';
 export const GQLTOKEN_ENTRY_JS = 'src/entries/gqltoken.js';
+export const CONTENT_MAIN_JS = 'src/entries/content-main.js';
 
 export const CONTENT_RUNTIME_JS = [
 	...SHARED_RUNTIME_JS,
@@ -60,18 +35,17 @@ export const CONTENT_RUNTIME_JS = [
 	'src/content/raid.js'
 ];
 
-export const FIRST_PARTY_JS = [
-	...new Set([
-		...PLAYER_RUNTIME_JS,
-		...CONTENT_RUNTIME_JS,
-		'src/shared/contracts.js',
-		PLAYER_ENTRY_JS,
-		CONTENT_ENTRY_JS,
-		BACKGROUND_ENTRY_JS,
-		AUTOCLAIM_ENTRY_JS,
-		GQLTOKEN_ENTRY_JS
-	])
-];
+// Every script under src, found on disk so a new file cannot be missed by the checks that use this.
+export const FIRST_PARTY_JS = readdirSync('src', { recursive: true })
+	.map(file => `src/${file.split(path.sep).join('/')}`)
+	.filter(file => file.endsWith('.js'))
+	.sort();
+
+// Files that are classic scripts: Chrome runs content scripts and gqltoken.js (in Twitch's own page) only that way.
+// Every other first-party script is an ES module.
+export const CLASSIC_JS = [ CONTENT_ENTRY_JS, AUTOCLAIM_ENTRY_JS, GQLTOKEN_ENTRY_JS ];
+
+export const MODULE_JS = FIRST_PARTY_JS.filter(file => !CLASSIC_JS.includes(file));
 
 export const LOCALES = ['en', 'ru', 'fr', 'es', 'de'];
 

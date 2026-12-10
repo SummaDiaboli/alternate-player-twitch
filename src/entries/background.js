@@ -1,8 +1,9 @@
 // @ts-check
-'use strict';
 
 // Service worker for Manifest V3
 // Note: webRequest functionality has been moved to declarativeNetRequest rules in rules.json
+
+/** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
 
 // Handle extension installation and updates
 chrome.runtime.onInstalled.addListener((details) => {
@@ -17,7 +18,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 
 // Listen for the message from the content script.
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener(/** @param {RuntimeMessage} message */ (message, sender, sendResponse) => {
 	if (message.type === 'InsertThirdPartyExtensions') {
 		// Pass both tabId and frameId
 		insertThirdPartyExtensions(sender.tab.id, sender.frameId);

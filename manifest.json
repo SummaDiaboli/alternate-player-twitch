@@ -34,12 +34,13 @@
 	],
 	"web_accessible_resources": [
 		{
-			"resources": ["player.html", "content.css"],
+			"resources": ["player.html", "content.css", "src/entries/content-main.js", "src/content/*.js", "src/shared/*.js"],
 			"matches": ["https://www.twitch.tv/*", "https://m.twitch.tv/*"]
 		}
 	],
 	"background": {
-		"service_worker": "src/entries/background.js"
+		"service_worker": "src/entries/background.js",
+		"type": "module"
 	},
 	"content_scripts": [
 		{
@@ -75,17 +76,6 @@
 				"https://www.twitch.tv/popout/"
 			],
 			"js": [
-				"src/shared/namespace.js",
-				"src/shared/messages.js",
-				"src/shared/state.js",
-				"src/shared/helpers.js",
-				"src/shared/log.js",
-				"src/shared/i18n.js",
-				"src/shared/settings.js",
-				"src/content/pageState.js",
-				"src/content/chatTheme.js",
-				"src/content/navigation.js",
-				"src/content/raid.js",
 				"src/entries/content.js"
 			],
 			"all_frames": true,

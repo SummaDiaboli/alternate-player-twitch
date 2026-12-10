@@ -1,0 +1,62 @@
+// Raids and the runtime messages between the content script, the player and the background.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { MESSAGE_PROTOCOL, TEST_EVENT } from './contracts.mjs';
+import { loadCommon, read } from './harness.mjs';
+import { player, contentCode, background, playerCode } from './kit/sources.mjs';
+
+test('raid pause handoff is stored per tab and consumed once', async () => {
+	const state = await loadCommon();
+	assert.equal(state.takeRaidPausePending(), false);
+	state.setRaidPausePending(false);
+	assert.equal(state.takeRaidPausePending(), false);
+	state.setRaidPausePending(true);
+	assert.equal(state.takeRaidPausePending(), true);
+	assert.equal(state.takeRaidPausePending(), false);
+});
+
+test('raid test seam is present and stable', () => {
+	assert.match(playerCode, new RegExp(`addEventListener\\('${TEST_EVENT}'`));
+	assert.match(playerCode, /detail, 'channel'\)/);
+});
+
+test('runtime messages name their type in one field, with English values only', () => {
+	const allCode = [ contentCode, background, playerCode ].join('\n');
+	// A message may carry a JSDoc cast: sendMessage(/** @type {RuntimeMessage} */ ({ type: … })).
+	const sentTypes = [...allCode.matchAll(/sendMessage\((?:\/\*\*[^*]*\*\/\s*\()?\{\s*(\w+): '([^']+)'/g)];
+	assert.ok(sentTypes.length >= 4, 'messages are found');
+	for (const [ , field, value ] of sentTypes) {
+		assert.equal(field, 'type', `message ${value} names its type in "type"`);
+		assert.ok(Object.values(MESSAGE_PROTOCOL).includes(value), `${value} is a known message type`);
+	}
+	for (const value of Object.values(MESSAGE_PROTOCOL)) {
+		assert.ok(allCode.includes(`message.type === '${value}'`), `${value} is listened for`);
+	}
+	assert.doesNotMatch(allCode, /message\.request(?:Text)?\b/);
+	assert.doesNotMatch(allCode, /'(?:Рейд|ВставитьСторонниеРасширения|ЭтотКаналУжеОткрыт)'/);
+	assert.match(playerCode, /chrome\.runtime\.lastError[\s\S]*?response === true/);
+});
+
+test('raid message listener stays registered while chat is closed', () => {
+	const twitchSource = read('src/player/twitch.js');
+	assert.match(twitchSource, /chrome\.runtime\.onMessage\.addListener\(handleChatMessage\);/);
+	assert.doesNotMatch(twitchSource, /function openChat\(\) \{\s*chrome\.runtime\.onMessage\.addListener/);
+	assert.doesNotMatch(twitchSource, /onMessage\.removeListener\(handleChatMessage\)/);
+});
+
+test('paused playback carries through raid navigation', () => {
+	const twitchSource = read('src/player/twitch.js');
+	assert.match(twitchSource, /state === stoppedState \|\| state === repeatState && !!mediaElement && mediaElement\.paused/);
+	assert.match(twitchSource, /setRaidPausePending\(isPlaybackPaused\(\)\);/);
+	assert.match(player, /const shouldStartPaused = !isSplitChild && takeRaidPausePending\(\);/);
+	assert.match(player, /if \(shouldStartPaused\) \{[\s\S]*?control\.stopWatchingStream\(\);/);
+});
+
+test('split raids are handled once by the parent and scoped to the selected tile', () => {
+	const split = read('src/player/split.js');
+	const twitchSource = read('src/player/twitch.js');
+	assert.match(split, /function handleRaid\(channel\)/);
+	assert.match(split, /const tile = _tiles\[_selectedIndex\]/);
+	assert.match(twitchSource, /splitModule\.isChild\(\)[\s\S]*?return;[\s\S]*?splitModule\.handleRaid\(channelCode\)/);
+	assert.match(twitchSource, /if \(isRaidRequest \|\| isChatChannelRequest\) \{\s*goToRaidChannel\(message\.channelCode\);/);
+});

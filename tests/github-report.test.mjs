@@ -4,15 +4,9 @@ import vm from 'node:vm';
 import { FIRST_PARTY_JS } from './contracts.mjs';
 import { read } from './harness.mjs';
 import { compactHtml } from './kit/markup.mjs';
+import { loadModule } from './kit/modules.mjs';
 
-function loadGithubReport() {
-	const context = { TW5: { player: {} }, URL, URLSearchParams };
-	vm.createContext(context);
-	vm.runInContext(read('src/player/githubReport.js'), context, { filename: 'src/player/githubReport.js' });
-	return context.TW5.player.githubReport;
-}
-
-const githubReport = loadGithubReport();
+const githubReport = await loadModule(vm.createContext({ URL, URLSearchParams }), 'src/player/githubReport.js');
 const issueParams = url => {
 	const parsed = new URL(url);
 	assert.equal(`${parsed.origin}${parsed.pathname}`, 'https://github.com/SummaDiaboli/alternate-player-twitch/issues/new');
@@ -166,15 +160,15 @@ function createReportPage() {
 	};
 }
 
-function createDebug(reportPage) {
+async function createDebug(reportPage) {
 	const frame = { style: {}, addEventListener: (type, listener) => { frame.onload = listener; }, contentDocument: reportPage.page };
 	const reloads = [];
 	const context = {
-		TW5: { player: {}, messages: { getMessageText: key => key } },
+		getMessageText: key => key,
 		console: { error() {} },
 		navigator: { userAgent: 'TestBrowser/1', languages: [], deviceMemory: 8, hardwareConcurrency: 4 },
 		performance: { now: () => 0 },
-		chrome: { extension: { inIncognitoContext: false }, system: {} },
+		chrome: { extension: { inIncognitoContext: false }, system: {}, runtime: { getManifest: () => ({ version: '2026.12.10' }) } },
 		window: { location: { href: 'chrome-extension://test/player.html?channel=alpha', reload: () => reloads.push(true) }, screen: {} },
 		document: {
 			body: { textContent: '', removeAttribute() {}, appendChild: () => frame.onload() },
@@ -202,16 +196,14 @@ function createDebug(reportPage) {
 		log: { getReportData: () => 'GET https://usher.ttvnw.net/x.m3u8?sig=secret from 203.0.113.9' }
 	};
 	vm.createContext(context);
-	for (const file of [ 'src/player/githubReport.js', 'src/player/debug.js' ]) {
-		vm.runInContext(read(file), context, { filename: file });
-	}
-	const debug = context.TW5.player.debug.create();
+	const { createDebug } = await loadModule(context, 'src/player/debug.js');
+	const debug = createDebug();
 	return { debug, context, reloads };
 }
 
 test('feedback copies the cleaned debug data, opens a GitHub issue and says what to do next', async () => {
 	const reportPage = createReportPage();
-	const { debug } = createDebug(reportPage);
+	const { debug } = await createDebug(reportPage);
 	debug.saveStreamToken('{"user_ip":"203.0.113.9"}', false);
 	debug.finishAndSendFeedback();
 	await new Promise(resolve => setImmediate(resolve));
@@ -233,7 +225,7 @@ test('feedback copies the cleaned debug data, opens a GitHub issue and says what
 test('an error report names the error in the issue, and when copying fails the data is shown selected', async () => {
 	const reportPage = createReportPage();
 	reportPage.page.clipboardWorks = false;
-	const { debug, reloads } = createDebug(reportPage);
+	const { debug, reloads } = await createDebug(reportPage);
 	assert.throws(() => debug.finishAndSendReport('Media error 3'));
 	await new Promise(resolve => setImmediate(resolve));
 	assert.deepEqual(reportPage.visibleForm(), [ 'debug-error' ]);

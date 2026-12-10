@@ -1,7 +1,8 @@
-// @ts-nocheck: checked after the module split.
-'use strict';
+import { assert, element, isNonEmptyString } from './helpers.js';
+import { log } from './log.js';
+import { setI18n } from './messages.js';
 
-const i18n = (() => {
+export const i18n = (() => {
 	const languageNames = {
 		AR: 'العربية',
 		ASE: 'American Sign Language',
@@ -161,7 +162,4 @@ const i18n = (() => {
 	};
 })();
 
-TW5.messages.setI18n(i18n);
-
-
-TW5.i18n = i18n;
+setI18n(i18n);

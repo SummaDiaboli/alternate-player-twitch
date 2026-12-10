@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { createTwitch } from './twitch-harness.mjs';
 
 test('backup tokens for all player types come from one anonymous request', async () => {
-	const { twitch, sentRequests } = createTwitch(() => ({}));
+	const { twitch, sentRequests } = await createTwitch(() => ({}));
 	await twitch.startInternal('somechannel');
 	const types = twitch.getBackupPlayerTypes();
 	const urls = await twitch.getBackupOptionListUrls(null, types);
@@ -17,7 +17,7 @@ test('backup tokens for all player types come from one anonymous request', async
 });
 
 test('an encrypted backup token fails only that player type, not the player', async () => {
-	const { twitch, shownMessages } = createTwitch(playerType => playerType === 'autoplay' ? { ci_gb: true } : {});
+	const { twitch, shownMessages } = await createTwitch(playerType => playerType === 'autoplay' ? { ci_gb: true } : {});
 	await twitch.startInternal('somechannel');
 	const urls = await twitch.getBackupOptionListUrls(null, twitch.getBackupPlayerTypes());
 	assert.deepEqual(shownMessages, [], 'no error page');

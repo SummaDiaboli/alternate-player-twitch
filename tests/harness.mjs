@@ -3,6 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { SHARED_RUNTIME_JS } from './contracts.mjs';
+import { loadModule } from './kit/modules.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -31,6 +32,9 @@ function makeChrome(messages, storageData, calls) {
 		},
 		runtime: {
 			lastError: void 0,
+			getManifest() {
+				return readJson('manifest.json');
+			},
 			getURL(resource) {
 				return 'chrome-extension://test/' + resource;
 			}
@@ -69,10 +73,8 @@ function makeChrome(messages, storageData, calls) {
 	};
 }
 
-// Loads the shared modules in a VM with browser APIs stubbed. Top-level
-// declarations stay in the scripts' lexical scope, so a second script in the
-// same context is used to expose the API under test.
-export function loadCommon({ locale = 'en', storage = {} } = {}) {
+// Loads the shared modules in a VM with browser APIs stubbed, and returns their exports.
+export async function loadCommon({ locale = 'en', storage = {} } = {}) {
 	const messages = readJson(`_locales/${locale}/messages.json`);
 	const storageData = { ...storage };
 	const sessionData = {};
@@ -139,32 +141,11 @@ export function loadCommon({ locale = 'en', storage = {} } = {}) {
 	context.globalThis = context;
 
 	vm.createContext(context);
+	// Every shared module's exports, by name.
+	const api = {};
 	for (const file of SHARED_RUNTIME_JS) {
-		vm.runInContext(read(file), context, { filename: file });
+		Object.assign(api, await loadModule(context, file));
 	}
-	const api = vm.runInContext(`({
-		settings,
-		i18n,
-		getPlayerUrl,
-		parseChannelList,
-		getSplitPlayerUrl,
-		getSplitChildUrl,
-		isSplitChildSearch,
-		getChatUrl,
-		maxSplitChannels
-	})`, context, { filename: 'test-probe.js' });
 
 	return { ...api, calls, storageData, sessionData, messages, context };
-}
-
-// The source of top-level constants from helpers.js, for sandboxes that can't load the whole file.
-export function helperConstantsSource(...names) {
-	const source = read('src/shared/helpers.js');
-	return names.map(name => {
-		const match = new RegExp(`^const ${name} = .*;$`, 'm').exec(source);
-		if (!match) {
-			throw new Error(`helpers.js has no constant ${name}`);
-		}
-		return match[0];
-	}).join('\n');
 }
