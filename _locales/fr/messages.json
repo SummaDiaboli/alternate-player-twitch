@@ -20,10 +20,6 @@
 		"message": "Sans titre",
 		"description": "Broadcast title is not specified."
 	},
-	"J0104": {
-		"message": "Non spécifié",
-		"description": "Category title is not specified."
-	},
 	"J0106": {
 		"message": "Arrêtez la diffusion et commencez à regarder le replay instantané.\nLa touche ESPACE du clavier."
 	},
@@ -87,10 +83,6 @@
 	},
 	"J0133": {
 		"message": "settings.json des paramètres de l'extension Alternate Player for Twitch.tv"
-	},
-	"J0136": {
-		"message": "Après avoir enregistré les paramètres, fermez cette fenêtre.",
-		"description": "HTML"
 	},
 	"J0138": {
 		"message": "Incognito",
@@ -162,28 +154,6 @@
 	},
 	"J0211": {
 		"message": "Cette chaîne est déjà ouverte dans un autre onglet du navigateur. Cliquez sur le bouton « Retour » pour revenir à la page précédente."
-	},
-	"J0215": {
-		"message": "L'extension « $FULL_EXTENSION_NAME$ » nécessite l'accès à certains sites pour lire la diffusion. Vous avez supprimé l'accès à l'un de ces sites. Veuillez réinitialiser les paramètres d'accès aux sites. Si vous ne savez pas comment procéder, réinstallez l'extension.\n\nVous souhaitez simplement désactiver le démarrage automatique du lecteur ? Consultez l'aide intégrée au lecteur.",
-		"placeholders": {
-			"FULL_EXTENSION_NAME": {
-				"content": "Alternate Player for Twitch.tv"
-			}
-		}
-	},
-	"J0216": {
-		"message": "L'un des paramètres de votre navigateur empêche l'extension $FULL_EXTENSION_NAME$ de fonctionner. Pour corriger le problème, ouvrez un onglet à l'adresse $ADDRESS$. Sur la page, collez « $NAME$ » dans le champ de recherche. L'état actuel de ce paramètre s'affichera ci-dessous. Double-cliquez dessus pour remplacer la valeur par « false ».\n\nAu lieu de ce paramètre, activez la protection totale des cookies (Total Cookie Protection).\n\nPour les détails techniques, voir https://bugzilla.mozilla.org/show_bug.cgi?id=1558467",
-		"placeholders": {
-			"FULL_EXTENSION_NAME": {
-				"content": "Alternate Player for Twitch.tv"
-			},
-			"ADDRESS": {
-				"content": "about:config"
-			},
-			"NAME": {
-				"content": "privacy.firstparty.isolate"
-			}
-		}
 	},
 	"J0217": {
 		"message": "Cette diffusion n'est pas disponible dans votre région. Cliquez sur le bouton « Retour » pour revenir à la page précédente."
@@ -294,13 +264,6 @@
 	},
 	"A0529": {
 		"message": "Vous avez trouvé un bogue dans l'extension Alternate Player for Twitch.tv ? Vous avez des idées pour l'améliorer ? Envoyez vos commentaires au développeur de l'extension."
-	},
-	"F0530": {
-		"message": "Merci de soutenir",
-		"description": "Copy of F1000."
-	},
-	"A0531": {
-		"message": "Si vous aimez l'extension Alternate Player for Twitch.tv, vous pouvez remercier le développeur en lui faisant un don. Ce don constituera également une excellente motivation pour poursuivre le développement de l'extension."
 	},
 	"A0532": {
 		"message": "Faites glisser pour redimensionner le chat.\nD'autres options sont disponibles dans les paramètres du lecteur."
@@ -458,16 +421,6 @@
 		"message": "Appuyer sur la molette de la souris coupe le son. Faire tourner la molette (et parfois un glissement vertical) modifie le volume du pourcentage indiqué.\n\n« Couper uniquement le son » — ne traite que l'appui sur la molette et ignore sa rotation.",
 		"description": "Copy of F0679."
 	},
-	"F0576": {
-		"message": "Non"
-	},
-	"F0577": {
-		"message": "Oui"
-	},
-	"A0578": {
-		"message": "Le lecteur mémorise le nombre de secondes de diffusion indiqué. À tout moment, vous pouvez mettre la diffusion en pause pour revoir ces secondes.\n\nPlus la durée est grande, plus l'utilisation de la mémoire est importante.",
-		"description": "Variant for Edge. A0534 for Chrome and Firefox."
-	},
 	"F0579": {
 		"message": "Couleur du dégradé"
 	},
@@ -550,18 +503,6 @@
 	},
 	"A0613": {
 		"message": "Vous pouvez désactiver l'animation de l'interface du lecteur sur un ordinateur lent, comme une tablette"
-	},
-	"F0614": {
-		"message": "Thème de couleurs du chat"
-	},
-	"A0615": {
-		"message": "Permet d'activer le mode sombre dans le chat. Ce paramètre ne concerne que le chat intégré au lecteur."
-	},
-	"F0616": {
-		"message": "Clair"
-	},
-	"F0617": {
-		"message": "Sombre"
 	},
 	"A0618": {
 		"message": "Faites défiler vers le bas pour voir plus de contenu"
@@ -710,9 +651,6 @@
 	"A0667": {
 		"message": "Déplacer"
 	},
-	"F0668": {
-		"message": "<strong>La version de l'extension installée Alternate Player for Twitch.tv est obsolète.</strong> Si vous avez déjà vu ce message, la mise à jour automatique de l'extension ne fonctionne probablement pas."
-	},
 	"F0669": {
 		"message": "Masquage des publicités"
 	},
@@ -768,14 +706,6 @@
 	},
 	"J0731": {
 		"message": "Regarder cette diffusion sur le site Twitch.tv"
-	},
-	"F1000": {
-		"message": "<p>L'extension de navigateur <cite>Alternate Player for Twitch.tv</cite> a été créée par le développeur indépendant <cite>Alexander Choporov (CoolCmd)</cite>, ce qui lui a pris beaucoup de temps libre. L'extension est gratuite. Si vous l'aimez, vous pouvez remercier le développeur en lui faisant un don. Ce don constituera également une excellente motivation pour poursuivre le développement de l'extension.</p><p>Pour faire un don, cliquez sur <a href='https://coolcmd.github.io/tw5/donate.html' target='_blank' rel='noopener noreferrer'>ce lien</a>.</p>",
-		"description": "News item."
-	},
-	"J1003": {
-		"message": "Merci de soutenir !",
-		"description": "News title."
 	},
 	"J1010": {
 		"message": "Modifications dans la nouvelle version de l'extension",
@@ -835,14 +765,6 @@
 	},
 	"F1038": {
 		"message": "<p>Chrome 62 (et ses clones) n'est pas entièrement compatible avec Windows 10 : après avoir minimisé la fenêtre ou changé d'onglet, une erreur de lecture vidéo peut survenir. Dans ce cas, je vous recommande de désactiver le décodage vidéo matériel jusqu'à ce que Google corrige le problème.</p>",
-		"description": "News item."
-	},
-	"J1039": {
-		"message": "L'extension est désormais compatible avec les futures versions de Firefox",
-		"description": "News title."
-	},
-	"F1040": {
-		"message": "<p>Quelques inconvénients de cette transition :</p><ul><li>L'adresse du lecteur a changé (vérifiez vos favoris). L'adresse du lecteur changera après chaque réinstallation de l'extension.<li>Les paramètres du lecteur ont peut-être été perdus.<li>De nouveaux bogues peuvent apparaître.</ul>",
 		"description": "News item."
 	},
 	"J1041": {
@@ -1041,34 +963,6 @@
 		"message": "<p>Pour suivre vos chaînes, passer rapidement de l'une à l'autre et rechercher de nouvelles chaînes, je vous recommande d'installer l'extension de navigateur <a href='https://chrome.google.com/webstore/detail/nlmbdmpjmlijibeockamioakdpmhjnpk' target='_blank' rel='noopener noreferrer'><cite>Twitch Now</cite></a>.</p>",
 		"description": "Part of the help for Chrome."
 	},
-	"F1581": {
-		"message": "<p>Si vous avez des problèmes avec le chat, essayez ceci :</p><ul><li>Dans les paramètres de votre navigateur, ne bloquez pas les cookies tiers ni les cookies des sites non visités, ou ajoutez l'adresse <b>https://twitch.tv</b> aux exceptions.<li>Rendez-vous sur le site <a href='https://www.twitch.tv/' rel='noopener noreferrer'>Twitch.tv</a> et supprimez ses cookies (cliquez sur l'icône dans la barre d'adresse).<li>Choisissez une autre version du chat dans les paramètres du lecteur.<li>Ouvrez un onglet à l'adresse <b>about:config</b>, trouvez le paramètre <b>privacy.firstparty.isolate</b> et vérifiez que sa valeur est <b>false</b>.<li>Le chat peut être perturbé par : d'autres extensions de navigateur, les bloqueurs de publicités, les pare-feu et les antivirus. Pour diagnostiquer un problème, essayez de désactiver temporairement tous ces éléments. Voici les <a href='https://coolcmd.github.io/img/tw5/privacy%20badger%20options.png' target='_blank' rel='noopener noreferrer'>paramètres de l'extension Privacy Badger</a>, qui n'interfèrent pas avec le chat.</ul>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1582": {
-		"message": "<p>Vous ne devez pas bloquer JavaScript sur le site Twitch.tv, par exemple dans l'extension <cite>NoScript</cite>. Vous ne devez pas non plus bloquer le chargement des vidéos HTML5, par exemple dans l'extension <cite>Flashblock</cite>.</p>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1583": {
-		"message": "<p>Pour suivre vos chaînes, passer rapidement de l'une à l'autre et rechercher de nouvelles chaînes, je vous recommande d'installer l'extension de navigateur <a href='https://addons.mozilla.org/firefox/addon/twitch-now/' target='_blank' rel='noopener noreferrer'><cite>Twitch Now</cite></a>.</p>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1584": {
-		"message": "<p>Pour activer le <a href='https://support.mozilla.org/kb/about-picture-picture-firefox' target='_blank'>mode image dans l'image</a>, cliquez sur l'icône correspondante située sur le côté droit de la barre d'adresse du navigateur, ou maintenez la touche <kbd>Maj</kbd> enfoncée, cliquez avec le bouton droit sur la zone de visionnage, puis cliquez sur l'élément correspondant dans le menu du navigateur. Vous pouvez également appuyer sur <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>]</kbd> au clavier avec une disposition anglaise. Vous pouvez ouvrir plusieurs fenêtres d'image dans l'image en même temps. La pause dans cette fenêtre n'est pas encore disponible.</p>",
-		"description": "Part of the help for Firefox. See also F1068."
-	},
-	"F1590": {
-		"message": "<p>Le chat intégré est développé par Twitch.tv. L'extension se contente de l'insérer dans son lecteur. Ce chat présente les limites suivantes : pas de paramètres de modération, ni de raids, ni de Bits ; il faut parfois confirmer l'envoi du premier message.</p>",
-		"description": "Part of the help for Edge."
-	},
-	"F1591": {
-		"message": "<p>En raison des limitations du navigateur, les extensions qui améliorent le chat, comme <cite>BetterTTV</cite> et <cite>FrankerFaceZ</cite>, ne fonctionnent pas dans le lecteur.</p>",
-		"description": "Part of the help for Edge."
-	},
-	"F1592": {
-		"message": "<p>Pour activer les icônes de modération intégrées dans le chat du lecteur, cochez l'option <a href='https://discuss.dev.twitch.tv/uploads/default/original/2X/f/f3049202b1456ee758ea81487a193ee540c84e7e.gif' target='_blank' rel='noopener noreferrer'>Mod Icons</a> dans les paramètres du chat sur le site Twitch.tv.</p>",
-		"description": "Part of the help for Edge."
-	},
 	"A1000": {
 		"message": "Largeur de la vidéo source X Hauteur de la vidéo source @ Fréquence moyenne d'images de la vidéo source ± Écart maximal par rapport à la fréquence moyenne d'images. La fréquence d'images et l'écart sont calculés séparément pour chaque segment.",
 		"description": "Tooltip shown in the statistics panel."
@@ -1183,9 +1077,6 @@
 	},
 	"A1611": {
 		"message": "Faites glisser pour redimensionner les flux."
-	},
-	"F1604": {
-		"message": "Retirer"
 	},
 	"F1605": {
 		"message": "Ajouter une chaîne"

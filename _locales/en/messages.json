@@ -20,10 +20,6 @@
 		"message": "Untitled",
 		"description": "Broadcast title is not specified."
 	},
-	"J0104": {
-		"message": "Not specified",
-		"description": "Category title is not specified."
-	},
 	"J0106": {
 		"message": "Stop the broadcast and start watching instant replay.\nThe SPACE key on the keyboard."
 	},
@@ -87,10 +83,6 @@
 	},
 	"J0133": {
 		"message": "Alternate Player for Twitch.tv extension settings.json"
-	},
-	"J0136": {
-		"message": "After saving the settings, close this window.",
-		"description": "HTML"
 	},
 	"J0138": {
 		"message": "Incognito",
@@ -162,28 +154,6 @@
 	},
 	"J0211": {
 		"message": "This channel is already open in another tab of the browser. Click the “Back” button to return to the previous page."
-	},
-	"J0215": {
-		"message": "The “$FULL_EXTENSION_NAME$” extension requires access to certain sites to play the broadcast. You have removed access to one of these sites. Please reset site access settings. If you do not know how to do this, reinstall the extension.\n\nDo you just need to disable the automatic start of the player? Read the built-in help in the player.",
-		"placeholders": {
-			"FULL_EXTENSION_NAME": {
-				"content": "Alternate Player for Twitch.tv"
-			}
-		}
-	},
-	"J0216": {
-		"message": "One of your browser settings prevents the $FULL_EXTENSION_NAME$ extension from working. To fix it, open the tab with the address $ADDRESS$. On the page, paste “$NAME$” into the search field. The current status of this setting will appear below. Double-click it to change the value to “false”.\n\nInstead of this setting, enable Total Cookie Protection.\n\nFor technical details, see https://bugzilla.mozilla.org/show_bug.cgi?id=1558467",
-		"placeholders": {
-			"FULL_EXTENSION_NAME": {
-				"content": "Alternate Player for Twitch.tv"
-			},
-			"ADDRESS": {
-				"content": "about:config"
-			},
-			"NAME": {
-				"content": "privacy.firstparty.isolate"
-			}
-		}
 	},
 	"J0217": {
 		"message": "This broadcast is not available in your region. Click the “Back” button to return to the previous page."
@@ -294,13 +264,6 @@
 	},
 	"A0529": {
 		"message": "You have found a bug in the Alternate Player for Twitch.tv extension? You have ideas how to improve it? Send your feedback to the developer of the extension."
-	},
-	"F0530": {
-		"message": "Please Support",
-		"description": "Copy of F1000."
-	},
-	"A0531": {
-		"message": "If you liked the Alternate Player for Twitch.tv extension, then you can thank the developer by donating him some money. Donation will also serve as a great motivation to continue the extension development."
 	},
 	"A0532": {
 		"message": "Drag to resize the chat.\nOther chat options are available in the player settings."
@@ -458,16 +421,6 @@
 		"message": "Pressing the mouse wheel will mute the sound. Rotating the mouse wheel (and sometimes vertical swiping) will change the volume by specified percentage.\n\nOnly mute — handle pressing the wheel and ignore its rotation.",
 		"description": "Copy of F0679."
 	},
-	"F0576": {
-		"message": "No"
-	},
-	"F0577": {
-		"message": "Yes"
-	},
-	"A0578": {
-		"message": "The player remembers the specified number of seconds of broadcasting. At any time you can pause the broadcast to replay them.\n\nThe greater the duration, the higher the memory usage.",
-		"description": "Variant for Edge. A0534 for Chrome and Firefox."
-	},
 	"F0579": {
 		"message": "Gradient color"
 	},
@@ -550,18 +503,6 @@
 	},
 	"A0613": {
 		"message": "You can turn off the animation of the player interface on slow computer, such as a tablet"
-	},
-	"F0614": {
-		"message": "Chat color theme"
-	},
-	"A0615": {
-		"message": "Allows you to enable dark mode in the chat. This setting only affects the chat that is embedded in the player."
-	},
-	"F0616": {
-		"message": "Light"
-	},
-	"F0617": {
-		"message": "Dark"
 	},
 	"A0618": {
 		"message": "Scroll down to see more content"
@@ -710,9 +651,6 @@
 	"A0667": {
 		"message": "Move"
 	},
-	"F0668": {
-		"message": "<strong>The version of the installed extension Alternate Player for Twitch.tv is outdated.</strong> If you have seen this message before, then the automatic update of the extension probably does not work."
-	},
 	"F0669": {
 		"message": "Hiding ads"
 	},
@@ -768,14 +706,6 @@
 	},
 	"J0731": {
 		"message": "Watch this broadcast on Twitch.tv website"
-	},
-	"F1000": {
-		"message": "<p>The browser extension <cite>Alternate Player for Twitch.tv</cite> was created by independent developer <cite>Alexander Choporov (CoolCmd)</cite>, and this takes a lot of free time. Extension is free. If you liked it, then you can thank the developer by donating him some money. Donation will also serve as a great motivation to continue the extension development.</p><p>To make a donation, click <a href='https://coolcmd.github.io/tw5/donate.html' target='_blank' rel='noopener noreferrer'>this link</a>.</p>",
-		"description": "News item."
-	},
-	"J1003": {
-		"message": "Please support!",
-		"description": "News title."
 	},
 	"J1010": {
 		"message": "Changes in the new version of the extension",
@@ -835,14 +765,6 @@
 	},
 	"F1038": {
 		"message": "<p>Chrome 62 (and its clones) is not fully compatible with Windows 10: after minimizing the window or switching the tab, a video playback error can occur. In this case, I recommend disable hardware-accelerated video decoding until Google fixes the issue.</p>",
-		"description": "News item."
-	},
-	"J1039": {
-		"message": "Now extension is compatible with future Firefox versions",
-		"description": "News title."
-	},
-	"F1040": {
-		"message": "<p>Some downside of this transition:</p><ul><li>The player's address has changed (check your bookmarks). The player's address will change after each reinstallation of the extension.<li>Player settings might have been lost.<li>There could be new bugs.</ul>",
 		"description": "News item."
 	},
 	"J1041": {
@@ -1041,34 +963,6 @@
 		"message": "<p>To track your followed channels, quickly switch between them, and also to search for new channels, I recommend installing the <a href='https://chrome.google.com/webstore/detail/nlmbdmpjmlijibeockamioakdpmhjnpk' target='_blank' rel='noopener noreferrer'><cite>Twitch Now</cite></a> browser extension.</p>",
 		"description": "Part of the help for Chrome."
 	},
-	"F1581": {
-		"message": "<p>If you have problems with chat, try the following:</p><ul><li>In your browser settings do not block third-party cookies and cookies from unvisited websites, or add an address <b>https://twitch.tv</b> to exceptions.<li>Go to <a href='https://www.twitch.tv/' rel='noopener noreferrer'>Twitch.tv</a> website and remove its cookies (click the icon in the address bar).<li>Select a different chat version in the player settings.<li>Open the tab with the address <b>about:config</b>, find the setting <b>privacy.firstparty.isolate</b> and make sure its value is <b>false</b>.<li>Chat can be broken by: other browser extensions, ad blockers, firewalls, antiviruses. To diagnose a problem, try temporarily turning off all of the above. Here are the <a href='https://coolcmd.github.io/img/tw5/privacy%20badger%20options.png' target='_blank' rel='noopener noreferrer'>Privacy Badger extension settings</a>, which do not interfere with chat.</ul>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1582": {
-		"message": "<p>You should not block the JavaScript on the Twitch.tv website, for example in the <cite>NoScript</cite> extension. Also, you should not block the loading of HTML5 video, for example in the <cite>Flashblock</cite> extension.</p>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1583": {
-		"message": "<p>To track your followed channels, quickly switch between them, and also to search for new channels, I recommend installing the <a href='https://addons.mozilla.org/firefox/addon/twitch-now/' target='_blank' rel='noopener noreferrer'><cite>Twitch Now</cite></a> browser extension.</p>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1584": {
-		"message": "<p>To activate a <a href='https://support.mozilla.org/kb/about-picture-picture-firefox' target='_blank'>Picture-in-Picture mode</a>, click the corresponding icon positioned on the right-hand side of the browser address bar, or hold down the <kbd>Shift</kbd> key, right click the view area, then in the browser menu click the corresponding item. You can also press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd> on the keyboard in English layout. You can open multiple Picture-in-Picture windows at the same time. Pause in this window is not yet available.</p>",
-		"description": "Part of the help for Firefox. See also F1068."
-	},
-	"F1590": {
-		"message": "<p>Embedded chat is developed by Twitch.tv. The extension just inserts the chat into its player. This chat has the following limitations: no moderation settings, no raids, no Bits, sometimes you need to confirm the sending of the first message.</p>",
-		"description": "Part of the help for Edge."
-	},
-	"F1591": {
-		"message": "<p>Due to browser limitations, the browser extensions which enhance chat, such as <cite>BetterTTV</cite> and <cite>FrankerFaceZ</cite>, are not working in the player.</p>",
-		"description": "Part of the help for Edge."
-	},
-	"F1592": {
-		"message": "<p>To enable inline moderation icons in the player's chat, check the <a href='https://discuss.dev.twitch.tv/uploads/default/original/2X/f/f3049202b1456ee758ea81487a193ee540c84e7e.gif' target='_blank' rel='noopener noreferrer'>Mod Icons</a> option in your chat setting on the Twitch.tv website.</p>",
-		"description": "Part of the help for Edge."
-	},
 	"A1000": {
 		"message": "Source video width X Source video height @ Average frame rate of the source video ± Maximum deviation from the average frame rate. The frame rate and the deviation are calculated separately for each segment.",
 		"description": "Tooltip shown in the statistics panel."
@@ -1188,10 +1082,6 @@
 	"A1611": {
 		"message": "Drag to resize the streams.",
 		"description": "Tooltip for the split-view stream resize dividers."
-	},
-	"F1604": {
-		"message": "Remove",
-		"description": "Button that removes a stream tile from the split view."
 	},
 	"F1605": {
 		"message": "Add a channel",
