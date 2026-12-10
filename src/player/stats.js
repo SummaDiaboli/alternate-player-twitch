@@ -4,6 +4,7 @@ import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { events, player } from './app.js';
+import { describeAudioCodec, describeVideoCodec, getH264ProfileName, splitCodecs } from './codecs.js';
 import { launchState, processingAwaitingLoad, processingLoaded, processingLoading, processingTransformed } from './constants.js';
 import { showElement } from './dom.js';
 import { globalQueue } from './segmentQueue.js';
@@ -149,42 +150,6 @@ export function createStats() {
 		elementNode.classList.toggle('stats-highlight', shouldSelect);
 		elementNode.textContent = value;
 		return elementNode;
-	}
-	function getH264ProfileName(nProfileIndication, nConstraintSetFlag) {
-		switch (nProfileIndication) {
-		  case 66:
-			return (nConstraintSetFlag & 64) == 0 ? 'Baseline' : 'Constrained Baseline';
-
-		  case 77:
-			return 'Main';
-
-		  case 88:
-			return 'Extended';
-
-		  case 100:
-			switch (nConstraintSetFlag & 12) {
-			  case 8:
-				return 'Progressive High';
-
-			  case 12:
-				return 'Constrained High';
-			}
-			return 'High';
-
-		  case 110:
-			return (nConstraintSetFlag & 16) == 0 ? 'High 10' : 'High 10 Intra';
-
-		  case 122:
-			return (nConstraintSetFlag & 16) == 0 ? 'High 4:2:2' : 'High 4:2:2 Intra';
-
-		  case 244:
-			return (nConstraintSetFlag & 16) == 0 ? 'High 4:4:4 Predictive' : 'High 4:4:4 Intra';
-
-		  case 44:
-			return 'CAVLC 4:4:4 Intra';
-		}
-		log.logError(`[Stats] Unknown H.264 profile ProfileIndication=${nProfileIndication} ConstraintSetFlag=${nConstraintSetFlag}`);
-		return `P${nProfileIndication}C${nConstraintSetFlag}`;
 	}
 	function updateStats() {
 		document.getElementById('stats-watch-duration').textContent = i18n.secondsToString(performance.now() / 1e3, true);
@@ -419,6 +384,25 @@ export function createStats() {
 			element('stats-unloaded-segments').textContent = _unloadedSegmentCount;
 		}
 	}
+	// fMP4 segments skip the worker, so their format comes from the playlist: the variant's codecs,
+	// resolution and frame rate. Called when the stream starts or its format changes.
+	function fmp4FormatReceived({ codecString, resolution, frameRate, hasVideo, hasAudio }) {
+		const codecs = splitCodecs(/codecs="([^"]*)"/.exec(codecString)?.[1] || '');
+		if (hasVideo && codecs.video) {
+			let videoCompression = describeVideoCodec(codecs.video);
+			if (frameRate > 0) {
+				videoCompression += ` ${frameRate.toFixed(2)} ${getMessageText('J0140')}`;
+			}
+			element('stats-video-compression').textContent = videoCompression;
+			element('stats-video-resolution').textContent = resolution || '—';
+		} else {
+			element('stats-video-compression').textContent = '—';
+			element('stats-video-resolution').textContent = '—';
+		}
+		element('stats-frame-rate').textContent = '';
+		element('stats-audio-compression').textContent = hasAudio && codecs.audio ? describeAudioCodec(codecs.audio) : '—';
+		element('stats-audio-bitrate').textContent = '';
+	}
 	function convertedSegmentReceived(segment) {
 		const isWindowOpen2 = isWindowOpen();
 		const data = segment.dataValue;
@@ -443,7 +427,7 @@ export function createStats() {
 				}
 				element('stats-frame-rate').textContent = '';
 				if (data.hasAudio) {
-					element('stats-audio-compression').textContent = [ 'AAC-Main', 'AAC-LC', 'AAC-SSR', 'AAC-LTP' ][data.nAudioObjectType - 1] + ` ${data.чЧастотаДискретизации} ${getMessageText('J0141')}` + ` ${data.чКоличествоКаналов} ${getMessageText('J0142')}`;
+					element('stats-audio-compression').textContent = describeAudioCodec(`mp4a.40.${data.nAudioObjectType}`) + ` ${data.чЧастотаДискретизации} ${getMessageText('J0141')}` + ` ${data.чКоличествоКаналов} ${getMessageText('J0142')}`;
 				} else {
 					element('stats-audio-compression').textContent = '—';
 				}
@@ -575,6 +559,7 @@ export function createStats() {
 		segmentsNotLoaded,
 		segmentsSkipped,
 		convertedSegmentReceived,
+		fmp4FormatReceived,
 		updateBufferFullness,
 		playerBufferExhausted
 	};

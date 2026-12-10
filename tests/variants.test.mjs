@@ -376,6 +376,9 @@ test('switching between an fMP4 main stream and a TS backup starts a new buffer 
 	const firstMain = queued.find(segment => player.typeOf(segment) === 'site');
 	assert.match(firstMain.fmp4.codecString, /^video\/mp4;codecs="avc1/);
 	assert.equal(firstMain.fmp4.initAddress, 'https://cdn.test/init/site.mp4');
+	const height = player.heightOf(firstMain);
+	assert.equal(firstMain.fmp4.resolution, `${Math.round(height * 16 / 9)}x${height}`, 'the variant resolution goes to the stats');
+	assert.equal(firstMain.fmp4.frameRate, 30);
 	const backupIndex = queued.findIndex(segment => player.typeOf(segment) !== 'site');
 	assert.ok(backupIndex > 0, 'backup segments were queued');
 	assert.equal(queued[backupIndex].isGap, true, 'fMP4 to TS starts a new buffer');

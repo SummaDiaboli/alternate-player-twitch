@@ -40,7 +40,8 @@ const playerModules = {
 		'getReportData', 'getTargetDuration', 'isWindowOpen', 'openWindow',
 		'originalSegmentReceived', 'playerBufferExhausted', 'segmentListParsed',
 		'segmentLoaded', 'segmentRejected', 'segmentsNotLoaded', 'segmentsQueued',
-		'segmentsSkipped', 'someDataDownloaded', 'start', 'updateBufferFullness', 'updateValue'
+		'segmentsSkipped', 'someDataDownloaded', 'start', 'updateBufferFullness', 'updateValue',
+		'fmp4FormatReceived'
 	] },
 	theme: { name: 'themeModule', create: true, api: [ 'start' ] },
 	news: { name: 'newsModule', create: true, api: [ 'openHelp', 'openNews', 'start' ] },

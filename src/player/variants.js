@@ -726,6 +726,8 @@ export function createVariants() {
 						newOption.codecString = attributes.get('CODECS') || '';
 						const resolution = /^\d+x(\d+)$/.exec(attributes.get('RESOLUTION') || '');
 						newOption.height = resolution ? Number(resolution[1]) : 0;
+						newOption.resolution = resolution ? resolution[0] : '';
+						newOption.frameRate = Number(attributes.get('FRAME-RATE')) || 0;
 						break;
 					}
 
@@ -906,13 +908,16 @@ export function createVariants() {
 		_addedCodecString = '';
 		_addedFormat = '';
 	}
-	function getFmp4Info(initAddress, codecs) {
+	function getFmp4Info(initAddress, { codecString: codecs, resolution, frameRate }) {
 		if (!initAddress) {
 			return null;
 		}
 		return {
 			initAddress,
 			codecString: `video/mp4;codecs="${codecs}"`,
+			// For the stats window, which cannot read these from fMP4 segments.
+			resolution,
+			frameRate,
 			hasVideo: /avc1|avc3|hvc1|hev1|av01|vp09/i.test(codecs),
 			hasAudio: /mp4a|ac-3|ec-3|opus|flac/i.test(codecs),
 			needsInit: false
@@ -983,7 +988,7 @@ export function createVariants() {
 				stats.segmentsSkipped(sequenceNumber - _addedSequenceNumber - 1);
 				_shouldAddGap = true;
 			}
-			const fmp4 = getFmp4Info(segment.initAddress, selectedOption.codecString);
+			const fmp4 = getFmp4Info(segment.initAddress, selectedOption);
 			// The main and backup playlists can differ in container format (TS or fMP4).
 			// Switching needs a new SourceBuffer, which a gap gives.
 			const format = fmp4 ? 'fmp4' : 'ts';

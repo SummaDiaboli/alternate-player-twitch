@@ -53,6 +53,7 @@ export function createConverter() {
 				if (needsInit) {
 					dataValue.isInitSegment = initBuffer;
 					dataValue.codecString = fmp4.codecString;
+					stats.fmp4FormatReceived(fmp4);
 				}
 				segment.dataValue = dataValue;
 				segment.processingCount = processingTransformed;
