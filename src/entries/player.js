@@ -586,7 +586,7 @@ wrapErrors(() => {
 	function isChannelAlreadyOpen(channelName) {
 		assert(isNonEmptyString(channelName));
 		chrome.runtime.sendMessage({
-			requestText: 'ThisChannelIsAlreadyOpen',
+			type: 'ThisChannelIsAlreadyOpen',
 			channelName
 		}, response => {
 			if (chrome.runtime.lastError) {
@@ -597,7 +597,7 @@ wrapErrors(() => {
 			}
 		});
 		chrome.runtime.onMessage.addListener(wrapErrors((message, _, replyCallback) => {
-			if (message.requestText === 'ЭтотКаналУжеОткрыт' || message.requestText === 'ThisChannelIsAlreadyOpen') {
+			if (message.type === 'ThisChannelIsAlreadyOpen') {
 				log.logError(`[Launcher] Channel ${message.channelName} is open in another tab`);
 				if (message.channelName === channelName) {
 					replyCallback(true);

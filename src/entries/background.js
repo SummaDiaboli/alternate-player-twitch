@@ -18,7 +18,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 // Listen for the message from the content script.
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-	if (message.request === 'InsertThirdPartyExtensions' || message.request === 'ВставитьСторонниеРасширения') {
+	if (message.type === 'InsertThirdPartyExtensions') {
 		// Pass both tabId and frameId
 		insertThirdPartyExtensions(sender.tab.id, sender.frameId);
 		sendResponse({status: 'Injections started.'});

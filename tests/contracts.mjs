@@ -131,19 +131,13 @@ export const EXPECTED_SETTINGS_VERSION = 3;
 
 export const TEST_EVENT = 'tw5-raid';
 
-// Runtime message values are part of the cross-script protocol. Listeners keep
-// accepting the version-2 values so mixed extension versions interoperate.
+// Runtime message types, sent in the message's `type` field. Senders and listeners
+// always ship together in one extension version.
 export const MESSAGE_PROTOCOL = {
 	raid: 'Raid',
 	chatChannel: 'ChatChannel',
 	insertThirdParty: 'InsertThirdPartyExtensions',
 	alreadyOpen: 'ThisChannelIsAlreadyOpen'
-};
-
-export const LEGACY_MESSAGE_PROTOCOL = {
-	raid: 'Рейд',
-	insertThirdParty: 'ВставитьСторонниеРасширения',
-	alreadyOpen: 'ЭтотКаналУжеОткрыт'
 };
 
 // The generated worker still emits the version-2 log severity names. Player

@@ -891,9 +891,9 @@
 			return optionList;
 		}
 		const handleChatMessage = wrapErrors((message, senderObject, replyCallback) => {
-			const isInsertRequest = message.requestText === 'ВставитьСторонниеРасширения' || message.requestText === 'InsertThirdPartyExtensions';
-			const isRaidRequest = message.requestText === 'Рейд' || message.requestText === 'Raid';
-			const isChatChannelRequest = message.requestText === 'ChatChannel';
+			const isInsertRequest = message.type === 'InsertThirdPartyExtensions';
+			const isRaidRequest = message.type === 'Raid';
+			const isChatChannelRequest = message.type === 'ChatChannel';
 			if (!isInsertRequest && !isRaidRequest && !isChatChannelRequest) {
 				return false;
 			}
