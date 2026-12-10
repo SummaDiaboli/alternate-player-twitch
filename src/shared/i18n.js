@@ -86,7 +86,7 @@ const i18n = (() => {
 		return sMessageText;
 	}
 	function FastInsertAdjacentHtmlMessage(elInsertTo, sPosition, sMessageName) {
-		
+
 		//! HTML content is taken from the file messages.json. See GetMessage().
 		elInsertTo.insertAdjacentHTML(sPosition, GetMessage(sMessageName));
 	}

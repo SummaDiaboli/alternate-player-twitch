@@ -272,7 +272,7 @@ const settings = (() => {
 		assert(!_settings.settingsVersion.currentValue);
 		const save = {};
 		const shouldRemoveRest = assertSettingsVersion(restoredSettings, save);
-		for (let name of Object.keys(_settings)) {
+		for (const name of Object.keys(_settings)) {
 			if (restoredSettings.hasOwnProperty(name)) {
 				const value = _settings[name].fixValue(restoredSettings[name]);
 				if (value !== restoredSettings[name] || legacyKeys.length !== 0) {
@@ -290,15 +290,15 @@ const settings = (() => {
 	}
 	function assertSettingsVersion(settingsObject, save) {
 		if (!Number.isInteger(settingsObject.settingsVersion) || settingsObject.settingsVersion < 1 || settingsObject.settingsVersion > SETTINGS_VERSION) {
-			for (let name of Object.keys(settingsObject)) {
+			for (const name of Object.keys(settingsObject)) {
 				delete settingsObject[name];
 			}
 			return true;
 		}
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			let name = settingsObject[metadata.chosenName];
 			if (name !== void 0 && name !== metadata.customizable) {
-				for (let presetName of metadata.dataMap.keys()) {
+				for (const presetName of metadata.dataMap.keys()) {
 					if (name === presetName) {
 						name = void 0;
 						break;
@@ -366,7 +366,7 @@ const settings = (() => {
 		log.logOk('[Settings] Resetting settings');
 		assert(_settings.settingsVersion.currentValue);
 		const save = {};
-		for (let name of _persistentSettings) {
+		for (const name of _persistentSettings) {
 			save[name] = _settings[name].currentValue;
 		}
 		startSave(save, true);
@@ -378,7 +378,7 @@ const settings = (() => {
 		const exportDataObj = {
 			settingsVersion: SETTINGS_VERSION
 		};
-		for (let name of Object.keys(_settings)) {
+		for (const name of Object.keys(_settings)) {
 			if (!_persistentSettings.has(name) && !_noHighlightSetting.has(name)) {
 				exportDataObj[name] = _settings[name].currentValue;
 			}
@@ -411,7 +411,7 @@ const settings = (() => {
 				if (assertSettingsVersion(save, save)) {
 					throw 2;
 				}
-				for (let name of Object.keys(save)) {
+				for (const name of Object.keys(save)) {
 					if (!_settings.hasOwnProperty(name) || _noHighlightSetting.has(name)) {
 						delete save[name];
 					} else {
@@ -426,7 +426,7 @@ const settings = (() => {
 				notification.showButt();
 				return;
 			}
-			for (let name of _persistentSettings) {
+			for (const name of _persistentSettings) {
 				save[name] = _settings[name].currentValue;
 			}
 			startSave(save, true);
@@ -439,7 +439,7 @@ const settings = (() => {
 		assert(typeof name == 'string');
 		assert(_settings.hasOwnProperty(name));
 		assert(_settings.settingsVersion.currentValue);
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			const preset = metadata.dataMap.get(_settings[metadata.chosenName].currentValue);
 			if (preset) {
 				const value = preset[name];
@@ -462,7 +462,7 @@ const settings = (() => {
 		assert(typeof name == 'string');
 		assert(_settings[name].fixValue(value) === value);
 		const save = {};
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			const preset = metadata.dataMap.get(_settings[metadata.chosenName].currentValue);
 			if (preset && preset.hasOwnProperty(name)) {
 				if (value === preset[name]) {
@@ -471,7 +471,7 @@ const settings = (() => {
 				assert(!shouldNotSave);
 				save[metadata.chosenName] = _settings[metadata.chosenName].currentValue = metadata.customizable;
 				save[metadata.filledString] = _settings[metadata.filledString].currentValue = true;
-				for (let presetName of Object.keys(preset)) {
+				for (const presetName of Object.keys(preset)) {
 					save[presetName] = _settings[presetName].currentValue = preset[presetName];
 				}
 				updatePresetList(metadata);
@@ -489,7 +489,7 @@ const settings = (() => {
 		const listElement = element(metadata.listName);
 		listElement.length = 0;
 		const selectionName = _settings[metadata.chosenName].currentValue;
-		for (let name of metadata.dataMap.keys()) {
+		for (const name of metadata.dataMap.keys()) {
 			listElement.add(new Option(TW5.messages.getMessageText(name), name, name === selectionName, name === selectionName));
 		}
 		if (_settings[metadata.filledString].currentValue) {
@@ -499,7 +499,7 @@ const settings = (() => {
 		return listElement;
 	}
 	const handlePresetChange = wrapErrors(event => {
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			if (metadata.listName === event.target.id) {
 				assert(event.target.value);
 				set(metadata.chosenName, event.target.value);
@@ -510,7 +510,7 @@ const settings = (() => {
 		assert(false);
 	});
 	function setupPresetLists() {
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			updatePresetList(metadata).addEventListener('change', handlePresetChange);
 		}
 	}
@@ -522,7 +522,7 @@ const settings = (() => {
 	}
 	function getReportData() {
 		const report = {};
-		for (let name of Object.keys(_settings)) {
+		for (const name of Object.keys(_settings)) {
 			if (!_noHighlightSetting.has(name) && (_persistentSettings.has(name) || _settings[name].currentValue !== _settings[name].initialValue)) {
 				report[name] = _settings[name].currentValue;
 			}

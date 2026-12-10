@@ -20,7 +20,7 @@
 			globalLastCheck = -1;
 			sendRequest();
 		}
-		
+
 		function onPageUrlChanged(modeName) {
 			globalParsedAddress = parseAddress(location);
 			urlMode = modeName;
@@ -45,14 +45,14 @@
 			globalLastCheck = -2;
 			sendRequest();
 		}
-		
+
 		function abortRequest() {
 			if (globalRequest) {
 				log.logOk('[content.js] Cancelling pending request');
 				globalRequest.abort();
 			}
 		}
-		
+
 		function sendRequest() {
 			log.logOk(`[content.js] Sending request for channel ${globalChannelCode}`);
 			globalRequest = new XMLHttpRequest();
@@ -84,7 +84,7 @@
 				login: globalChannelCode
 			}));
 		}
-		
+
 		function handleResponse({target: request}) {
 			globalRequest = null;
 			if (request.status >= 200 && request.status < 300 && isObject(request.response)) {
@@ -103,21 +103,21 @@
 				globalLastCheck = 0;
 			}
 		}
-		
+
 		function launchOurPlayer(channelCode) {
 			const playerUrl = getPlayerUrl(channelCode);
 			log.logOk(`[content.js] Navigating to page ${playerUrl}`);
 			disableAutoRedirectForThisPage();
 			setPageUrl(playerUrl);
 		}
-		
+
 		function redirectToOurPlayer(channelCode) {
 			const playerUrl = getPlayerUrl(channelCode);
 			log.logOk(`[content.js] Changing page URL from ${location.href} to ${playerUrl}`);
 			document.documentElement.setAttribute('data-tw5-redirect', playerUrl);
 			setPageUrl(playerUrl, true);
 		}
-		
+
 		function handlePointerDownAndClick(event) {
 			if (globalParsedAddress) {
 				const linkElement = event.target.closest('a[href]');
@@ -127,7 +127,7 @@
 				}
 			}
 		}
-		
+
 		function handlePopState(event) {
 			if (globalParsedAddress) {
 				log.logOk(`[content.js] popstate event occurred ${location.href}`);
@@ -141,12 +141,12 @@
 				}
 			}
 		}
-		
+
 		function handlePushState() {
 			log.logOk(`[content.js] Detected navigation to page ${location.href}`);
 			onPageUrlChanged('PUSHSTATE');
 		}
-		
+
 		function handleOurPlayerLaunch(event) {
 			event.preventDefault();
 			const addressObject = parseAddress(location);
@@ -156,7 +156,7 @@
 				log.logOk(`[content.js] Not launching player Button=${event.button} Page=${addressObject.page}`);
 			}
 		}
-		
+
 		function handleAutoRedirectToggle(event) {
 			event.preventDefault();
 			const isFlag = !settings.get('isAutoRedirectAllowed');
@@ -164,7 +164,7 @@
 			settings.set('isAutoRedirectAllowed', isFlag);
 			updateOurButton();
 		}
-		
+
 		function handleHelpClose(event) {
 			event.preventDefault();
 			log.logOk('[content.js] Closing help');
@@ -175,15 +175,15 @@
 			});
 			settings.set('isAutoRedirectDetected', true);
 		}
-		
+
 		function getOurButton() {
 			return document.getElementById('tw5-auto-redirect');
 		}
-		
+
 		function updateOurButton() {
 			getOurButton().classList.toggle('tw5-forbidden', !settings.get('isAutoRedirectAllowed'));
 		}
-		
+
 		function getButtonSpot() {
 			if (globalParsedAddress.isMobileVersion) {
 				const mobileMenuElement = document.querySelector('.mw-top-nav__menu');
@@ -202,7 +202,7 @@
 			}
 			return null;
 		}
-		
+
 		function insertOurButton() {
 			const location = getButtonSpot();
 			if (!location) {
@@ -373,7 +373,7 @@
 			updateOurButton();
 			return true;
 		}
-		
+
 		function isOurButtonPage() {
 			// Show the toggle on the homepage and other top-frame pages too.
 			// Launching is still restricted to channel pages in handleOurPlayerLaunch().
@@ -399,7 +399,7 @@
 			});
 			return false;
 		}
-		
+
 		function watchPageMarkup() {
 			if (!document.documentElement) {
 				window.addEventListener('DOMContentLoaded', watchPageMarkup, { once: true });
@@ -411,7 +411,7 @@
 				subtree: true
 			});
 		}
-		
+
 		function checkUrlChange() {
 			if (document.documentElement && document.documentElement.hasAttribute('data-tw5-redirect')) {
 				return;
@@ -424,12 +424,13 @@
 			handlePushState();
 			insertOurButtonIfNeeded();
 		}
-		
+
 		function watchUrl() {
 			globalLastUrl = location.href;
 			setInterval(checkUrlChange, 200);
 		}
-		
+
+		// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
 		function waitForHomeLoad() {
 			return new Promise(execute => {
 				if (document.readyState !== 'loading') {
@@ -442,7 +443,8 @@
 				}
 			});
 		}
-		
+
+		// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
 		function waitForPageLoad() {
 			return new Promise(execute => {
 				if (document.readyState === 'complete') {

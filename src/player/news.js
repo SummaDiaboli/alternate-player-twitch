@@ -26,7 +26,7 @@
 			assert(Number.isFinite(versionsOlderToAddCount) || helpVersionToAdd !== '');
 			const addToElement = element('news-body');
 			addToElement.textContent = '';
-			for (let news of _newsModule) {
+			for (const news of _newsModule) {
 				const versionName = news[0];
 				if (versionName.startsWith('2000')) {
 					if (versionName === helpVersionToAdd || versionName === forTablet && isMobileDevice()) {

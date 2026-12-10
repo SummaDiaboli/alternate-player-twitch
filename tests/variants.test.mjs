@@ -121,8 +121,8 @@ function createPlayer(scenario) {
 		performance: { now: () => now },
 		TW5: { player: {}, messages: { getMessageText: () => '' } },
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
-		thisNumber: value => typeof value == 'number',
-		isNonEmptyString: value => typeof value == 'string' && value !== '',
+		thisNumber: value => typeof value === 'number',
+		isNonEmptyString: value => typeof value === 'string' && value !== '',
 		log: { logInfo() {}, logOk() {}, logError() {}, F0: String, F1: String, F2: String },
 		wrapErrors: callback => (...args) => callback(...args),
 		wait, cancelPromise,
@@ -238,7 +238,7 @@ function createPlayer(scenario) {
 		}
 		now = targetMs;
 	}
-	const media = () => queue.filter(segment => typeof segment.dataValue == 'string');
+	const media = () => queue.filter(segment => typeof segment.dataValue === 'string');
 	const typeOf = segment => /cdn\.test\/([^/]+)\//.exec(segment.dataValue)[1];
 	const heightOf = segment => Number(/cdn\.test\/[^/]+\/\d+\/(\d+)\//.exec(segment.dataValue)[1]);
 	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);

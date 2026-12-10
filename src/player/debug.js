@@ -7,17 +7,17 @@
 		let _streamToken = '';
 		let _adFreeStreamToken = '';
 		let _variantList = '';
-		let _segmentListsString = [];
+		const _segmentListsString = [];
 		function insertFileDownloadLinks(formElement) {}
 		function showPage() {
 			try {
 				fullscreenMode.disable();
 			} catch (_) {}
 			document.body.textContent = '';
-			for (let elementRef of document.querySelectorAll('link[rel="stylesheet"], style')) {
+			for (const elementRef of document.querySelectorAll('link[rel="stylesheet"], style')) {
 				elementRef.remove();
 			}
-			for (let elementRef of [ document.documentElement, document.body ]) {
+			for (const elementRef of [ document.documentElement, document.body ]) {
 				elementRef.removeAttribute('class');
 				elementRef.removeAttribute('style');
 				elementRef.removeAttribute('hidden');

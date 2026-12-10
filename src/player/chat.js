@@ -9,16 +9,16 @@
 			switch (getComputedStyle(document.getElementById('player-and-chat')).flexDirection) {
 			  case 'column-reverse':
 				return topSide;
-	
+
 			  case 'row':
 				return rightSide;
-	
+
 			  case 'column':
 				return bottomSide;
-	
+
 			  case 'row-reverse':
 				return leftSide;
-	
+
 			  default:
 				assert(false);
 			}
@@ -60,17 +60,17 @@
 				document.body.classList.add('hide-chat');
 				removePanel();
 				break;
-	
+
 			  case chatHidden:
 				insertPanel();
 				document.body.classList.add('hide-chat');
 				break;
-	
+
 			  case chatPanel:
 				insertPanel();
 				document.body.classList.remove('hide-chat');
 				break;
-	
+
 			  default:
 				assert(false);
 			}
@@ -108,11 +108,11 @@
 			  case chatHidden:
 				settings.set('chatState', chatPanel, isFullscreen);
 				break;
-	
+
 			  case chatPanel:
 				settings.set('chatState', isFullscreen ? chatHidden : settings.get('closedChatStateCode'), isFullscreen);
 				break;
-	
+
 			  default:
 				assert(false);
 			}
@@ -133,19 +133,19 @@
 			  case topSide:
 				settings.set('chatPanelPosition', rightSide);
 				break;
-	
+
 			  case rightSide:
 				settings.set('chatPanelPosition', bottomSide);
 				break;
-	
+
 			  case bottomSide:
 				settings.set('chatPanelPosition', leftSide);
 				break;
-	
+
 			  case leftSide:
 				settings.set('chatPanelPosition', topSide);
 				break;
-	
+
 			  default:
 				assert(false);
 			}
@@ -170,7 +170,7 @@
 					params._initialSize = Number.parseInt(getComputedStyle(_chatElement).height, 10);
 				}
 				break;
-	
+
 			  case 2:
 				if (position === rightSide || position === leftSide) {
 					if (params.hasXChanged) {
@@ -184,7 +184,7 @@
 					mediaQuery.updateSlowly();
 				}
 				break;
-	
+
 			  case 3:
 				if (position === rightSide || position === leftSide) {
 					settings.set('chatPanelWidth', Number.parseInt(getComputedStyle(_chatElement).width, 10));
@@ -192,7 +192,7 @@
 					settings.set('chatPanelHeight', Number.parseInt(getComputedStyle(_chatElement).height, 10));
 				}
 				break;
-	
+
 			  default:
 				assert(false);
 			}

@@ -593,6 +593,7 @@ var м_Журнал = (() => {
 	function ОтправитьРезультат(мбуфПередать) {
 		postMessage([ 1, _оИсходныйСегмент ], мбуфПередать);
 	}
+	// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
 	function ЗавершитьРаботуИПоказатьСообщение(сКодСообщения) {
 		postMessage([ 4, сКодСообщения ]);
 		throw void 0;

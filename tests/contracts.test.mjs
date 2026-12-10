@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, INTERFACE_LANGUAGE_VALUES, LEGACY_MESSAGE_PROTOCOL, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
+import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, LEGACY_MESSAGE_PROTOCOL, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
 import { loadCommon, read } from './harness.mjs';
+import { compactHtml, cssText } from './kit/markup.mjs';
 
-const html = read('player.html') + '\n' + read('report.html');
+const html = compactHtml('player.html') + '\n' + compactHtml('report.html');
 const player = read(PLAYER_ENTRY_JS);
 const workerAdapter = read('src/player/workerAdapter.js');
 const stringLiterals = source => [...source.matchAll(/'([^'\r\n]*)'|"([^"\r\n]*)"|`([^`]*)`/g)].map(match => match[1] ?? match[2] ?? match[3]);
@@ -12,7 +13,7 @@ const content = read(CONTENT_ENTRY_JS);
 const contentSources = [ content, ...CONTENT_RUNTIME_JS.filter(path => path.startsWith('src/content/')).map(read) ];
 const contentCode = contentSources.join('\n');
 const background = read(BACKGROUND_ENTRY_JS);
-const css = read('player.css');
+const css = cssText('player.css');
 const manifest = JSON.parse(read('manifest.json'));
 const sharedSources = SHARED_RUNTIME_JS.map(read);
 const playerModuleSources = PLAYER_RUNTIME_JS.filter(path => path.startsWith('src/player/')).map(read);
@@ -24,7 +25,7 @@ function htmlIds(source) {
 }
 
 test('shared scripts load before their consumers', () => {
-	const playerScripts = [...read('player.html').matchAll(/<script src=([^\s>]+)/g)].map(match => match[1]);
+	const playerScripts = [...compactHtml('player.html').matchAll(/<script src=([^\s>]+)/g)].map(match => match[1]);
 	assert.deepEqual(playerScripts, [...PLAYER_RUNTIME_JS, PLAYER_ENTRY_JS]);
 
 	const contentEntry = manifest.content_scripts.find(entry => entry.js.includes(CONTENT_ENTRY_JS));
@@ -405,8 +406,8 @@ test('split module exposes the split-view API through a factory', () => {
 	assert.match(player, /splitModule\.startChild\(\(\) => \{[\s\S]*?control\.updateVolume\(\);/);
 	assert.match(player, /i18n\.prepare\(settings\.get\('interfaceLanguage'\)\)[\s\S]*?splitModule\.startChild/);
 	assert.match(read('src/player/controls.js'), /function isTextEntryTarget\(target\)[\s\S]*?event\.keyCode !== 27 && isTextEntryTarget\(event\.target\)/);
-	assert.match(read('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
-	assert.match(read('player.html'), /<use xlink:href=#svg-split \/>/);
+	assert.match(compactHtml('player.html'), /<symbol id=svg-split[\s\S]*?<\/symbol>/);
+	assert.match(compactHtml('player.html'), /<use xlink:href=#svg-split \/>/);
 	assert.match(read('src/player/mediaQuery.js'), /playerHeightPx <= 0[\s\S]*?split-mode[\s\S]*?return;/);
 	assert.match(background, /\$\{name\} injection skipped:/);
 });
@@ -798,9 +799,9 @@ test('a media error is logged with the browser\'s reason and reloads before the 
 });
 
 test('the ad badge says when no ad-free stream was found', () => {
-	const html = read('player.html');
+	const html = compactHtml('player.html');
 	assert.match(html, /<div class=hide-ads><div class=hide-ads-text data-i18n=F0669><\/div><div class=hide-ads-unavailable data-i18n=F1631><\/div><\/div>/);
-	const css = read('player.css');
+	const css = cssText('player.css');
 	assert.match(css, /\.ad-free-unavailable \.hide-ads-text\{display:none\}/);
 	assert.match(css, /body:not\(\.ad-free-unavailable\) \.hide-ads-unavailable\{display:none\}/);
 	const controls = read('src/player/controls.js');
@@ -845,7 +846,7 @@ test('a fresh initialization segment replaces the saved copy, an ordinary reques
 });
 
 test('the update banner says how to update from GitHub', () => {
-	assert.match(read('player.html'), /<div id=extension-update class="extension-update window"><button type=button class=close-extension-update data-window-toggle=extension-update>X<\/button><p data-i18n=F1632><\/div>/);
+	assert.match(compactHtml('player.html'), /<div id=extension-update class="extension-update window"><button type=button class=close-extension-update data-window-toggle=extension-update>X<\/button><p data-i18n=F1632><\/p><\/div>/);
 	const english = JSON.parse(read('_locales/en/messages.json')).F1632.message;
 	assert.match(english, /GitHub/);
 	assert.match(english, /chrome:\/\/extensions/);

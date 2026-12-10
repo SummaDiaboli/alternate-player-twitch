@@ -9,7 +9,7 @@ export function createTwitch(tokenFor = () => ({}), options = {}) {
 	const shownMessages = [];
 	const sentEvents = [];
 	const sentRequests = [];
-	const isObject = value => value !== null && typeof value == 'object';
+	const isObject = value => value !== null && typeof value === 'object';
 	const context = {
 		URL, Map, Set, Promise, JSON, Math, Date, Error, Number, String, Object, Array,
 		console,
@@ -33,7 +33,7 @@ export function createTwitch(tokenFor = () => ({}), options = {}) {
 		},
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
 		isObject,
-		isNonEmptyString: value => typeof value == 'string' && value !== '',
+		isNonEmptyString: value => typeof value === 'string' && value !== '',
 		wrapErrors: callback => callback,
 		chain(value, ...names) {
 			for (const name of names) {

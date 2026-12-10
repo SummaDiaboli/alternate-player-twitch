@@ -49,7 +49,7 @@
 		let _isParent = false;
 		let _isChild = false;
 		let _channels = [];
-		let _tiles = [];
+		const _tiles = [];
 		let _selectedIndex = 0;
 		let _chatFrame = null;
 		// The Twitch site theme, saved by the content script (src/content/chatTheme.js).

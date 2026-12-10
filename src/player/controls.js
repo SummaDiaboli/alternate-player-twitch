@@ -183,43 +183,43 @@
 			  case 'toggle-stream':
 				toggleStreamViewing();
 				break;
-	
+
 			  case 'toggle-pause':
 				if (_state === repeatState) {
 					player.togglePause();
 				}
 				break;
-	
+
 			  case 'toggle-mute':
 				saveAndApplyVolume(!isCurrentlyMuted());
 				break;
-	
+
 			  case 'toggle-chat':
 				chat.togglePanelState();
 				break;
-	
+
 			  case 'create-clip':
 				Twitch.createClip();
 				break;
-	
+
 			  case 'toggle-picture-in-picture':
 				pictureInPictureModule.toggle();
 				break;
-	
+
 			  case 'toggle-fullscreen':
 				fullscreenMode.toggle2();
 				break;
-	
+
 			  case 'concurrent-loads':
 				assert(clickedElement.checked);
 				settings.set('concurrentLoadCount', Number.parseInt(clickedElement.value, 10));
 				stats.clearHistory();
 				break;
-	
+
 			  case 'follow-raids':
 				settings.set('followRaids', clickedElement.checked);
 				break;
-	
+
 			  case 'allow-volume-boost':
 				settings.set('volumeBoostEnabled', clickedElement.checked);
 				if (!clickedElement.checked && settings.get('volume2') > maxVolume) {
@@ -228,103 +228,103 @@
 				player.applyVolume();
 				updateVolume();
 				break;
-	
+
 			  case 'interface-animation':
 				settings.set('isUiAnimationEnabled', clickedElement.checked);
 				applyUiAnimation();
 				break;
-	
+
 			  case 'scale-image':
 				settings.set('shouldScaleImage', clickedElement.checked);
 				applyImageScaling();
 				break;
-	
+
 			  case 'auto-chat-position':
 				settings.set('isChatAutoPosition', clickedElement.checked);
 				updateSettingsWindow();
 				chat.applyPanelPosition();
 				break;
-	
+
 			  case 'chat-horizontal-position-setting':
 				assert(clickedElement.checked);
 				settings.set('chatHorizontalPosition', Number.parseInt(clickedElement.value, 10));
 				chat.applyPanelPosition();
 				break;
-	
+
 			  case 'chat-vertical-position-setting':
 				assert(clickedElement.checked);
 				settings.set('chatVerticalPosition', Number.parseInt(clickedElement.value, 10));
 				chat.applyPanelPosition();
 				break;
-	
+
 			  case 'chat-position':
 				assert(clickedElement.checked);
 				settings.set('chatPanelPosition', Number.parseInt(clickedElement.value, 10));
 				chat.applyPanelPosition();
 				break;
-	
+
 			  case 'closed-chat-state-setting':
 				assert(clickedElement.checked);
 				chat.saveAndApplyClosedPanelState(Number.parseInt(clickedElement.value, 10));
 				break;
-	
+
 			  case 'toggle-stats':
 			  case 'position':
 				toggleStatsWindow();
 				break;
-	
+
 			  case 'open-news':
 			  case 'open-news-2':
 				newsModule.openNews();
 				break;
-	
+
 			  case 'open-help':
 				newsModule.openHelp();
 				break;
-	
+
 			  case 'send-feedback':
 				debug.finishAndSendFeedback();
 				break;
-	
+
 			  case 'export-settings':
 				settings.exportSettings();
 				break;
-	
+
 			  case 'import-settings':
 				const elementRef = document.getElementById('settings-import-file-picker');
 				elementRef.value = '';
 				elementRef.click();
 				break;
-	
+
 			  case 'reset-settings':
 				settings.reset();
 				break;
-	
+
 			  case 'color-check':
 				toggleColorCheck(event);
 				break;
-	
+
 			  case 'viewer-subscribe':
 				changeViewerSubscriptionToChannel(subscriptionNotify);
 				break;
-	
+
 			  case 'viewer-unsubscribe':
 				changeViewerSubscriptionToChannel(subscriptionNotSubscribed);
 				break;
-	
+
 			  case 'viewer-notify':
 				changeViewerSubscriptionToChannel(clickedElement.checked ? subscriptionNotify : subscriptionDoNotNotify);
 				break;
-	
+
 			  case 'close-stats':
 				stats.closeWindow();
 				break;
-	
+
 			  case 'copy-channel-url':
 				log.logInfo('[Controls] Copying channel URL to clipboard');
 				copyTextToClipboard(Twitch.getChannelUrl(false));
 				break;
-	
+
 			  case 'copy-stream-url':
 				copyStreamUrlToClipboard();
 			}
@@ -355,7 +355,7 @@
 					autoHide.hide(false);
 				}
 				break;
-	
+
 			  case 70:
 			  case 13:
 			  case 13 + ALT_KEY:
@@ -363,72 +363,72 @@
 					fullscreenMode.toggle2();
 				}
 				break;
-	
+
 			  case 13 + SHIFT_KEY:
 				if (isPressed1) {
 					pictureInPictureModule.toggle();
 				}
 				break;
-	
+
 			  case 93:
 				if (!isPressed) {
 					element('eye').focus();
 				}
 				return;
-	
+
 			  case 88:
 				if (isPressed1) {
 					windowModule.toggle('main-menu');
 				}
 				break;
-	
+
 			  case 67:
 				if (isPressed1) {
 					chat.togglePanelState();
 				}
 				break;
-	
+
 			  case 86:
 				if (isPressed1) {
 					windowModule.toggle('settings');
 				}
 				break;
-	
+
 			  case 73:
 				if (isPressed1) {
 					windowModule.toggle('channel');
 				}
 				break;
-	
+
 			  case 83:
 				if (isPressed1) {
 					toggleStatsWindow();
 				}
 				break;
-	
+
 			  case 112:
 				if (isPressed1) {
 					newsModule.openHelp();
 				}
 				break;
-	
+
 			  case 65 + CTRL_KEY:
 				break;
-	
+
 			  case 85 + CTRL_KEY:
 				if (isPressed1) {
 					chat.togglePanelPosition();
 					updateSettingsWindow();
 				}
 				break;
-	
+
 			  case 32:
 				if (isPressed1) {
 					toggleStreamViewing();
 					autoHide.show();
 				}
 				break;
-	
+
 			  case 49:
 			  case 50:
 			  case 51:
@@ -444,7 +444,7 @@
 					autoHide.show();
 				}
 				break;
-	
+
 			  case 187:
 			  case 107:
 			  case 190:
@@ -453,7 +453,7 @@
 					autoHide.show();
 				}
 				break;
-	
+
 			  case 189:
 			  case 109:
 			  case 188:
@@ -462,7 +462,7 @@
 					autoHide.show();
 				}
 				break;
-	
+
 			  case 75:
 			  case 12:
 				if (isPressed1 && _state === repeatState) {
@@ -470,7 +470,7 @@
 					autoHide.show();
 				}
 				break;
-	
+
 			  case 74:
 			  case 37:
 				if (isPressed && _state === repeatState) {
@@ -479,7 +479,7 @@
 					autoHide.show();
 				}
 				break;
-	
+
 			  case 76:
 			  case 39:
 				if (isPressed && _state === repeatState) {
@@ -488,7 +488,7 @@
 					autoHide.show();
 				}
 				break;
-	
+
 			  case 74 + SHIFT_KEY:
 			  case 37 + SHIFT_KEY:
 				if (isPressed && _state === repeatState) {
@@ -496,7 +496,7 @@
 					player.seekReplayForward(true, -FRAME_SEEK_STEP);
 				}
 				break;
-	
+
 			  case 76 + SHIFT_KEY:
 			  case 39 + SHIFT_KEY:
 				if (isPressed && _state === repeatState) {
@@ -504,37 +504,37 @@
 					player.seekReplayForward(true, 1);
 				}
 				break;
-	
+
 			  case 38:
 				if (isPressed) {
 					saveAndApplyVolume(false, Math.min(getVolume() + volumeUpKeyStep, getMaxVolume()));
 				}
 				break;
-	
+
 			  case 40:
 				if (isPressed) {
 					saveAndApplyVolume(false, Math.max(getVolume() - volumeDownKeyStep, minVolume));
 				}
 				break;
-	
+
 			  case 33:
 				if (isPressed1) {
 					saveAndApplyVolume(false);
 				}
 				break;
-	
+
 			  case 34:
 				if (isPressed1) {
 					saveAndApplyVolume(true);
 				}
 				break;
-	
+
 			  case 77:
 				if (isPressed1) {
 					saveAndApplyVolume(!isCurrentlyMuted());
 				}
 				break;
-	
+
 			  case 73 + CTRL_KEY:
 				if (isPressed1) {
 					const shouldScaleImage = settings.get('shouldScaleImage');
@@ -544,13 +544,13 @@
 					notification.show(`svg-fullscreen-${shouldScaleImage}`, false);
 				}
 				break;
-	
+
 			  case 88 + ALT_KEY:
 				if (isPressed1) {
 					Twitch.createClip();
 				}
 				break;
-	
+
 			  default:
 				return;
 			}
@@ -590,7 +590,7 @@
 				const horizontalPosition = settings.get('chatHorizontalPosition');
 				const verticalPosition = settings.get('chatVerticalPosition');
 				let horizontalPositionElement, verticalPositionElement;
-				for (let sideElement of sideElements) {
+				for (const sideElement of sideElements) {
 					const sideValue = Number.parseInt(sideElement.value, 10);
 					if (horizontalPosition === sideValue) {
 						horizontalPositionElement = sideElement;
@@ -604,7 +604,7 @@
 			} else {
 				const position = settings.get('chatPanelPosition');
 				let positionElement;
-				for (let sideElement of sideElements) {
+				for (const sideElement of sideElements) {
 					if (position === Number.parseInt(sideElement.value, 10)) {
 						positionElement = sideElement;
 					}
@@ -714,17 +714,17 @@
 			  case 0:
 				settings.set('isFullChat', true);
 				break;
-	
+
 			  case 1:
 				settings.set('isFullChat', false);
 				settings.set('shouldDimChat', false);
 				break;
-	
+
 			  case 2:
 				settings.set('isFullChat', false);
 				settings.set('shouldDimChat', true);
 				break;
-	
+
 			  default:
 				assert(false);
 			}
@@ -833,7 +833,7 @@
 				});
 				Twitch.finishStreamMetadataCollection(true);
 				break;
-	
+
 			  case streamStartState:
 				showStreamMetadata({
 					streamType: null,
@@ -845,7 +845,7 @@
 				});
 				Twitch.startCollectingStreamMetadata();
 				break;
-	
+
 			  case streamEndState:
 				showStreamMetadata({
 					streamType: 'completed',
@@ -855,12 +855,12 @@
 				Twitch.finishStreamMetadataCollection(true);
 				element('stats-stream-delay').textContent = '';
 				break;
-	
+
 			  case loadingState:
 			  case playbackStartState:
 			  case playbackState:
 				break;
-	
+
 			  case stoppedState:
 			  case repeatState:
 				showStreamMetadata({
@@ -869,7 +869,7 @@
 				Twitch.finishStreamMetadataCollection(false);
 				element('stats-stream-delay').textContent = '';
 				break;
-	
+
 			  default:
 				assert(false);
 			}

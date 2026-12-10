@@ -17,7 +17,7 @@
 			}
 			});
 		}
-		
+
 		function allowChat() {
 			const fGetItem = Storage.prototype.getItem;
 			Storage.prototype.getItem = function(name) {
@@ -28,7 +28,7 @@
 				return valueString;
 			};
 		}
-		
+
 		function setChatStyle() {
 			const styleElement = document.createElement('link');
 			styleElement.rel = 'stylesheet';
@@ -36,7 +36,7 @@
 			styleElement.className = 'tw5-js-remove';
 			(document.head || document.documentElement).appendChild(styleElement);
 		}
-		
+
 		function setChatBehavior() {
 			window.addEventListener('click', event => {
 				if (event.button !== leftButton) {
@@ -63,7 +63,7 @@
 			});
 			setTimeout(() => observer.disconnect(), 6e4);
 		}
-		
+
 		function notifyChatChannel(channelCode) {
 			if (!isNonEmptyString(channelCode)) {
 				return;

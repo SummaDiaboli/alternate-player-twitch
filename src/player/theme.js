@@ -37,14 +37,14 @@
 			applyUiSize();
 		}
 		function updateSettingsWindow() {
-			for (let buttonElement of document.querySelectorAll(colorButtonSelector)) {
+			for (const buttonElement of document.querySelectorAll(colorButtonSelector)) {
 				buttonElement.value = settings.get(getColorSettingName(buttonElement));
 			}
 			_opacityInfo.update();
 		}
 		function updateStyles() {
 			const style = document.documentElement.style;
-			for (let buttonElement of document.querySelectorAll(colorButtonSelector)) {
+			for (const buttonElement of document.querySelectorAll(colorButtonSelector)) {
 				style.setProperty(`--${buttonElement.id}`, Number.parseInt(buttonElement.value.slice(1, 3), 16) + ',' + Number.parseInt(buttonElement.value.slice(3, 5), 16) + ',' + Number.parseInt(buttonElement.value.slice(5, 7), 16));
 			}
 			const opacity = round(1 - settings.get('opacityValue') / 100, 2);
