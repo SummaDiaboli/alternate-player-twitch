@@ -12,7 +12,6 @@
 	"default_locale": "en",
 	"incognito": "split",
 	"permissions": [
-		"activeTab",
 		"scripting",
 		"storage",
 		"cookies",
@@ -28,9 +27,7 @@
 		"*://*.jtvnw.net/*",
 		"*://*.live-video.net/*",
 		"*://*.akamaized.net/*",
-		"*://*.cloudfront.net/*",
-		"*://*.betterttv.net/*",
-		"*://*.frankerfacez.com/*"
+		"*://*.cloudfront.net/*"
 	],
 	"optional_permissions": [
 		"contentSettings"

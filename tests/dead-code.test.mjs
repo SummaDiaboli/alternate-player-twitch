@@ -34,3 +34,27 @@ test('fallbacks for features every supported Chrome has are gone', () => {
 	assert.doesNotMatch(allCode, /importScripts\('asmjs\.js'\)|new Worker\('\/worker\/recycler\.js'\)/);
 	assert.doesNotMatch(read('player.css'), /:-webkit-full-screen/);
 });
+
+test('the manifest asks only for permissions the code uses', () => {
+	const manifest = readJson('manifest.json');
+	const allCode = ourScripts.map(read).join('\n');
+	const usedBy = {
+		scripting: /chrome\.scripting\./,
+		storage: /chrome\.storage\./,
+		cookies: /chrome\.cookies\./,
+		management: /chrome\.management\./,
+		'system.memory': /chrome\.system\.memory\./,
+		'system.cpu': /chrome\.system\.cpu\./
+	};
+	for (const permission of manifest.permissions) {
+		if (permission === 'declarativeNetRequest') {
+			assert.ok(manifest.declarative_net_request.rule_resources.length > 0);
+			continue;
+		}
+		assert.ok(usedBy[permission], `${permission} is not used`);
+		assert.match(allCode, usedBy[permission], `${permission} is not used`);
+	}
+	// The player talks to Twitch and its video servers only: the same domains its network rule covers.
+	const ruleDomains = readJson('rules.json').find(rule => rule.condition.requestDomains).condition.requestDomains;
+	assert.deepEqual(manifest.host_permissions, ruleDomains.map(domain => `*://*.${domain}/*`));
+});
