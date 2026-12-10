@@ -80,9 +80,9 @@ export function createVariants() {
 		_update(promiseCancellation, delay) {
 			assert(thisNumber(delay));
 			if (delay >= minListsUpdateInterval || delay === -Infinity) {
-				log.logInfo(`[List] List updates ${+this._isAdFree} will start in ${log.F0(delay)}ms`);
+				log.logInfo(`[List] List updates ${+this._isAdFree} will start in ${log.fixed(delay, 0)}ms`);
 			} else {
-				log.logError(`[List] List updates ${+this._isAdFree} will start in ${minListsUpdateInterval}ms instead of ${log.F0(delay)}ms`);
+				log.logError(`[List] List updates ${+this._isAdFree} will start in ${minListsUpdateInterval}ms instead of ${log.fixed(delay, 0)}ms`);
 				delay = minListsUpdateInterval;
 			}
 			this._isWaiting = true;
@@ -426,7 +426,7 @@ export function createVariants() {
 					this._hasSessionShownLive = true;
 					return fallback;
 				}
-				log.logOk(`[List] Backup player type ${session.playerType} chosen in ${log.F0(performance.now() - raceStart)}ms${session.endsWithAd ? ', all types have ads' : ''}`);
+				log.logOk(`[List] Backup player type ${session.playerType} chosen in ${log.fixed(performance.now() - raceStart, 0)}ms${session.endsWithAd ? ', all types have ads' : ''}`);
 				Twitch.setBackupPlayerType(session.playerType);
 				// If every type had an ad, racing again right away would only find fresh prerolls.
 				session.optionList.wasRaced = true;
@@ -457,7 +457,7 @@ export function createVariants() {
 			}
 			if (!isListEndingWithAd && !this._hasSessionShownLive) {
 				this._hasSessionShownLive = true;
-				log.logOk(`[List] Backup playlist ${this.optionList.playerType} is live, session age ${log.F0((performance.now() - this.optionList.loadedAt) / 1e3)}s`);
+				log.logOk(`[List] Backup playlist ${this.optionList.playerType} is live, session age ${log.fixed((performance.now() - this.optionList.loadedAt) / 1e3, 0)}s`);
 			}
 			if (!this._isActive) {
 				if (performance.now() - this.optionList.loadedAt > backupSessionMaxAge) {
@@ -693,10 +693,10 @@ export function createVariants() {
 		}
 		if (segmentCount !== 0) {
 			averageSegmentDurationMs = listDurationMs / segmentCount;
-			log.logInfo(`[List] SegmentDurations=${log.F2(minSegmentDuration)}<${log.F2(averageSegmentDurationMs)}<${log.F2(maxSegmentDuration)} ListDuration=${log.F1(listDurationMs)} NotToLoad=${segmentList.segments.length - segmentCount}`);
+			log.logInfo(`[List] SegmentDurations=${log.fixed(minSegmentDuration, 2)}<${log.fixed(averageSegmentDurationMs, 2)}<${log.fixed(maxSegmentDuration, 2)} ListDuration=${log.fixed(listDurationMs, 1)} NotToLoad=${segmentList.segments.length - segmentCount}`);
 		} else {
 			averageSegmentDurationMs = minSegmentDuration = maxSegmentDuration = Math.max(segmentList.nTargetDuration / 3, 1);
-			log.logError(`[List] Estimated segment duration ${log.F1(averageSegmentDurationMs)}`);
+			log.logError(`[List] Estimated segment duration ${log.fixed(averageSegmentDurationMs, 1)}`);
 		}
 		return isShortenedInterval ? averageSegmentDurationMs / 2 * 1e3 : averageSegmentDurationMs * 1e3 - 16;
 	}

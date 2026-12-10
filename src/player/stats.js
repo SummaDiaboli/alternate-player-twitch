@@ -440,7 +440,7 @@ export function createStats() {
 				const relativeDeviation = data.avgVideoSampleDuration / data.maxVideoSampleDurationMs;
 				const absoluteDeviation = data.maxVideoSampleDurationMs - data.avgVideoSampleDuration;
 				if (relativeDeviation <= HIGHLIGHT_VIDEO_LOSS_RELATIVE && absoluteDeviation >= HIGHLIGHT_VIDEO_LOSS_ABSOLUTE) {
-					log.logError(`[Stats] Frame duration deviation exceeded in segment ${segment.number}` + ` AvgFrameDuration=${log.F0(data.avgVideoSampleDuration)}ms` + ` AbsoluteDeviation=${log.F0(absoluteDeviation)}ms` + ` RelativeDeviation=${log.F2(relativeDeviation)}`);
+					log.logError(`[Stats] Frame duration deviation exceeded in segment ${segment.number}` + ` AvgFrameDuration=${log.fixed(data.avgVideoSampleDuration, 0)}ms` + ` AbsoluteDeviation=${log.fixed(absoluteDeviation, 0)}ms` + ` RelativeDeviation=${log.fixed(relativeDeviation, 2)}`);
 					data.hasVideoLoss = true;
 				}
 				if (isWindowOpen2) {

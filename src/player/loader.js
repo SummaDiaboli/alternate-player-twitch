@@ -48,7 +48,7 @@ export function createLoader() {
 		if (promiseCancellation && promiseCancellation.isCancelled) {
 			return Promise.reject(cancelPromise.reason);
 		}
-		log.logInfo(`[Loader] ${method} ${title} within ${log.F0(maxDuration)}ms`);
+		log.logInfo(`[Loader] ${method} ${title} within ${log.fixed(maxDuration, 0)}ms`);
 		Twitch.checkUrlAvailability(address);
 		const request = /** @type {LoaderRequest} */ (new XMLHttpRequest());
 		request._method = method;
@@ -134,7 +134,7 @@ export function createLoader() {
 		if (code >= 200 && code <= 299 && (request._dataType === 'none' || request.response !== null)) {
 			const loadDurationMs = Math.round(performance.now() - request._requestSentAt);
 			request._promiseCancellation && request._promiseCancellation.replaceHandler(null);
-			log.logInfo(`[Loader] Loaded ${request._name} in ${loadDurationMs}ms` + (request._shouldLog && typeof request._dataType == 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``) + (typeof request._dataType == 'number' ? ` Ratio=${log.F1(loadDurationMs / request._dataType / 1e3)}` : ``) + (code === 200 ? `` : ` Code=${code} ${request.statusText}`) + (request._dataType === 'none' ? '' : request._shouldLog && isNonEmptyString(request.response) ? `\n${request.response}` : request.responseType === 'arraybuffer' ? ` Size=${request.response.byteLength}bytes` : ` Size=${request.response.length}chars`));
+			log.logInfo(`[Loader] Loaded ${request._name} in ${loadDurationMs}ms` + (request._shouldLog && typeof request._dataType == 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``) + (typeof request._dataType == 'number' ? ` Ratio=${log.fixed(loadDurationMs / request._dataType / 1e3, 1)}` : ``) + (code === 200 ? `` : ` Code=${code} ${request.statusText}`) + (request._dataType === 'none' ? '' : request._shouldLog && isNonEmptyString(request.response) ? `\n${request.response}` : request.responseType === 'arraybuffer' ? ` Size=${request.response.byteLength}bytes` : ` Size=${request.response.length}chars`));
 			if (request._maxDuration !== 0) {
 				stats.someDataDownloaded(getResponseSize(request));
 			}
@@ -220,7 +220,7 @@ export function createLoader() {
 			}
 			const queueOverflow = settings.get('maxBufferSizeSetting') + settings.get('bufferStretchMs');
 			if (allLoadsDuration > queueOverflow) {
-				log.logError(`[Loader] Total duration of queued loads ${log.F1(allLoadsDuration)}s > ${log.F1(queueOverflow)}s`);
+				log.logError(`[Loader] Total duration of queued loads ${log.fixed(allLoadsDuration, 1)}s > ${log.fixed(queueOverflow, 1)}s`);
 				handleSegmentLoadFailure(null);
 				loadNextSegment();
 				return;

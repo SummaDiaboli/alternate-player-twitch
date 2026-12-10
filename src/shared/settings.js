@@ -280,7 +280,7 @@ export const settings = (() => {
 			console.error('storage.local.get', readError.message);
 			errorReporter.finishAndShowMessage('J0221');
 		}
-		log.logInfo(`[Settings] Settings read from storage: ${log.O(restoredSettings)}`);
+		log.logInfo(`[Settings] Settings read from storage: ${log.describe(restoredSettings)}`);
 		const legacyKeys = Object.keys(restoredSettings).filter(name => normalizeSettingName(name) !== name);
 		finishRestore(translateRestoredSettings(restoredSettings), legacyKeys);
 	}
@@ -371,7 +371,7 @@ export const settings = (() => {
 			chrome.storage.local.remove(legacyKeys).catch(handleSaveError);
 		}
 		chrome.storage.local.set(save).catch(handleSaveError);
-		log.logInfo(`[Settings] Settings written to storage: ${log.O(save)}`);
+		log.logInfo(`[Settings] Settings written to storage: ${log.describe(save)}`);
 	}
 	function handleSaveError(error) {
 		console.error('storage.local.set', error.message);
@@ -398,7 +398,7 @@ export const settings = (() => {
 				exportDataObj[name] = _settings[name].currentValue;
 			}
 		}
-		log.logInfo(`[Settings] Selected settings for export: ${log.O(exportDataObj)}`);
+		log.logInfo(`[Settings] Selected settings for export: ${log.describe(exportDataObj)}`);
 		writeTextToLocalFile(JSON.stringify(exportDataObj), 'application/json', getMessageText('J0133'));
 	}
 	function importSettings(fromFileData) {

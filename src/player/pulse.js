@@ -18,7 +18,7 @@ export function createPulse() {
 		const timeDriftMs = time - _timeMs - checkIntervalMs;
 		const dateDeviation = dateValue2 - _timestampMs - (time - _timeMs);
 		if (timeDriftMs < MIN_TIME_DEVIATION || timeDriftMs > MAX_TIME_DEVIATION || Math.abs(dateDeviation) > MAX_DATE_DEVIATION) {
-			log.logError(`[Pulse] ${log.F0(timeDriftMs)} ${log.F0(dateDeviation)}`);
+			log.logError(`[Pulse] ${log.fixed(timeDriftMs, 0)} ${log.fixed(dateDeviation, 0)}`);
 		}
 		_maxDeviationMs = Math.max(_maxDeviationMs, timeDriftMs);
 		_timeMs = time;

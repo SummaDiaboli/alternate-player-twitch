@@ -125,7 +125,7 @@ async function createPlayer(scenario) {
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
 		thisNumber: value => typeof value === 'number',
 		isNonEmptyString: value => typeof value === 'string' && value !== '',
-		log: { logInfo() {}, logOk() {}, logError() {}, F0: String, F1: String, F2: String },
+		log: { logInfo() {}, logOk() {}, logError() {}, fixed: String, describe: String },
 		wrapErrors: callback => (...args) => callback(...args),
 		wait, cancelPromise,
 		clampStringLength: text => text,

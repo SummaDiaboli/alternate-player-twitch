@@ -47,7 +47,7 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 		metadataLoadMaxDuration: 15e3,
 		getAllCookies: () => Promise.resolve(options.cookies || []),
 		settings: { get: () => .5 },
-		log: { logInfo() {}, logOk() {}, logError() {}, F0: String },
+		log: { logInfo() {}, logOk() {}, logError() {}, fixed: String, describe: String },
 		events: { sendEvent: name => sentEvents.push(name) },
 		debug: {
 			saveStreamToken() {},

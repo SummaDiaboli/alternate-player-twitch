@@ -194,7 +194,7 @@ export function createPlayback() {
 	function calculateStreamOffset(segment) {
 		if (Number.isFinite(segment.dataValue.encodePositionMs) && Number.isFinite(segment.dataValue.streamPosition)) {
 			const streamOffset = segment.dataValue.streamPosition - segment.dataValue.encodePositionMs;
-			log[Math.abs(streamOffset - _streamOffsetMs) > 2 ? 'logError' : 'logInfo'](`[Player] Stream offset: ${log.F1(streamOffset)}s`);
+			log[Math.abs(streamOffset - _streamOffsetMs) > 2 ? 'logError' : 'logInfo'](`[Player] Stream offset: ${log.fixed(streamOffset, 1)}s`);
 			_streamOffsetMs = streamOffset;
 		}
 	}
@@ -326,7 +326,7 @@ export function createPlayback() {
 			break;
 
 		  case 'timeupdate':
-			log.logInfo(`${record} readyState=${_oMediaElement.readyState} currentTime=${_oMediaElement.currentTime} Unwatched=${log.F2(getBufferFill().unwatchedCount)}`);
+			log.logInfo(`${record} readyState=${_oMediaElement.readyState} currentTime=${_oMediaElement.currentTime} Unwatched=${log.fixed(getBufferFill().unwatchedCount, 2)}`);
 			_behavior.handleTimeUpdate();
 			break;
 
@@ -402,10 +402,10 @@ export function createPlayback() {
 			const {unwatchedCount} = getBufferFill();
 			const bufferSize = settings.get(_bufferSizeString);
 			if (unwatchedCount < bufferSize) {
-				log.logInfo(`[Player] Unwatched in buffer ${log.F3(unwatchedCount)}s < ${bufferSize}s`);
+				log.logInfo(`[Player] Unwatched in buffer ${log.fixed(unwatchedCount, 3)}s < ${bufferSize}s`);
 				return;
 			}
-			log.logOk(`[Player] Unwatched in buffer ${log.F3(unwatchedCount)}s >= ${bufferSize}s`);
+			log.logOk(`[Player] Unwatched in buffer ${log.fixed(unwatchedCount, 3)}s >= ${bufferSize}s`);
 		} else {
 			log.logOk('[Player] No need to wait for buffer fill');
 		}
@@ -436,9 +436,9 @@ export function createPlayback() {
 		_bufferSizeString = 'maxBufferSizeSetting';
 		const bufferSize = settings.get(_bufferSizeString);
 		if (lastRangeRemaining + willBeAddedCount >= minBufferSize && unwatchedCount + willBeAddedCount >= bufferSize) {
-			showState(isEarly ? 'logError' : 'logOk', `Buffer exhausted, no stop needed WillBeAdded=${log.F3(willBeAddedCount)}s ToEndOfLastRegion=${log.F3(lastRangeRemaining)}s Unwatched=${log.F3(unwatchedCount)}s BufferSize=${bufferSize}s`);
+			showState(isEarly ? 'logError' : 'logOk', `Buffer exhausted, no stop needed WillBeAdded=${log.fixed(willBeAddedCount, 3)}s ToEndOfLastRegion=${log.fixed(lastRangeRemaining, 3)}s Unwatched=${log.fixed(unwatchedCount, 3)}s BufferSize=${bufferSize}s`);
 		} else {
-			showState(isEarly ? 'logError' : 'logOk', `Pausing playback to fill buffer ToEndOfLastRegion=${log.F3(lastRangeRemaining)}s Unwatched=${log.F3(unwatchedCount)}s BufferSize=${bufferSize}s`);
+			showState(isEarly ? 'logError' : 'logOk', `Pausing playback to fill buffer ToEndOfLastRegion=${log.fixed(lastRangeRemaining, 3)}s Unwatched=${log.fixed(unwatchedCount, 3)}s BufferSize=${bufferSize}s`);
 			_needsSeek = true;
 			stopPlayback(loadingState);
 		}
@@ -469,7 +469,7 @@ export function createPlayback() {
 		}
 		const removeBefore = _oMediaElement.currentTime - replayDurationMs;
 		return new Promise((execute, reject) => {
-			showState('logInfo', `Removing watched video Watched=${log.F3(watchedCount)}s RemoveBefore=${log.F3(removeBefore)}s`);
+			showState('logInfo', `Removing watched video Watched=${log.fixed(watchedCount, 3)}s RemoveBefore=${log.fixed(removeBefore, 3)}s`);
 			_oMediaSourceBuffer.addEventListener('updateend', removed);
 			let elapsedTimeMs = -performance.now();
 			_oMediaSourceBuffer.remove(0, removeBefore);
@@ -481,7 +481,7 @@ export function createPlayback() {
 						elapsedTimeMs += performance.now();
 						_oMediaSourceBuffer.removeEventListener('updateend', removed);
 						const {watchedCount} = getBufferFill(_oMediaSourceBuffer.buffered);
-						showState(elapsedTimeMs > 100 || watchedCount < minBufferSize ? 'logError' : 'logInfo', `Watched video removed in ${log.F0(elapsedTimeMs)}ms Watched=${log.F0(watchedCount)}s`);
+						showState(elapsedTimeMs > 100 || watchedCount < minBufferSize ? 'logError' : 'logInfo', `Watched video removed in ${log.fixed(elapsedTimeMs, 0)}ms Watched=${log.fixed(watchedCount, 0)}s`);
 						execute(segment);
 					}
 				} catch (exception) {
@@ -510,7 +510,7 @@ export function createPlayback() {
 					} else {
 						elapsedTimeMs += performance.now();
 						_oMediaSourceBuffer.removeEventListener('updateend', added);
-						showState(elapsedTimeMs > 100 ? 'logError' : 'logInfo', `Added ${addString} ${segment.number} in ${log.F0(elapsedTimeMs)}ms`);
+						showState(elapsedTimeMs > 100 ? 'logError' : 'logInfo', `Added ${addString} ${segment.number} in ${log.fixed(elapsedTimeMs, 0)}ms`);
 						execute(segment);
 					}
 				} catch (exception) {

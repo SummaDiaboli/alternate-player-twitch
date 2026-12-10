@@ -89,7 +89,7 @@ export function createConverter() {
 			const workerSegment = fromWorkerSegment(dataModule[1]);
 			const dataValue = fromWorkerData(workerSegment.dataValue);
 			const segment = new segmentItem(processingTransformed, dataValue, workerSegment.duration, workerSegment.isGap, workerSegment.number);
-			log.logInfo(`[Conversion] Segment received ${segment.number} ConvertedIn=${log.F0(segment.dataValue.conversionTime)}ms`);
+			log.logInfo(`[Conversion] Segment received ${segment.number} ConvertedIn=${log.fixed(segment.dataValue.conversionTime, 0)}ms`);
 			_workerPendingCount = Math.max(_workerPendingCount - 1, 0);
 			let isAdded = true;
 			if (typeof segment.dataValue != 'number') {

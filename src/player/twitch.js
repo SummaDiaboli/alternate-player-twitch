@@ -158,7 +158,7 @@ export function createTwitch() {
 		let promise;
 		if (shouldSendGqlToken) {
 			if (_gqlToken !== '' && _gqlTokenExpiresAt > Date.now()) {
-				log.logInfo(`[Twitch] GQL token expires in ${log.F0((_gqlTokenExpiresAt - Date.now()) / 1e3)}s`);
+				log.logInfo(`[Twitch] GQL token expires in ${log.fixed((_gqlTokenExpiresAt - Date.now()) / 1e3, 0)}s`);
 				requestHeaders['Client-Integrity'] = _gqlToken;
 				promise = Promise.resolve();
 			} else {
@@ -311,7 +311,7 @@ export function createTwitch() {
 		}).then(resultsMap => {
 			for (const result of resultsMap) {
 				if (result.errors || !result.data || !result.data.recordAdEvent || result.data.recordAdEvent.error) {
-					throw `Server could not complete the operation: ${log.O(result)}`;
+					throw `Server could not complete the operation: ${log.describe(result)}`;
 				}
 			}
 		}).catch(reasonValue => {
@@ -428,7 +428,7 @@ export function createTwitch() {
 		if (!isAdFree) {
 			const expiresIn = getAbsoluteOptionListUrl._expiresAt - performance.now();
 			if (expiresIn > 0) {
-				log.logInfo(`[Twitch] Stream token expires in ${log.F0(expiresIn / 1e3)}s`);
+				log.logInfo(`[Twitch] Stream token expires in ${log.fixed(expiresIn / 1e3, 0)}s`);
 				return Promise.resolve(getAbsoluteOptionListUrl._url);
 			}
 		}
@@ -651,7 +651,7 @@ export function createTwitch() {
 	}
 	function updateStreamMetadata(promiseCancellation, delay) {
 		assert(_channelId);
-		log.logInfo(`[Twitch] Stream metadata loading will start in ${log.F0(delay)}ms`);
+		log.logInfo(`[Twitch] Stream metadata loading will start in ${log.fixed(delay, 0)}ms`);
 		wait(promiseCancellation, delay).then(() => {
 			return sendGqlRequest(promiseCancellation, `query($id: ID!, $all: Boolean!) {
 					user(id: $id) {
