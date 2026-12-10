@@ -1153,6 +1153,9 @@
 	"F1632": {
 		"message": "<strong>Une nouvelle version d’Alternate Player est disponible sur GitHub.</strong> Pour mettre à jour, récupérez les dernières modifications (git pull), puis rechargez l’extension sur la page chrome://extensions. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Voir les changements</a>"
 	},
+	"F1641": {
+		"message": "<ul><li>Si votre navigateur ne peut pas lire un stream dans sa meilleure qualité, le stream démarre maintenant dans la meilleure qualité que votre navigateur peut lire, au lieu de s'arrêter avec une erreur.<li>Quand un stream ne peut pas du tout être lu, la page d'erreur propose un bouton pour le regarder sur Twitch.tv.</ul>"
+	},
 	"F1640": {
 		"message": "<ul><li>Signaler un problème ouvre maintenant un ticket sur GitHub avec les détails déjà remplis.<li>La fenêtre des statistiques affiche de nouveau la taille de l’image et le format vidéo sur tous les streams.<li>Le lecteur a été remis en ordre en coulisses. Si quelque chose fonctionne différemment, dites-le-nous.</ul>"
 	},

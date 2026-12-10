@@ -1153,6 +1153,9 @@
 	"F1632": {
 		"message": "<strong>Hay una nueva versión de Alternate Player en GitHub.</strong> Para actualizar, descarga los últimos cambios (git pull) y luego recarga la extensión en la página chrome://extensions. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Ver los cambios</a>"
 	},
+	"F1641": {
+		"message": "<ul><li>Si tu navegador no puede reproducir una transmisión en su mejor calidad, ahora empieza en la mejor calidad que tu navegador puede reproducir, en lugar de detenerse con un error.<li>Cuando una transmisión no se puede reproducir de ninguna forma, la página de error tiene un botón para verla en Twitch.tv.</ul>"
+	},
 	"F1640": {
 		"message": "<ul><li>Informar de un problema ahora abre una incidencia en GitHub con los detalles ya rellenados.<li>La ventana de estadísticas vuelve a mostrar el tamaño de la imagen y el formato de vídeo en todas las transmisiones.<li>Ordenamos el reproductor por dentro. Si algo funciona distinto que antes, avísanos.</ul>"
 	},

@@ -1182,6 +1182,10 @@
 		"message": "<strong>A new version of Alternate Player is available on GitHub.</strong> To update, pull the latest changes (git pull), then click the reload button for the extension on the chrome://extensions page. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>See what changed</a>",
 		"description": "Update banner: a newer version is on GitHub, and how to install it."
 	},
+	"F1641": {
+		"message": "<ul><li>If your browser can't play a stream in its best quality, the stream now starts in the best quality your browser can play, instead of stopping with an error.<li>When a stream can't be played at all, the error page has a button to watch it on Twitch.tv.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
+	},
 	"F1640": {
 		"message": "<ul><li>Reporting a problem now opens an issue on GitHub with the details filled in for you.<li>The stats window shows the picture size and video format again on every stream.<li>The player was tidied up behind the scenes. If something works differently than before, please let us know.</ul>",
 		"description": "News item. Plain words about what viewers notice, no technical terms."
