@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { read } from './harness.mjs';
+import { loadModule } from './kit/modules.mjs';
 
 const SEGMENT_MS = 2000;
 const FIRST_SEQUENCE = 1000;
@@ -16,7 +16,7 @@ const BACKUP_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ]
 //   anonymousError?: backup media playlists of anonymous sessions fail with this loader error
 // }
 const HEIGHTS = { site: [ 1080, 720, 360, 160 ], autoplay: [ 360, 160 ], 'picture-by-picture': [ 360, 160 ], popout: [ 1080, 720, 360, 160 ], frontpage: [ 1080, 720, 360, 160 ] };
-function createPlayer(scenario) {
+async function createPlayer(scenario) {
 	let now = 0;
 	let timers = [];
 	const tokens = [];
@@ -119,11 +119,13 @@ function createPlayer(scenario) {
 		URL, Map, Set, Promise, Math, JSON, Error, Number, String, Object, Array, atob,
 		console,
 		performance: { now: () => now },
-		TW5: { player: {}, messages: { getMessageText: () => '' } },
+		navigator: { userAgent: 'Chrome/120', userAgentData: { mobile: false } },
+		getMessageText: () => '',
+		chrome: { runtime: { getManifest: () => ({ version: '1' }) } },
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
-		thisNumber: value => typeof value == 'number',
-		isNonEmptyString: value => typeof value == 'string' && value !== '',
-		log: { logInfo() {}, logOk() {}, logError() {}, F0: String, F1: String, F2: String },
+		thisNumber: value => typeof value === 'number',
+		isNonEmptyString: value => typeof value === 'string' && value !== '',
+		log: { logInfo() {}, logOk() {}, logError() {}, fixed: String, describe: String },
 		wrapErrors: callback => (...args) => callback(...args),
 		wait, cancelPromise,
 		clampStringLength: text => text,
@@ -145,7 +147,7 @@ function createPlayer(scenario) {
 		debug: { saveVariantList() {}, saveSegmentList() {}, finishAndShowMessage: code => { throw new Error(code); } },
 		stats: { segmentsQueued() {}, segmentListParsed() {}, segmentsSkipped() {} },
 		events: { sendEvent: (name, value) => sentEvents.push({ name, value, at: now }) },
-		control: { stopWatchingStream() {} },
+		controls: { stopWatchingStream() {} },
 		notification: { showButt() {} },
 		i18n: { formatNumber: String },
 		loader: {
@@ -185,7 +187,7 @@ function createPlayer(scenario) {
 				});
 			}
 		},
-		Twitch: {
+		twitch: {
 			isAdSegment: name => name !== '' && name !== 'live',
 			sendAdTrackingData() {},
 			getAbsoluteOptionListUrl(promiseCancellation, isHttpsDisabled, isAdFree, backupType, isBatched) {
@@ -205,7 +207,7 @@ function createPlayer(scenario) {
 			getBackupOptionListUrls(promiseCancellation, types) {
 				const urls = new Map();
 				for (const type of types) {
-					urls.set(type, context.Twitch.getAbsoluteOptionListUrl(null, false, true, type, true));
+					urls.set(type, context.twitch.getAbsoluteOptionListUrl(null, false, true, type, true));
 				}
 				tokenRequests.push(types.join(','));
 				return Promise.resolve(urls);
@@ -217,8 +219,7 @@ function createPlayer(scenario) {
 	};
 	context.globalThis = context;
 	vm.createContext(context);
-	vm.runInContext(read('src/player/variants.js'), context, { filename: 'src/player/variants.js' });
-	const variants = vm.runInContext('TW5.player.variants.create()', context);
+	const variants = (await loadModule(context, 'src/player/variants.js')).createVariants();
 
 	async function flush() {
 		for (let index = 0; index < 30; index++) {
@@ -238,7 +239,7 @@ function createPlayer(scenario) {
 		}
 		now = targetMs;
 	}
-	const media = () => queue.filter(segment => typeof segment.dataValue == 'string');
+	const media = () => queue.filter(segment => typeof segment.dataValue === 'string');
 	const typeOf = segment => /cdn\.test\/([^/]+)\//.exec(segment.dataValue)[1];
 	const heightOf = segment => Number(/cdn\.test\/[^/]+\/\d+\/(\d+)\//.exec(segment.dataValue)[1]);
 	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);
@@ -247,7 +248,7 @@ function createPlayer(scenario) {
 }
 
 test('a preroll on page load plays the next backup type when the preferred one has its own ad, at 360p', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		latency: type => ({ site: 100, autoplay: 100, 'picture-by-picture': 150, popout: 100, frontpage: 100 })[type],
 		isAd(type, openedAt, at) {
@@ -272,7 +273,7 @@ test('a preroll on page load plays the next backup type when the preferred one h
 });
 
 test('a normal load costs one token request and one playlist pair for the backup', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		latency: () => 100,
 		isAd(type, openedAt, at) {
@@ -290,7 +291,7 @@ test('a normal load costs one token request and one playlist pair for the backup
 });
 
 test('a slow preferred type does not hold up the backup', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		latency: type => type === 'autoplay' ? 3000 : 100,
 		isAd(type, openedAt, at) {
@@ -307,7 +308,7 @@ test('a slow preferred type does not hold up the backup', async () => {
 });
 
 test('when every backup type has its own preroll, the preferred one is waited out', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at < 60e3;
@@ -324,7 +325,7 @@ test('when every backup type has its own preroll, the preferred one is waited ou
 });
 
 test('an ad that ends while the backup search is still running does not break anything', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		latency: type => type === 'site' ? 100 : 900,
 		isAd(type, openedAt, at) {
@@ -339,7 +340,7 @@ test('an ad that ends while the backup search is still running does not break an
 });
 
 test('the backup session is reused, so a mid-stream ad switches without a new preroll', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 120e3 && at < 150e3;
@@ -362,7 +363,7 @@ test('the backup session is reused, so a mid-stream ad switches without a new pr
 });
 
 test('switching between an fMP4 main stream and a TS backup starts a new buffer each way', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: type => type === 'site',
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 60e3 && at < 90e3;
@@ -375,6 +376,9 @@ test('switching between an fMP4 main stream and a TS backup starts a new buffer 
 	const firstMain = queued.find(segment => player.typeOf(segment) === 'site');
 	assert.match(firstMain.fmp4.codecString, /^video\/mp4;codecs="avc1/);
 	assert.equal(firstMain.fmp4.initAddress, 'https://cdn.test/init/site.mp4');
+	const height = player.heightOf(firstMain);
+	assert.equal(firstMain.fmp4.resolution, `${Math.round(height * 16 / 9)}x${height}`, 'the variant resolution goes to the stats');
+	assert.equal(firstMain.fmp4.frameRate, 30);
 	const backupIndex = queued.findIndex(segment => player.typeOf(segment) !== 'site');
 	assert.ok(backupIndex > 0, 'backup segments were queued');
 	assert.equal(queued[backupIndex].isGap, true, 'fMP4 to TS starts a new buffer');
@@ -387,7 +391,7 @@ test('switching between an fMP4 main stream and a TS backup starts a new buffer 
 });
 
 test('a backup that refuses anonymous viewers (subscriber-only) falls back to the viewer login', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		anonymousError: 'Server returned code 403',
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
@@ -402,7 +406,7 @@ test('a backup that refuses anonymous viewers (subscriber-only) falls back to th
 });
 
 test('network errors on the anonymous backup do not switch it to the viewer login', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		anonymousError: 'Server returned code 0',
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
@@ -417,7 +421,7 @@ test('network errors on the anonymous backup do not switch it to the viewer logi
 });
 
 test('when the backup gets its own ad during a break, another backup type takes over right away', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: type => type === 'site',
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 120e3 && at < 180e3;
@@ -440,7 +444,7 @@ test('when the backup gets its own ad during a break, another backup type takes 
 });
 
 test('when every backup type has an ad during a break, the session that was playing is kept', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 120e3 && at < 180e3;
@@ -461,7 +465,7 @@ test('when every backup type has an ad during a break, the session that was play
 });
 
 test('the viewer is told when no backup type is free of ads, and when it is over', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 120e3 && at < 180e3;
@@ -482,7 +486,7 @@ test('the viewer is told when no backup type is free of ads, and when it is over
 });
 
 test('the viewer is not told anything when another backup type is free of ads', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: type => type === 'site',
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 120e3 && at < 180e3;
@@ -498,7 +502,7 @@ test('the viewer is not told anything when another backup type is free of ads', 
 });
 
 test('the viewer is told when the ad break ends without an ad-free stream', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: () => false,
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 120e3 && at < 150e3;
@@ -514,7 +518,7 @@ test('the viewer is told when the ad break ends without an ad-free stream', asyn
 });
 
 test('switching back to an fMP4 stream downloads a fresh initialization segment', async () => {
-	const player = createPlayer({
+	const player = await createPlayer({
 		isFmp4: type => type === 'site',
 		isAd(type, openedAt, at) {
 			if (type === 'site') return at >= 60e3 && at < 90e3;

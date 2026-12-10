@@ -32,7 +32,7 @@ async function injectedFiles(extensions, storedSettings) {
 	const context = { chrome, console: { log() {}, warn() {}, error: console.error }, setInterval: () => 0, clearInterval() {}, Promise };
 	vm.createContext(context);
 	vm.runInContext(read('src/entries/background.js'), context, { filename: 'src/entries/background.js' });
-	onMessage({ request: 'InsertThirdPartyExtensions' }, { tab: { id: 7 }, frameId: 3 }, () => {});
+	onMessage({ type: 'InsertThirdPartyExtensions' }, { tab: { id: 7 }, frameId: 3 }, () => {});
 	await new Promise(resolve => setTimeout(resolve, 0));
 	for (const details of injections) {
 		assert.equal(details.target.tabId, 7);

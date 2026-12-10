@@ -1,5 +1,7 @@
-// @ts-nocheck: checked after the module split.
-'use strict';
+import { assert, autoTune, bottomSide, chatHidden, chatPanel, chatUnloaded, element, isContentScript, isMobileDevice, isNonEmptyString, isObject, leftSide, maxAmplifiedVolume, maxBufferSize, maxBufferStretch, maxRepeatDuration, maxSettingValue, maxVolume, minBufferSize, minBufferStretch, minRepeatDuration, minSettingValue, minVolume, rightSide, topSide, wrapErrors, writeTextToLocalFile } from './helpers.js';
+import { log } from './log.js';
+import { getMessageText } from './messages.js';
+import { errorReporter, globalIsWorkFinished } from './state.js';
 
 // Persisted settings were renamed during the English-source migration.
 // Keep accepting every version-2 key so existing profiles keep their values.
@@ -72,7 +74,20 @@ function translateRestoredSettings(source) {
 	return result;
 }
 
-const settings = (() => {
+// The player page's event bus and notifications, handed in by the player. Twitch pages have neither,
+// and never import or export settings or change presets.
+let playerUi = null;
+
+export function connectPlayerUi(ui) {
+	playerUi = ui;
+}
+
+/**
+ * The name of a setting, as settings.get and settings.set take it.
+ * @typedef {Parameters<typeof settings.get>[0]} SettingKey
+ */
+
+export const settings = (() => {
 	const SETTINGS_VERSION = 3;
 	const _bufferingPresets = new Map([ [ 'J0126', {
 		concurrentLoadCount: 1,
@@ -155,16 +170,16 @@ const settings = (() => {
 			return new this(initialValue, null, minimumNumber, maximumNumber, autoTuneName);
 		}
 		static assertValue(value) {
-			assert(value == value && value !== Infinity && value !== -Infinity && value !== void 0 && typeof value != 'function' && typeof value != 'symbol' && typeof value != 'object');
+			assert(value === value && value !== Infinity && value !== -Infinity && value !== void 0 && typeof value !== 'function' && typeof value !== 'symbol' && typeof value !== 'object');
 		}
 		fixValue(value) {
 			setting.assertValue(value);
-			assert(typeof value == typeof this.initialValue);
+			assert(typeof value === typeof this.initialValue);
 			if (this.enumeration) {
 				if (!this.enumeration.includes(value)) {
 					value = this.initialValue;
 				}
-			} else if (typeof value == 'number') {
+			} else if (typeof value === 'number') {
 				if (value === autoTune) {
 					if (this.autoTuneName === '') {
 						value = this.initialValue;
@@ -178,6 +193,7 @@ const settings = (() => {
 			return value;
 		}
 	}
+	/** @typedef {keyof typeof _settings | 'maxBufferSizeSetting'} SettingName */
 	const _settings = {
 		settingsVersion: setting.create(SETTINGS_VERSION),
 		randomNumber: setting.create(Math.random()),
@@ -245,34 +261,35 @@ const settings = (() => {
 	let _deferredSave = null;
 	let _isDeletionDeferred = false;
 	let _deferredLegacyKeys = [];
-	function restore() {
+	/** @returns {Promise<void>} */
+	async function restore() {
 		log.logInfo('[Settings] Restoring settings');
-		return new Promise((execute, reject) => {
-			chrome.storage.local.get(null, restoredSettings => {
-				if (globalIsWorkFinished) {
-					return;
-				}
-				try {
-					if (chrome.runtime.lastError) {
-						console.error('storage.local.get', chrome.runtime.lastError.message);
-						debug.finishAndShowMessage('J0221');
-					}
-					log.logInfo(`[Settings] Settings read from storage: ${log.O(restoredSettings)}`);
-					const legacyKeys = Object.keys(restoredSettings).filter(name => normalizeSettingName(name) !== name);
-					finishRestore(translateRestoredSettings(restoredSettings), legacyKeys);
-					execute();
-				} catch (exception) {
-					reject(exception);
-				}
-			});
-		});
+		// Saves a change still waiting when the page closes. Adding the same listener again does nothing.
+		window.addEventListener('beforeunload', flushChanges);
+		let restoredSettings, readError;
+		try {
+			restoredSettings = await chrome.storage.local.get(null);
+		} catch (error) {
+			readError = error;
+		}
+		if (globalIsWorkFinished) {
+			// The page already stopped: startup does not go on.
+			return new Promise(() => {});
+		}
+		if (readError) {
+			console.error('storage.local.get', readError.message);
+			errorReporter.finishAndShowMessage('J0221');
+		}
+		log.logInfo(`[Settings] Settings read from storage: ${log.describe(restoredSettings)}`);
+		const legacyKeys = Object.keys(restoredSettings).filter(name => normalizeSettingName(name) !== name);
+		finishRestore(translateRestoredSettings(restoredSettings), legacyKeys);
 	}
 	function finishRestore(restoredSettings, legacyKeys = []) {
 		assert(isObject(restoredSettings));
 		assert(!_settings.settingsVersion.currentValue);
 		const save = {};
 		const shouldRemoveRest = assertSettingsVersion(restoredSettings, save);
-		for (let name of Object.keys(_settings)) {
+		for (const name of Object.keys(_settings)) {
 			if (restoredSettings.hasOwnProperty(name)) {
 				const value = _settings[name].fixValue(restoredSettings[name]);
 				if (value !== restoredSettings[name] || legacyKeys.length !== 0) {
@@ -290,15 +307,15 @@ const settings = (() => {
 	}
 	function assertSettingsVersion(settingsObject, save) {
 		if (!Number.isInteger(settingsObject.settingsVersion) || settingsObject.settingsVersion < 1 || settingsObject.settingsVersion > SETTINGS_VERSION) {
-			for (let name of Object.keys(settingsObject)) {
+			for (const name of Object.keys(settingsObject)) {
 				delete settingsObject[name];
 			}
 			return true;
 		}
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			let name = settingsObject[metadata.chosenName];
 			if (name !== void 0 && name !== metadata.customizable) {
-				for (let presetName of metadata.dataMap.keys()) {
+				for (const presetName of metadata.dataMap.keys()) {
 					if (name === presetName) {
 						name = void 0;
 						break;
@@ -342,35 +359,33 @@ const settings = (() => {
 		assert(_deferredSaveTimer !== 0);
 		_deferredSaveTimer = 0;
 		assert(isObject(_deferredSave));
-		save2(_deferredSave, _isDeletionDeferred, _deferredLegacyKeys);
+		writeSettings(_deferredSave, _isDeletionDeferred, _deferredLegacyKeys);
 		_deferredSave = null;
 		_deferredLegacyKeys = [];
 	}
-	function save2(save, shouldRemoveRest, legacyKeys = []) {
+	function writeSettings(save, shouldRemoveRest, legacyKeys = []) {
 		if (shouldRemoveRest) {
-			chrome.storage.local.clear(assertSaveResult);
+			chrome.storage.local.clear().catch(handleSaveError);
 			log.logInfo('[Settings] All settings removed from storage');
 		} else if (legacyKeys.length !== 0) {
-			chrome.storage.local.remove(legacyKeys, assertSaveResult);
+			chrome.storage.local.remove(legacyKeys).catch(handleSaveError);
 		}
-		chrome.storage.local.set(save, assertSaveResult);
-		log.logInfo(`[Settings] Settings written to storage: ${log.O(save)}`);
+		chrome.storage.local.set(save).catch(handleSaveError);
+		log.logInfo(`[Settings] Settings written to storage: ${log.describe(save)}`);
 	}
-	function assertSaveResult() {
-		if (chrome.runtime.lastError) {
-			console.error('storage.local.set', chrome.runtime.lastError.message);
-			debug.finishAndShowMessage('J0221');
-		}
+	function handleSaveError(error) {
+		console.error('storage.local.set', error.message);
+		errorReporter.finishAndShowMessage('J0221');
 	}
 	function reset() {
 		log.logOk('[Settings] Resetting settings');
 		assert(_settings.settingsVersion.currentValue);
 		const save = {};
-		for (let name of _persistentSettings) {
+		for (const name of _persistentSettings) {
 			save[name] = _settings[name].currentValue;
 		}
 		startSave(save, true);
-		window.location.reload(true);
+		window.location.reload();
 	}
 	function exportSettings() {
 		log.logOk('[Settings] Exporting settings');
@@ -378,40 +393,40 @@ const settings = (() => {
 		const exportDataObj = {
 			settingsVersion: SETTINGS_VERSION
 		};
-		for (let name of Object.keys(_settings)) {
+		for (const name of Object.keys(_settings)) {
 			if (!_persistentSettings.has(name) && !_noHighlightSetting.has(name)) {
 				exportDataObj[name] = _settings[name].currentValue;
 			}
 		}
-		log.logInfo(`[Settings] Selected settings for export: ${log.O(exportDataObj)}`);
-		writeTextToLocalFile(JSON.stringify(exportDataObj), 'application/json', TW5.messages.getMessageText('J0133'));
+		log.logInfo(`[Settings] Selected settings for export: ${log.describe(exportDataObj)}`);
+		writeTextToLocalFile(JSON.stringify(exportDataObj), 'application/json', getMessageText('J0133'));
 	}
 	function importSettings(fromFileData) {
 		log.logOk(`[Settings] Importing settings from file ${fromFileData.name}`);
 		assert(_settings.settingsVersion.currentValue);
 		if (fromFileData.size === 0 || fromFileData.size > 1e4) {
 			log.logError(`[Settings] File size: ${fromFileData.size}`);
-			notification.showButt();
+			playerUi.notification.showButt();
 			return;
 		}
 		const reader = new FileReader();
 		reader.addEventListener('loadend', wrapErrors(() => {
 			if (!isNonEmptyString(reader.result)) {
 				log.logError(`[Settings] File read result: ${reader.result}`);
-				notification.showButt();
+				playerUi.notification.showButt();
 				return;
 			}
 			log.logInfo(`[Settings] Settings read from file: ${reader.result}`);
 			let save;
 			try {
-				save = translateRestoredSettings(JSON.parse(reader.result));
+				save = translateRestoredSettings(JSON.parse(/** @type {string} */ (reader.result)));
 				if (!isObject(save)) {
 					throw 1;
 				}
 				if (assertSettingsVersion(save, save)) {
 					throw 2;
 				}
-				for (let name of Object.keys(save)) {
+				for (const name of Object.keys(save)) {
 					if (!_settings.hasOwnProperty(name) || _noHighlightSetting.has(name)) {
 						delete save[name];
 					} else {
@@ -423,23 +438,23 @@ const settings = (() => {
 				}
 			} catch (exception) {
 				log.logError(`[Settings] Caught exception while parsing settings: ${exception}`);
-				notification.showButt();
+				playerUi.notification.showButt();
 				return;
 			}
-			for (let name of _persistentSettings) {
+			for (const name of _persistentSettings) {
 				save[name] = _settings[name].currentValue;
 			}
 			startSave(save, true);
-			window.location.reload(true);
+			window.location.reload();
 		}));
 		reader.readAsText(fromFileData);
 	}
-	function get2(name) {
+	function readSetting(name) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings.hasOwnProperty(name));
 		assert(_settings.settingsVersion.currentValue);
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			const preset = metadata.dataMap.get(_settings[metadata.chosenName].currentValue);
 			if (preset) {
 				const value = preset[name];
@@ -450,19 +465,21 @@ const settings = (() => {
 		}
 		return _settings[name].currentValue;
 	}
+	/** @param {SettingName} name */
 	function get(name) {
 		name = normalizeSettingName(name);
 		if (name === 'maxBufferSizeSetting') {
-			return Math.max(get2('playbackStartMs'), get2('bufferSize'));
+			return Math.max(readSetting('playbackStartMs'), readSetting('bufferSize'));
 		}
-		return get2(name);
+		return readSetting(name);
 	}
+	/** @param {SettingName} name */
 	function set(name, value, shouldNotSave = false) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings[name].fixValue(value) === value);
 		const save = {};
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			const preset = metadata.dataMap.get(_settings[metadata.chosenName].currentValue);
 			if (preset && preset.hasOwnProperty(name)) {
 				if (value === preset[name]) {
@@ -471,7 +488,7 @@ const settings = (() => {
 				assert(!shouldNotSave);
 				save[metadata.chosenName] = _settings[metadata.chosenName].currentValue = metadata.customizable;
 				save[metadata.filledString] = _settings[metadata.filledString].currentValue = true;
-				for (let presetName of Object.keys(preset)) {
+				for (const presetName of Object.keys(preset)) {
 					save[presetName] = _settings[presetName].currentValue = preset[presetName];
 				}
 				updatePresetList(metadata);
@@ -489,40 +506,40 @@ const settings = (() => {
 		const listElement = element(metadata.listName);
 		listElement.length = 0;
 		const selectionName = _settings[metadata.chosenName].currentValue;
-		for (let name of metadata.dataMap.keys()) {
-			listElement.add(new Option(TW5.messages.getMessageText(name), name, name === selectionName, name === selectionName));
+		for (const name of metadata.dataMap.keys()) {
+			listElement.add(new Option(getMessageText(name), name, name === selectionName, name === selectionName));
 		}
 		if (_settings[metadata.filledString].currentValue) {
-			listElement.add(new Option(TW5.messages.getMessageText(metadata.customizable), metadata.customizable, metadata.customizable === selectionName, metadata.customizable === selectionName));
+			listElement.add(new Option(getMessageText(metadata.customizable), metadata.customizable, metadata.customizable === selectionName, metadata.customizable === selectionName));
 		}
 		assert(listElement.value);
 		return listElement;
 	}
 	const handlePresetChange = wrapErrors(event => {
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			if (metadata.listName === event.target.id) {
 				assert(event.target.value);
-				set(metadata.chosenName, event.target.value);
-				events.sendEvent(metadata.eventName);
+				set(/** @type {SettingName} */ (metadata.chosenName), event.target.value);
+				playerUi.events.sendEvent(metadata.eventName);
 				return;
 			}
 		}
 		assert(false);
 	});
 	function setupPresetLists() {
-		for (let metadata of _presetMetadata) {
+		for (const metadata of _presetMetadata) {
 			updatePresetList(metadata).addEventListener('change', handlePresetChange);
 		}
 	}
 	function getSettingParam(name) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings.hasOwnProperty(name));
 		return _settings[name];
 	}
 	function getReportData() {
 		const report = {};
-		for (let name of Object.keys(_settings)) {
+		for (const name of Object.keys(_settings)) {
 			if (!_noHighlightSetting.has(name) && (_persistentSettings.has(name) || _settings[name].currentValue !== _settings[name].initialValue)) {
 				report[name] = _settings[name].currentValue;
 			}
@@ -535,7 +552,6 @@ const settings = (() => {
 			finishSave();
 		}
 	}
-	window.addEventListener('beforeunload', flushChanges);
 	// Each stream in split view has its own volume, so it is not shared.
 	const _unsyncedSettings = new Set([ 'volume2', 'isMuted' ]);
 	// Picks up settings another page saved, so the streams of a split view stay alike.
@@ -574,4 +590,3 @@ const settings = (() => {
 		getReportData
 	};
 })();
-TW5.settings = settings;

@@ -54,14 +54,14 @@ test('English developer descriptions contain no Russian text', () => {
 	}
 });
 
-test('message lookup resolves and throws for unknown keys', () => {
-	const { i18n } = loadCommon();
+test('message lookup resolves and throws for unknown keys', async () => {
+	const { i18n } = await loadCommon();
 	assert.ok(i18n.GetMessage('M0001').length > 0);
 	assert.throws(() => i18n.GetMessage('NO_SUCH_KEY'));
 });
 
 test('interface language override loads the selected locale', async () => {
-	const { i18n } = loadCommon({ locale: 'en' });
+	const { i18n } = await loadCommon({ locale: 'en' });
 	const key = INTERFACE_LANGUAGE_KEYS.browserDefault;
 	const browserText = localeFiles.en[key].message;
 	assert.equal(i18n.GetMessage(key), browserText);
@@ -69,4 +69,24 @@ test('interface language override loads the selected locale', async () => {
 	assert.equal(i18n.GetMessage(key), localeFiles.fr[key].message);
 	await i18n.prepare('auto');
 	assert.equal(i18n.GetMessage(key), browserText);
+});
+
+// Every place that can name a message: the scripts (data-i18n values, lookups and the news list), the pages
+// and the manifest (__MSG_key__). Keys are a letter and four digits, so any such word counts as a use.
+const messageSources = [ ...FIRST_PARTY_JS, 'worker/worker.js', 'player.html', 'report.html', 'manifest.json' ];
+const referencedKeys = new Set(messageSources.flatMap(file => [...read(file).replace(/__MSG_(\w+)__/g, ' $1 ').matchAll(/(?<![\w-])([A-Z]\d{4})(?![\w-])/g)].map(match => match[1])));
+
+test('every message in the locales is used somewhere', () => {
+	const unused = [...keySets.en].filter(key => !referencedKeys.has(key)).sort();
+	assert.deepEqual(unused, []);
+});
+
+test('the report page and the manifest only use messages that exist', () => {
+	for (const file of [ 'report.html', 'manifest.json' ]) {
+		for (const match of read(file).matchAll(/data-i18n="([^"]+)"|__MSG_(\w+)__/g)) {
+			for (const key of (match[1] || match[2]).split('^').filter(Boolean)) {
+				assert.ok(keySets.en.has(key), `${file} uses missing message ${key}`);
+			}
+		}
+	}
 });

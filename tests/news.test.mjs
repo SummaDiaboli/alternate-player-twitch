@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { read } from './harness.mjs';
+import { loadModule } from './kit/modules.mjs';
 
 const DAY = 24 * 60 * 60e3;
 const MANIFEST_URL = 'https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/manifest.json';
@@ -20,7 +21,7 @@ class FakeElement {
 }
 
 // options: { version, settings, remote (object | Error | string), isSplitChild }
-function createNews(options = {}) {
+async function createNews(options = {}) {
 	const now = options.now ?? 100 * DAY;
 	const settingsValues = { lastExtensionUpdateCheck: 0, previousVersionName: '2025.6.16', ...options.settings };
 	const initialValues = { lastExtensionUpdateCheck: 0, previousVersionName: '2000.1.1' };
@@ -33,12 +34,13 @@ function createNews(options = {}) {
 	const context = {
 		Date: class extends Date { static now() { return now; } },
 		Math, Number, String, Array, Object, JSON, Promise, Error, Set, Map,
-		TW5: { player: { splitState: { isChild: () => Boolean(options.isSplitChild) } }, messages: { getMessageText: key => key === 'M0010' ? 'en' : key } },
+		split: { isChild: () => Boolean(options.isSplitChild) },
+		getMessageText: key => key === 'M0010' ? 'en' : key,
 		extensionVersion: options.version ?? '2026.12.9',
+		chrome: { runtime: { getManifest: () => ({ version: options.version ?? '2026.12.9' }) } },
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
-		isNonEmptyString: value => typeof value == 'string' && value !== '',
+		isNonEmptyString: value => typeof value === 'string' && value !== '',
 		isMobileDevice: () => false,
-		getBrowserEngineVersion: () => 120,
 		wrapErrors: callback => (...args) => callback(...args),
 		wait: () => Promise.resolve(),
 		log: { logOk: text => calls.logs.push(text), logInfo: text => calls.logs.push(text), logError: text => calls.logs.push(text) },
@@ -53,12 +55,12 @@ function createNews(options = {}) {
 				calls.loads.push(url);
 				if (options.loadThrows) throw options.loadThrows;
 				const remote = options.remote ?? { version: '2026.12.9' };
-				return remote instanceof Error || typeof remote == 'string' ? Promise.reject(remote instanceof Error ? remote.message : remote) : Promise.resolve(remote);
+				return remote instanceof Error || typeof remote === 'string' ? Promise.reject(remote instanceof Error ? remote.message : remote) : Promise.resolve(remote);
 			}
 		},
-		windowModule: { open: name => calls.opened.push(name), setupScrollIndicator() {} },
+		windows: { open: name => calls.opened.push(name), setupScrollIndicator() {} },
 		events: { addHandler: (name, handler) => calls.handlers.push(name) },
-		i18n: { formatDate: String, InsertAdjacentHtmlMessage: (target, position, key) => { const node = new FakeElement(); node.title = ''; node.key = key; (typeof target == 'string' ? element(target) : target).appendChild(node); return node; } },
+		i18n: { formatDate: String, InsertAdjacentHtmlMessage: (target, position, key) => { const node = new FakeElement(); node.title = ''; node.key = key; (typeof target === 'string' ? element(target) : target).appendChild(node); return node; } },
 		element,
 		showElement: (id, shouldShow) => { element(id).hidden = !shouldShow; return element(id); },
 		isElementShown: id => !element(id).hidden,
@@ -66,14 +68,13 @@ function createNews(options = {}) {
 	};
 	context.globalThis = context;
 	vm.createContext(context);
-	vm.runInContext(read('src/player/news.js'), context, { filename: 'src/player/news.js' });
-	const news = vm.runInContext('TW5.player.news.create()', context);
+	const news = (await loadModule(context, 'src/player/news.js')).createNews();
 	const flush = async () => { for (let index = 0; index < 10; index++) await new Promise(setImmediate); };
 	return { news, calls, settingsValues, element, flush };
 }
 
 test('a newer version on GitHub opens the update banner', async () => {
-	const { news, calls, flush } = createNews({ version: '2026.12.9', remote: { version: '2026.12.10' } });
+	const { news, calls, flush } = await createNews({ version: '2026.12.9', remote: { version: '2026.12.10' } });
 	news.start();
 	await flush();
 	assert.deepEqual(calls.loads.map(url => url.split('?')[0]), [ MANIFEST_URL ], 'reads the manifest on main');
@@ -81,7 +82,7 @@ test('a newer version on GitHub opens the update banner', async () => {
 });
 
 test('a second update on the same day counts as newer', async () => {
-	const { news, calls, flush } = createNews({ version: '2026.12.9', remote: { version: '2026.12.9.1' } });
+	const { news, calls, flush } = await createNews({ version: '2026.12.9', remote: { version: '2026.12.9.1' } });
 	news.start();
 	await flush();
 	assert.ok(calls.opened.includes('extension-update'));
@@ -89,7 +90,7 @@ test('a second update on the same day counts as newer', async () => {
 
 test('the same or an older version on GitHub does not open the banner', async () => {
 	for (const remoteVersion of [ '2026.12.9', '2026.12.8' ]) {
-		const { news, calls, flush } = createNews({ version: '2026.12.9', remote: { version: remoteVersion } });
+		const { news, calls, flush } = await createNews({ version: '2026.12.9', remote: { version: remoteVersion } });
 		news.start();
 		await flush();
 		assert.ok(!calls.opened.includes('extension-update'), remoteVersion);
@@ -98,11 +99,11 @@ test('the same or an older version on GitHub does not open the banner', async ()
 
 test('the update check runs at most once a day', async () => {
 	const now = 100 * DAY;
-	const recent = createNews({ now, settings: { lastExtensionUpdateCheck: now - DAY + 60e3 }, remote: { version: '2027.1.1' } });
+	const recent = await createNews({ now, settings: { lastExtensionUpdateCheck: now - DAY + 60e3 }, remote: { version: '2027.1.1' } });
 	recent.news.start();
 	await recent.flush();
 	assert.deepEqual(recent.calls.loads, [], 'checked less than a day ago');
-	const old = createNews({ now, settings: { lastExtensionUpdateCheck: now - DAY - 60e3 }, remote: { version: '2027.1.1' } });
+	const old = await createNews({ now, settings: { lastExtensionUpdateCheck: now - DAY - 60e3 }, remote: { version: '2027.1.1' } });
 	old.news.start();
 	await old.flush();
 	assert.equal(old.calls.loads.length, 1);
@@ -112,7 +113,7 @@ test('the update check runs at most once a day', async () => {
 
 test('a failed or odd answer from GitHub does not open the banner', async () => {
 	for (const remote of [ 'Server returned code 404', { version: 'main' }, { name: 'no version' } ]) {
-		const { news, calls, flush } = createNews({ remote });
+		const { news, calls, flush } = await createNews({ remote });
 		news.start();
 		await flush();
 		assert.ok(!calls.opened.includes('extension-update'), JSON.stringify(remote));
@@ -124,7 +125,7 @@ const newsOpened = calls => calls.opened.filter(name => name === 'news').length;
 const checkedToday = { lastExtensionUpdateCheck: 100 * 24 * 60 * 60e3 };
 
 test('after updating, what changed is shown once by itself', async () => {
-	const { news, calls, settingsValues, element, flush } = createNews({ version: '2026.12.9', settings: { ...checkedToday, previousVersionName: '2025.6.16' } });
+	const { news, calls, settingsValues, element, flush } = await createNews({ version: '2026.12.9', settings: { ...checkedToday, previousVersionName: '2025.6.16' } });
 	news.start();
 	await flush();
 	assert.equal(newsOpened(calls), 1);
@@ -141,7 +142,7 @@ test('what changed is not shown by itself on a fresh install, without news, or i
 		[ 'split view stream', { version: '2026.12.9', isSplitChild: true, settings: { ...checkedToday, previousVersionName: '2025.6.16' } } ]
 	];
 	for (const [ name, options ] of cases) {
-		const { news, calls, flush } = createNews(options);
+		const { news, calls, flush } = await createNews(options);
 		news.start();
 		await flush();
 		assert.equal(newsOpened(calls), 0, name);
@@ -150,7 +151,7 @@ test('what changed is not shown by itself on a fresh install, without news, or i
 
 test('the player is allowed to load the update check from this repo, and nothing else on GitHub', async () => {
 	const { createTwitch } = await import('./twitch-harness.mjs');
-	const { twitch } = createTwitch(() => ({}));
+	const { twitch } = await createTwitch(() => ({}));
 	assert.doesNotThrow(() => twitch.checkUrlAvailability(`${MANIFEST_URL}?1796831119810`));
 	assert.throws(() => twitch.checkUrlAvailability('https://raw.githubusercontent.com/someone-else/repo/main/manifest.json'), /Unknown URL/);
 	assert.throws(() => twitch.checkUrlAvailability('https://coolcmd.github.io/tw5/version.json'), /Unknown URL/, 'the old update site is no longer used');
@@ -159,7 +160,7 @@ test('the player is allowed to load the update check from this repo, and nothing
 });
 
 test('an unexpected failure of the update check is logged and the player keeps going', async () => {
-	const { news, calls, flush } = createNews({ loadThrows: new Error('Unknown URL: https://example.test/') });
+	const { news, calls, flush } = await createNews({ loadThrows: new Error('Unknown URL: https://example.test/') });
 	news.start();
 	await flush();
 	assert.ok(!calls.opened.includes('extension-update'));

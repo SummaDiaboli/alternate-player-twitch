@@ -4,15 +4,15 @@ import { loadCommon } from './harness.mjs';
 import { EXPECTED_SETTINGS_VERSION, SETTING_API, SETTING_DEFAULTS, SETTING_KEYS } from './contracts.mjs';
 import { legacyStorage } from './legacy-keys.mjs';
 
-test('settings exposes the expected public API', () => {
-	const { settings } = loadCommon();
+test('settings exposes the expected public API', async () => {
+	const { settings } = await loadCommon();
 	for (const name of SETTING_API) {
 		assert.equal(typeof settings[name], 'function', `${name} is not a function`);
 	}
 });
 
 test('empty storage produces documented defaults', async () => {
-	const { settings } = loadCommon();
+	const { settings } = await loadCommon();
 	await settings.restore();
 	assert.equal(settings.get(SETTING_KEYS.version), EXPECTED_SETTINGS_VERSION);
 	for (const [logicalName, expected] of Object.entries(SETTING_DEFAULTS)) {
@@ -22,7 +22,7 @@ test('empty storage produces documented defaults', async () => {
 
 test('stored values survive a restore', async () => {
 	const key = SETTING_KEYS.followRaids;
-	const { settings } = loadCommon({ storage: {
+	const { settings } = await loadCommon({ storage: {
 		[SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION,
 		[key]: true,
 		[SETTING_KEYS.volume]: 73
@@ -34,7 +34,7 @@ test('stored values survive a restore', async () => {
 
 test('interface language survives a restore', async () => {
 	const key = SETTING_KEYS.interfaceLanguage;
-	const { settings } = loadCommon({ storage: {
+	const { settings } = await loadCommon({ storage: {
 		[SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION,
 		[key]: 'de'
 	} });
@@ -43,7 +43,7 @@ test('interface language survives a restore', async () => {
 });
 
 test('out-of-range and invalid values are corrected', async () => {
-	const { settings } = loadCommon({ storage: {
+	const { settings } = await loadCommon({ storage: {
 		[SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION,
 		[SETTING_KEYS.volume]: 9999,
 		[SETTING_KEYS.chatState]: 42,
@@ -56,7 +56,7 @@ test('out-of-range and invalid values are corrected', async () => {
 });
 
 test('version-2 settings migrate to English storage keys', async () => {
-	const { settings, storageData } = loadCommon({ storage: {
+	const { settings, storageData } = await loadCommon({ storage: {
 		'чВерсияНастроек': 2,
 		'лСледоватьЗаРейдами': true,
 		'чГромкость2': 73
@@ -71,7 +71,7 @@ test('version-2 settings migrate to English storage keys', async () => {
 });
 
 test('new storage keys take precedence over legacy aliases', async () => {
-	const { settings, storageData } = loadCommon({ storage: {
+	const { settings } = await loadCommon({ storage: {
 		...legacyStorage({ settingsVersion: 2, followRaids: false, volume2: 1 }),
 		settingsVersion: 2,
 		followRaids: true,
@@ -84,7 +84,7 @@ test('new storage keys take precedence over legacy aliases', async () => {
 });
 
 test('unrecognized settings version clears storage', async () => {
-	const { settings, calls, storageData } = loadCommon({ storage: {
+	const { settings, calls, storageData } = await loadCommon({ storage: {
 		[SETTING_KEYS.version]: 9999,
 		[SETTING_KEYS.followRaids]: true
 	} });
@@ -104,7 +104,7 @@ const changeFromAnotherPage = (calls, changes, areaName = 'local') => {
 };
 
 test('startSync applies settings saved by another page and reports them', async () => {
-	const { settings, calls } = loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION } });
+	const { settings, calls } = await loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION } });
 	await settings.restore();
 	const reports = [];
 	settings.startSync(names => reports.push([ ...names ]));
@@ -115,7 +115,7 @@ test('startSync applies settings saved by another page and reports them', async 
 });
 
 test('startSync ignores its own saves, unknown keys, other storage areas and per-stream volume', async () => {
-	const { settings, calls } = loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION, [SETTING_KEYS.volume]: 40 } });
+	const { settings, calls } = await loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION, [SETTING_KEYS.volume]: 40 } });
 	await settings.restore();
 	const reports = [];
 	settings.startSync(names => reports.push([ ...names ]));
@@ -128,7 +128,7 @@ test('startSync ignores its own saves, unknown keys, other storage areas and per
 });
 
 test('startSync corrects invalid values like a restore does', async () => {
-	const { settings, calls } = loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION } });
+	const { settings, calls } = await loadCommon({ storage: { [SETTING_KEYS.version]: EXPECTED_SETTINGS_VERSION } });
 	await settings.restore();
 	settings.startSync(() => {});
 	changeFromAnotherPage(calls, { [SETTING_KEYS.interfaceLanguage]: 'xx' });

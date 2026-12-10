@@ -1,31 +1,32 @@
 // Loads the real src/player/twitch.js with a fake GQL server, cookies and extension storage.
 import vm from 'node:vm';
-import { read } from './harness.mjs';
+import { loadModule } from './kit/modules.mjs';
 
-export function createTwitch(tokenFor = () => ({}), options = {}) {
+export async function createTwitch(tokenFor = () => ({}), options = {}) {
 	const storedValues = { ...options.storedValues };
 	const storageListeners = [];
 	const cookieListeners = [];
 	const shownMessages = [];
 	const sentEvents = [];
 	const sentRequests = [];
-	const isObject = value => value !== null && typeof value == 'object';
+	const isObject = value => value !== null && typeof value === 'object';
 	const context = {
 		URL, Map, Set, Promise, JSON, Math, Date, Error, Number, String, Object, Array,
 		console,
 		setTimeout: () => 0,
 		performance: { now: () => 0 },
-		TW5: { player: {}, state: {}, messages: { getMessageText: () => '' } },
+		navigator: { userAgent: 'Chrome/120', userAgentData: { mobile: false } },
+		getMessageText: () => '',
 		localStorage: { getItem: () => null, setItem() {} },
 		document: { addEventListener() {} },
 		chrome: {
-			runtime: { onMessage: { addListener() {} } },
+			runtime: { onMessage: { addListener() {} }, getManifest: () => ({ version: '1' }) },
 			cookies: { onChanged: { addListener(listener) { cookieListeners.push(listener); } } },
 			storage: {
 				local: {
-					get(key, callback) {
+					get(key) {
 						const values = key in storedValues ? { [key]: storedValues[key] } : {};
-						setImmediate(() => callback(values));
+						return new Promise(resolve => setImmediate(() => resolve(values)));
 					}
 				},
 				onChanged: { addListener(listener) { storageListeners.push(listener); } }
@@ -33,7 +34,7 @@ export function createTwitch(tokenFor = () => ({}), options = {}) {
 		},
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
 		isObject,
-		isNonEmptyString: value => typeof value == 'string' && value !== '',
+		isNonEmptyString: value => typeof value === 'string' && value !== '',
 		wrapErrors: callback => callback,
 		chain(value, ...names) {
 			for (const name of names) {
@@ -46,7 +47,7 @@ export function createTwitch(tokenFor = () => ({}), options = {}) {
 		metadataLoadMaxDuration: 15e3,
 		getAllCookies: () => Promise.resolve(options.cookies || []),
 		settings: { get: () => .5 },
-		log: { logInfo() {}, logOk() {}, logError() {}, F0: String },
+		log: { logInfo() {}, logOk() {}, logError() {}, fixed: String, describe: String },
 		events: { sendEvent: name => sentEvents.push(name) },
 		debug: {
 			saveStreamToken() {},
@@ -72,11 +73,7 @@ export function createTwitch(tokenFor = () => ({}), options = {}) {
 	};
 	context.globalThis = context;
 	vm.createContext(context);
-	// The real getChatUrl; the rest of helpers.js needs a browser to load.
-	const chatUrlSource = /^function getChatUrl\([\s\S]*?^\}$/m.exec(read('src/shared/helpers.js').replace(/\r\n/g, '\n'));
-	vm.runInContext(chatUrlSource[0], context, { filename: 'src/shared/helpers.js' });
-	vm.runInContext(read('src/player/twitch.js'), context, { filename: 'src/player/twitch.js' });
-	const twitch = vm.runInContext('TW5.player.twitch.create()', context);
+	const twitch = (await loadModule(context, 'src/player/twitch.js')).createTwitch();
 	const changeStoredValue = (key, value) => {
 		storedValues[key] = value;
 		for (const listener of storageListeners) listener({ [key]: { newValue: value } }, 'local');

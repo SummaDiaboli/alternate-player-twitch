@@ -1,13 +1,12 @@
-// @ts-nocheck: checked after the module split.
-'use strict';
+import { assert, clampStringLength, isContentScript, type } from './helpers.js';
 
-const log = (() => {
+export const log = (() => {
 	const maxRecordLength = 1500;
 	let _logParts = null;
 	let _lastRecordNumber = -1;
 	function add(importanceName, record) {
 		if (_logParts) {
-			assert(typeof importanceName == 'string' && typeof record == 'string');
+			assert(typeof importanceName === 'string' && typeof record === 'string');
 			record = clampStringLength(`${importanceName} ${(performance.now() / 1e3).toFixed(3)} ${record}`, maxRecordLength);
 			if (++_lastRecordNumber === _logParts.length) {
 				_lastRecordNumber = 0;
@@ -40,7 +39,8 @@ const log = (() => {
 		assert(arguments.length === 1);
 		add('@', record);
 	}
-	function O(objectValue) {
+	// A value for a log line: objects as JSON, functions by name.
+	function describe(objectValue) {
 		switch (type(objectValue)) {
 		  case 'object':
 			return JSON.stringify(objectValue);
@@ -55,8 +55,9 @@ const log = (() => {
 			return String(objectValue);
 		}
 	}
-	function F(precision) {
-		return numericValue => typeof numericValue == 'number' ? numericValue.toFixed(precision) : 'NaN';
+	// A number for a log line, with `precision` decimals.
+	function fixed(numericValue, precision) {
+		return typeof numericValue === 'number' ? numericValue.toFixed(precision) : 'NaN';
 	}
 	if (!isContentScript) {
 		_logParts = new Array(1500);
@@ -66,14 +67,8 @@ const log = (() => {
 		logInfo,
 		logOk,
 		logError,
-		O,
-		F0: F(0),
-		F1: F(1),
-		F2: F(2),
-		F3: F(3),
+		describe,
+		fixed,
 		getReportData
 	};
 })();
-
-
-TW5.log = log;

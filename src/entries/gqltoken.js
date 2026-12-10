@@ -3,6 +3,7 @@
 
 {
 	const INTEGRITY_URL = 'https://gql.twitch.tv/integrity';
+	// A copy of twitchClientId in helpers.js: this script runs in the page's own context, without the shared scripts.
 	const CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
 	const TOKEN_COOKIE = 'tw5~gqltoken';
 	const TOKEN_PATH = '/tw5~storage/';
@@ -20,8 +21,8 @@
 			}
 			const parsed = JSON.parse(frameName.slice(CREDENTIALS_PREFIX.length));
 			return {
-				authToken: typeof parsed.authToken == 'string' ? parsed.authToken : '',
-				deviceId: typeof parsed.deviceId == 'string' ? parsed.deviceId : ''
+				authToken: typeof parsed.authToken === 'string' ? parsed.authToken : '',
+				deviceId: typeof parsed.deviceId === 'string' ? parsed.deviceId : ''
 			};
 		} catch (_) {
 			return { authToken: '', deviceId: '' };
@@ -46,7 +47,7 @@
 		}
 		try {
 			const user = JSON.parse(readCookie('twilight-user'));
-			if (user && typeof user.authToken == 'string' && user.authToken !== '') {
+			if (user && typeof user.authToken === 'string' && user.authToken !== '') {
 				return user.authToken;
 			}
 		} catch (_) {}
@@ -60,7 +61,7 @@
 				return '';
 			}
 			const value = JSON.parse(stored);
-			return typeof value == 'string' ? value : '';
+			return typeof value === 'string' ? value : '';
 		} catch (_) {
 			return '';
 		}
@@ -68,7 +69,7 @@
 
 	function readBuildId() {
 		const page = /** @type {{ __twilightBuildID?: unknown }} */ (window);
-		return typeof page.__twilightBuildID == 'string' ? page.__twilightBuildID : '';
+		return typeof page.__twilightBuildID === 'string' ? page.__twilightBuildID : '';
 	}
 
 	/** @param {number} lengthCount */
@@ -87,7 +88,7 @@
 			return '';
 		}
 		const headers = /** @type {{ get?: (name: string) => unknown, [key: string]: unknown }} */ (headersValue);
-		if (typeof headers.get == 'function') {
+		if (typeof headers.get === 'function') {
 			return String(headers.get(name) || '');
 		}
 		return String(headers[name] || headers[name.toLowerCase()] || '');
@@ -95,14 +96,14 @@
 
 	/** @param {unknown} input */
 	function getRequestUrl(input) {
-		if (typeof input == 'string') {
+		if (typeof input === 'string') {
 			return input;
 		}
 		if (input instanceof URL) {
 			return input.href;
 		}
 		const request = /** @type {{ url?: unknown }} */ (input);
-		return typeof request.url == 'string' ? request.url : '';
+		return typeof request.url === 'string' ? request.url : '';
 	}
 
 	/** @param {Response} response */
@@ -114,7 +115,7 @@
 		response.clone().json().then(result => {
 			const token = result && result.token;
 			const expiration = result && result.expiration;
-			if (typeof token != 'string' || token === '' || !Number.isSafeInteger(expiration)) {
+			if (typeof token !== 'string' || token === '' || !Number.isSafeInteger(expiration)) {
 				return;
 			}
 			const currentTime = Date.now();
@@ -128,7 +129,7 @@
 		window.fetch = function (input, init) {
 			const promise = originalFetch(input, init);
 			const requestInit = /** @type {RequestInit | undefined} */ (init);
-			const method = requestInit && typeof requestInit.method == 'string' ? requestInit.method.toUpperCase() : '';
+			const method = requestInit && typeof requestInit.method === 'string' ? requestInit.method.toUpperCase() : '';
 			const authorization = readHeader(requestInit && requestInit.headers, 'Authorization');
 			if (getRequestUrl(input) === INTEGRITY_URL && method === 'POST' && authorization !== '') {
 				promise.then(storeIntegrityToken).catch(() => {});
@@ -139,7 +140,7 @@
 
 	function configureKpsdk() {
 		const page = /** @type {{ KPSDK?: { configure?: (endpoints: unknown[]) => void } }} */ (window);
-		if (page.KPSDK && typeof page.KPSDK.configure == 'function') {
+		if (page.KPSDK && typeof page.KPSDK.configure === 'function') {
 			page.KPSDK.configure([{
 				protocol: 'https',
 				method: 'POST',
@@ -160,12 +161,12 @@
 			isReady = true;
 			onReady();
 		};
-		if (page.KPSDK && typeof /** @type {{ configure?: unknown }} */ (page.KPSDK).configure == 'function') {
+		if (page.KPSDK && typeof /** @type {{ configure?: unknown }} */ (page.KPSDK).configure === 'function') {
 			configureKpsdk();
 			ready();
 			return;
 		}
-		if (typeof document.createElement != 'function' || !document.body || typeof document.addEventListener != 'function') {
+		if (typeof document.createElement !== 'function' || !document.body || typeof document.addEventListener !== 'function') {
 			ready();
 			return;
 		}
@@ -211,7 +212,7 @@
 	interceptFunction();
 	if (new URLSearchParams(window.location.search).has(TOKEN_REQUEST_PARAM)) {
 		const start = () => startKpsdk(() => requestIntegrityTokenWhenReady());
-		if (document.readyState === 'loading' && typeof document.addEventListener == 'function') {
+		if (document.readyState === 'loading' && typeof document.addEventListener === 'function') {
 			document.addEventListener('DOMContentLoaded', start, { once: true });
 		} else {
 			start();

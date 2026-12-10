@@ -1,93 +1,77 @@
-// @ts-nocheck: checked after the module split.
-'use strict';
+import { errorReporter, globalIsWorkFinished } from './state.js';
 
-const isContentScript = !document.currentScript;
+// True in the content scripts on Twitch's pages, false on the extension's own pages.
+export const isContentScript = !globalThis.location || location.protocol !== 'chrome-extension:';
 
-const urlNoRedirect = 'twitch5=0';
+export const urlNoRedirect = 'twitch5=0';
 
-const leftButton = 0;
+// Twitch's public web client ID, sent with every GQL request.
+export const twitchClientId = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
 
-const middleButton = 1;
+// chrome.storage key of the chat theme, shared by Twitch's chat pages, the player and split view.
+export const leftButton = 0;
 
-const RIGHT_BUTTON = 2;
+export const middleButton = 1;
 
-const leftButtonPressed = 1;
+export const leftButtonPressed = 1;
 
-const RIGHT_BUTTON_PRESSED = 2;
-
-const MIDDLE_BUTTON_PRESSED = 4;
-
-const passiveHandler = {
+export const passiveHandler = {
 	passive: true
 };
 
-const minSettingValue = Number.MIN_SAFE_INTEGER + 1e3;
+export const minSettingValue = Number.MIN_SAFE_INTEGER + 1e3;
 
-const maxSettingValue = Number.MAX_SAFE_INTEGER - 1e3;
+export const maxSettingValue = Number.MAX_SAFE_INTEGER - 1e3;
 
-const autoTune = Number.MIN_SAFE_INTEGER;
+export const autoTune = Number.MIN_SAFE_INTEGER;
 
-const minVolume = 1;
+export const minVolume = 1;
 
-const maxVolume = 100;
+export const maxVolume = 100;
 
-const maxAmplifiedVolume = 200;
+export const maxAmplifiedVolume = 200;
 
-const volumeUpKeyStep = 4;
+export const volumeUpKeyStep = 4;
 
-const volumeDownKeyStep = 2;
+export const volumeDownKeyStep = 2;
 
-const chatUnloaded = 0;
+export const chatUnloaded = 0;
 
-const chatHidden = 1;
+export const chatHidden = 1;
 
-const chatPanel = 2;
+export const chatPanel = 2;
 
-const topSide = 1;
+export const topSide = 1;
 
-const rightSide = 2;
+export const rightSide = 2;
 
-const bottomSide = 3;
+export const bottomSide = 3;
 
-const leftSide = 4;
+export const leftSide = 4;
 
-const minRepeatDuration = 30;
+export const minRepeatDuration = 30;
 
-const maxRepeatDuration = 300;
+export const maxRepeatDuration = 300;
 
-const minBufferSize = 1.5;
+export const minBufferSize = 1.5;
 
-const maxBufferSize = 30;
+export const maxBufferSize = 30;
 
-const minBufferStretch = 9;
+export const minBufferStretch = 9;
 
-const maxBufferStretch = 30;
+export const maxBufferStretch = 30;
 
-const bufferOverflow = maxBufferSize + maxBufferStretch;
+export const bufferOverflow = maxBufferSize + maxBufferStretch;
 
-if (!NodeList.prototype[Symbol.iterator]) {
-	NodeList.prototype[Symbol.iterator] = Array.prototype[Symbol.iterator];
-}
+export const placeholder = () => {};
 
-if (!HTMLCollection.prototype[Symbol.iterator]) {
-	HTMLCollection.prototype[Symbol.iterator] = Array.prototype[Symbol.iterator];
-}
-
-if (!isContentScript && !window.PointerEvent) {
-	const scriptElement = document.createElement('script');
-	scriptElement.src = 'vendor/pointerevent.js';
-	document.currentScript.parentNode.appendChild(scriptElement);
-}
-
-const placeholder = () => {};
-
-function assert(conditionValue) {
+export function assert(conditionValue) {
 	if (!conditionValue) {
 		throw new Error('Assertion failed');
 	}
 }
 
-function wrapErrors(callbackFunction) {
+export function wrapErrors(callbackFunction) {
 	return function() {
 		if (globalIsWorkFinished) {
 			return;
@@ -95,80 +79,65 @@ function wrapErrors(callbackFunction) {
 		try {
 			return callbackFunction.apply(this, arguments);
 		} catch (exception) {
-			debug.exceptionCaught(exception);
+			errorReporter.exceptionCaught(exception);
 		}
 	};
 }
 
-function convertExceptionToString(exception) {
+export function convertExceptionToString(exception) {
 	return exception instanceof Error ? exception.stack : `[typeof ${typeof exception}] ${new Error(exception).stack}`;
 }
 
-function type(value) {
+export function type(value) {
 	return value === null ? 'null' : typeof value;
 }
 
-function thisNumber(value) {
-	return typeof value == 'number' && value == value;
+export function thisNumber(value) {
+	return typeof value === 'number' && value === value;
 }
 
-function isObject(value) {
-	return typeof value == 'object' && value !== null;
+export function isObject(value) {
+	return typeof value === 'object' && value !== null;
 }
 
-function isNonEmptyString(value) {
-	return typeof value == 'string' && value !== '';
+export function isNonEmptyString(value) {
+	return typeof value === 'string' && value !== '';
 }
 
-function clampStringLength(stringValue, maxLength) {
+export function clampStringLength(stringValue, maxLength) {
 	return stringValue.length <= maxLength ? stringValue : `${stringValue.slice(0, maxLength)}---8<---${stringValue.length - maxLength}`;
 }
 
-function getBrowserEngineVersion() {
-	if (!getBrowserEngineVersion._resultCode) {
-		if (navigator.userAgentData) {
-			for (const {brand, version} of navigator.userAgentData.brands) {
-				if (brand === 'Chromium' || brand === 'Google Chrome') {
-					getBrowserEngineVersion._resultCode = Number.parseInt(version, 10);
-					break;
-				}
-			}
-		}
-		if (!getBrowserEngineVersion._resultCode) {
-			getBrowserEngineVersion._resultCode = Number(/Chrome\/(\d+)/.exec(navigator.userAgent)[1]);
-		}
+let isMobileDeviceResult;
+
+export function isMobileDevice() {
+	if (isMobileDeviceResult === undefined) {
+		isMobileDeviceResult = navigator.userAgentData ? navigator.userAgentData.mobile : navigator.userAgent.includes('Android');
 	}
-	return getBrowserEngineVersion._resultCode;
+	return isMobileDeviceResult;
 }
 
-function isMobileDevice() {
-	if (!isMobileDevice.hasOwnProperty('_result')) {
-		isMobileDevice._result = navigator.userAgentData ? navigator.userAgentData.mobile : navigator.userAgent.includes('Android');
-	}
-	return isMobileDevice._result;
-}
-
-function element(elementValue) {
-	const elementItem = typeof elementValue == 'string' ? document.getElementById(elementValue) : elementValue;
+export function element(elementValue) {
+	const elementItem = typeof elementValue === 'string' ? document.getElementById(elementValue) : elementValue;
 	assert(elementItem.nodeType === 1);
 	return elementItem;
 }
 
-function createGqlRequestBody(requestText, variables) {
+export function createGqlRequestBody(requestText, variables) {
 	assert(isNonEmptyString(requestText) && isObject(variables));
 	return `{"query":${JSON.stringify(requestText)},"variables":${JSON.stringify(variables)}}`;
 }
 
-function mergeGqlRequests(requestBodies) {
+export function mergeGqlRequests(requestBodies) {
 	assert(requestBodies[0][0] === '{');
 	return `[${requestBodies.join(',')}]`;
 }
 
-const maxSplitChannels = 4;
+export const maxSplitChannels = 4;
 
-function parseChannelList(channelValue) {
+export function parseChannelList(channelValue) {
 	const channelList = [];
-	if (typeof channelValue != 'string') {
+	if (typeof channelValue !== 'string') {
 		return channelList;
 	}
 	for (const part of channelValue.split(',')) {
@@ -184,26 +153,26 @@ function parseChannelList(channelValue) {
 	return channelList;
 }
 
-function getPlayerUrl(channelCode) {
+export function getPlayerUrl(channelCode) {
 	const parameters = '?channel=' + encodeURIComponent(channelCode);
 	return chrome.runtime.getURL('player.html') + parameters;
 }
 
-function getSplitPlayerUrl(channelList) {
+export function getSplitPlayerUrl(channelList) {
 	const channelCodes = Array.isArray(channelList) ? channelList : parseChannelList(channelList);
 	const parameters = '?channel=' + channelCodes.map(channelCode => encodeURIComponent(channelCode)).join(',');
 	return chrome.runtime.getURL('player.html') + parameters;
 }
 
-function getSplitChildUrl(channelCode) {
+export function getSplitChildUrl(channelCode) {
 	return getPlayerUrl(channelCode) + '&splitChild=1';
 }
 
-function isSplitChildSearch(searchText) {
+export function isSplitChildSearch(searchText) {
 	return /(?:^|[?&])splitChild=1(?:&|$)/.test(String(searchText));
 }
 
-function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) {
+export function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) {
 	const encodedChannel = encodeURIComponent(channelCode);
 	if (isFullChat) {
 		return `https://www.twitch.tv/popout/${encodedChannel}/chat?no-mobile-redirect=true&popout=${isDarkTheme ? '&darkpopout' : ''}`;
@@ -211,17 +180,12 @@ function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) {
 	return `https://www.twitch.tv/embed/${encodedChannel}/chat?${shouldDimChat ? 'darkpopout&' : ''}parent=localhost`;
 }
 
-TW5.helpers = {
-	isContentScript, urlNoRedirect, leftButton, middleButton, RIGHT_BUTTON,
-	leftButtonPressed, RIGHT_BUTTON_PRESSED, MIDDLE_BUTTON_PRESSED, passiveHandler,
-	minSettingValue, maxSettingValue, autoTune, minVolume, maxVolume,
-	maxAmplifiedVolume, volumeUpKeyStep, volumeDownKeyStep, chatUnloaded,
-	chatHidden, chatPanel, topSide, rightSide, bottomSide, leftSide,
-	minRepeatDuration, maxRepeatDuration, minBufferSize, maxBufferSize,
-	minBufferStretch, maxBufferStretch, bufferOverflow, placeholder, assert,
-	wrapErrors, convertExceptionToString, type, thisNumber, isObject,
-	isNonEmptyString, clampStringLength, getBrowserEngineVersion, isMobileDevice,
-	element, createGqlRequestBody, mergeGqlRequests, getPlayerUrl,
-	parseChannelList, getSplitPlayerUrl, getSplitChildUrl, isSplitChildSearch,
-	getChatUrl, maxSplitChannels
-};
+export function writeTextToLocalFile(textString, dataTypeName, fileName) {
+	assert(typeof textString === 'string' && isNonEmptyString(dataTypeName) && isNonEmptyString(fileName));
+	const linkElement = document.createElement('a');
+	linkElement.href = URL.createObjectURL(new Blob([ textString ], {
+		type: dataTypeName
+	}));
+	linkElement.download = fileName;
+	linkElement.dispatchEvent(new MouseEvent('click'));
+}

@@ -1,58 +1,55 @@
-// @ts-nocheck: checked after the module split.
-'use strict';
+import { wrapErrors } from '../shared/helpers.js';
+import { log } from '../shared/log.js';
+import { fullscreen } from './app.js';
+import { showElement, updateButton } from './dom.js';
 
-(function () {
-	const create = () => (() => {
-		let _oMediaElement = null;
-		const handleModeChange = wrapErrors(() => {
-			refresh();
-		});
-		function isTurnedOn() {
-			return Boolean(document.pictureInPictureElement);
+export function createPictureInPicture() {
+	let _mediaElement = null;
+	const handleModeChange = wrapErrors(() => {
+		refresh();
+	});
+	function isTurnedOn() {
+		return Boolean(document.pictureInPictureElement);
+	}
+	function refresh() {
+		const isEnabled = isTurnedOn();
+		log.logOk(`[PictureInPicture] Mode enabled: ${isEnabled}`);
+		updateButton('toggle-picture-in-picture', isEnabled);
+	}
+	function turnOn() {
+		if (isTurnedOn()) {
+			return false;
 		}
-		function refresh() {
-			const isEnabled = isTurnedOn();
-			log.logOk(`[PictureInPicture] Mode enabled: ${isEnabled}`);
-			updateButton('toggle-picture-in-picture', isEnabled);
+		log.logInfo('[PictureInPicture] Enabling mode');
+		fullscreen.disable();
+		_mediaElement.requestPictureInPicture();
+		return true;
+	}
+	function disableControl() {
+		if (!isTurnedOn()) {
+			return false;
 		}
-		function turnOn() {
-			if (isTurnedOn()) {
-				return false;
-			}
-			log.logInfo('[PictureInPicture] Enabling mode');
-			fullscreenMode.disable();
-			_oMediaElement.requestPictureInPicture();
-			return true;
+		log.logInfo('[PictureInPicture] Disabling mode');
+		document.exitPictureInPicture();
+		return true;
+	}
+	function toggle() {
+		_mediaElement && !document.body.classList.contains('no-video') && (turnOn() || disableControl());
+	}
+	function startInternal(mediaElement) {
+		if (!document.pictureInPictureEnabled || mediaElement.disablePictureInPicture) {
+			log.logError(`[PictureInPicture] pictureInPictureEnabled=${document.pictureInPictureEnabled} disablePictureInPicture=${mediaElement.disablePictureInPicture}`);
+			return;
 		}
-		function disableControl() {
-			if (!isTurnedOn()) {
-				return false;
-			}
-			log.logInfo('[PictureInPicture] Disabling mode');
-			document.exitPictureInPicture();
-			return true;
-		}
-		function toggle() {
-			_oMediaElement && !document.body.classList.contains('no-video') && (turnOn() || disableControl());
-		}
-		function startInternal(oMediaElement) {
-			if (!document.pictureInPictureEnabled || oMediaElement.disablePictureInPicture) {
-				log.logError(`[PictureInPicture] pictureInPictureEnabled=${document.pictureInPictureEnabled} disablePictureInPicture=${oMediaElement.disablePictureInPicture}`);
-				return;
-			}
-			_oMediaElement = oMediaElement;
-			oMediaElement.addEventListener('enterpictureinpicture', handleModeChange);
-			oMediaElement.addEventListener('leavepictureinpicture', handleModeChange);
-			refresh();
-			showElement('toggle-picture-in-picture', true);
-		}
-		return {
-			startInternal,
-			disableControl,
-			toggle
-		};
-	})();
-
-	TW5.player = TW5.player || {};
-	TW5.player.pictureInPicture = { create };
-})();
+		_mediaElement = mediaElement;
+		mediaElement.addEventListener('enterpictureinpicture', handleModeChange);
+		mediaElement.addEventListener('leavepictureinpicture', handleModeChange);
+		refresh();
+		showElement('toggle-picture-in-picture', true);
+	}
+	return {
+		startInternal,
+		disableControl,
+		toggle
+	};
+}

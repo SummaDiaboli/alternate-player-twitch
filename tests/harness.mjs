@@ -3,6 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { SHARED_RUNTIME_JS } from './contracts.mjs';
+import { loadModule } from './kit/modules.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -12,6 +13,15 @@ export function read(relativePath) {
 
 export function readJson(relativePath) {
 	return JSON.parse(read(relativePath));
+}
+
+// Like Chrome's extension APIs: the result goes to the callback when there is one, else to the returned promise.
+function answer(value, callback) {
+	if (callback) {
+		callback(value);
+		return void 0;
+	}
+	return Promise.resolve(value);
 }
 
 function makeChrome(messages, storageData, calls) {
@@ -31,6 +41,9 @@ function makeChrome(messages, storageData, calls) {
 		},
 		runtime: {
 			lastError: void 0,
+			getManifest() {
+				return readJson('manifest.json');
+			},
 			getURL(resource) {
 				return 'chrome-extension://test/' + resource;
 			}
@@ -38,25 +51,25 @@ function makeChrome(messages, storageData, calls) {
 		storage: {
 			local: {
 				get(_keys, callback) {
-					callback({ ...storageData });
+					return answer({ ...storageData }, callback);
 				},
 				set(values, callback) {
 					calls.writes.push({ type: 'set', values: { ...values } });
 					Object.assign(storageData, values);
-					callback?.();
+					return answer(void 0, callback);
 				},
 				remove(keys, callback) {
 					const names = Array.isArray(keys) ? keys : [keys];
 					calls.writes.push({ type: 'remove', keys: [...names] });
 					for (const key of names) delete storageData[key];
-					callback?.();
+					return answer(void 0, callback);
 				},
 				clear(callback) {
 					calls.writes.push({ type: 'clear' });
 					for (const key of Object.keys(storageData)) {
 						delete storageData[key];
 					}
-					callback?.();
+					return answer(void 0, callback);
 				}
 			},
 			// Tests fire changes saved by another page through calls.storageListeners.
@@ -69,10 +82,8 @@ function makeChrome(messages, storageData, calls) {
 	};
 }
 
-// Loads the shared modules in a VM with browser APIs stubbed. Top-level
-// declarations stay in the scripts' lexical scope, so a second script in the
-// same context is used to expose the API under test.
-export function loadCommon({ locale = 'en', storage = {} } = {}) {
+// Loads the shared modules in a VM with browser APIs stubbed, and returns their exports.
+export async function loadCommon({ locale = 'en', storage = {} } = {}) {
 	const messages = readJson(`_locales/${locale}/messages.json`);
 	const storageData = { ...storage };
 	const sessionData = {};
@@ -139,20 +150,11 @@ export function loadCommon({ locale = 'en', storage = {} } = {}) {
 	context.globalThis = context;
 
 	vm.createContext(context);
+	// Every shared module's exports, by name.
+	const api = {};
 	for (const file of SHARED_RUNTIME_JS) {
-		vm.runInContext(read(file), context, { filename: file });
+		Object.assign(api, await loadModule(context, file));
 	}
-	const api = vm.runInContext(`({
-		settings,
-		i18n,
-		getPlayerUrl,
-		parseChannelList,
-		getSplitPlayerUrl,
-		getSplitChildUrl,
-		isSplitChildSearch,
-		getChatUrl,
-		maxSplitChannels
-	})`, context, { filename: 'test-probe.js' });
 
 	return { ...api, calls, storageData, sessionData, messages, context };
 }

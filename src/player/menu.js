@@ -1,25 +1,20 @@
-// @ts-nocheck: checked after the module split.
-'use strict';
+import { element } from '../shared/helpers.js';
+import { events, windows } from './app.js';
 
-(function () {
-	const create = () => (() => {
-		function setItemAvailability(item, isAvailable) {
-			element(item).tabIndex = isAvailable ? 0 : -1;
+export function createMenu() {
+	function setItemAvailability(item, isAvailable) {
+		element(item).tabIndex = isAvailable ? 0 : -1;
+	}
+	element('eye').addEventListener('contextmenu', event => {
+		event.preventDefault();
+		windows.toggle('main-menu');
+	});
+	events.addHandler('control-left-click', event => {
+		if (event.target.classList.contains('menu-item')) {
+			windows.close(false);
 		}
-		element('eye').addEventListener('contextmenu', event => {
-			event.preventDefault();
-			windowModule.toggle('main-menu');
-		});
-		events.addHandler('control-left-click', event => {
-			if (event.target.classList.contains('menu-item')) {
-				windowModule.close(false);
-			}
-		});
-		return {
-			setItemAvailability
-		};
-	})();
-
-	TW5.player = TW5.player || {};
-	TW5.player.menu = { create };
-})();
+	});
+	return {
+		setItemAvailability
+	};
+}

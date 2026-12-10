@@ -2,8 +2,12 @@
 // the spelling of internal identifiers, so they can be updated layer by layer
 // as the migration progresses.
 
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
+
 export const SHARED_RUNTIME_JS = [
-	'src/shared/namespace.js',
+	'src/shared/storage.js',
+	'src/shared/chatThemeStore.js',
 	'src/shared/messages.js',
 	'src/shared/state.js',
 	'src/shared/helpers.js',
@@ -14,42 +18,16 @@ export const SHARED_RUNTIME_JS = [
 
 export const PLAYER_ENTRY_JS = 'src/entries/player.js';
 
-export const PLAYER_RUNTIME_JS = [
-	...SHARED_RUNTIME_JS,
-	'src/player/workerAdapter.js',
-	'src/player/playback.js',
-	'src/player/variants.js',
-	'src/player/controls.js',
-	'src/player/chat.js',
-	'src/player/stats.js',
-	'src/player/theme.js',
-	'src/player/news.js',
-	'src/player/debug.js',
-	'src/player/events.js',
-	'src/player/trash.js',
-	'src/player/focus.js',
-	'src/player/pulse.js',
-	'src/player/windows.js',
-	'src/player/menu.js',
-	'src/player/fullscreen.js',
-	'src/player/pictureInPicture.js',
-	'src/player/dragger.js',
-	'src/player/autoHide.js',
-	'src/player/mediaQuery.js',
-	'src/player/notification.js',
-	'src/player/scale.js',
-	'src/player/audioDevices.js',
-	'src/player/volumeBoost.js',
-	'src/player/converter.js',
-	'src/player/loader.js',
-	'src/player/twitch.js',
-	'src/player/split.js'
-];
+// The player page's ES modules: every file under src/player, which the entry imports.
+export const PLAYER_MODULES_JS = readdirSync('src/player', { recursive: true }).filter(file => file.endsWith('.js')).map(file => `src/player/${file.split(path.sep).join('/')}`).sort();
+
+export const PLAYER_RUNTIME_JS = [ ...SHARED_RUNTIME_JS, ...PLAYER_MODULES_JS ];
 
 export const CONTENT_ENTRY_JS = 'src/entries/content.js';
 export const BACKGROUND_ENTRY_JS = 'src/entries/background.js';
 export const AUTOCLAIM_ENTRY_JS = 'src/entries/autoclaim.js';
 export const GQLTOKEN_ENTRY_JS = 'src/entries/gqltoken.js';
+export const CONTENT_MAIN_JS = 'src/entries/content-main.js';
 
 export const CONTENT_RUNTIME_JS = [
 	...SHARED_RUNTIME_JS,
@@ -59,29 +37,17 @@ export const CONTENT_RUNTIME_JS = [
 	'src/content/raid.js'
 ];
 
-export const FIRST_PARTY_JS = [
-	...new Set([
-		...PLAYER_RUNTIME_JS,
-		...CONTENT_RUNTIME_JS,
-		'src/shared/contracts.js',
-		PLAYER_ENTRY_JS,
-		CONTENT_ENTRY_JS,
-		BACKGROUND_ENTRY_JS,
-		AUTOCLAIM_ENTRY_JS,
-		GQLTOKEN_ENTRY_JS
-	])
-];
+// Every script under src, found on disk so a new file cannot be missed by the checks that use this.
+export const FIRST_PARTY_JS = readdirSync('src', { recursive: true })
+	.map(file => `src/${file.split(path.sep).join('/')}`)
+	.filter(file => file.endsWith('.js'))
+	.sort();
 
-export const VENDOR_OR_GENERATED = [
-	'vendor/betterttv.js',
-	'vendor/avalon.js',
-	'vendor/pointerevent.js',
-	'worker/worker.js',
-	'worker/asmjs.js',
-	'worker/recycler.js',
-	'worker/wasm.wasm',
-	'_metadata'
-];
+// Files that are classic scripts: Chrome runs content scripts and gqltoken.js (in Twitch's own page) only that way.
+// Every other first-party script is an ES module.
+export const CLASSIC_JS = [ CONTENT_ENTRY_JS, AUTOCLAIM_ENTRY_JS, GQLTOKEN_ENTRY_JS ];
+
+export const MODULE_JS = FIRST_PARTY_JS.filter(file => !CLASSIC_JS.includes(file));
 
 export const LOCALES = ['en', 'ru', 'fr', 'es', 'de'];
 
@@ -141,19 +107,13 @@ export const EXPECTED_SETTINGS_VERSION = 3;
 
 export const TEST_EVENT = 'tw5-raid';
 
-// Runtime message values are part of the cross-script protocol. Listeners keep
-// accepting the version-2 values so mixed extension versions interoperate.
+// Runtime message types, sent in the message's `type` field. Senders and listeners
+// always ship together in one extension version.
 export const MESSAGE_PROTOCOL = {
 	raid: 'Raid',
 	chatChannel: 'ChatChannel',
 	insertThirdParty: 'InsertThirdPartyExtensions',
 	alreadyOpen: 'ThisChannelIsAlreadyOpen'
-};
-
-export const LEGACY_MESSAGE_PROTOCOL = {
-	raid: 'Рейд',
-	insertThirdParty: 'ВставитьСторонниеРасширения',
-	alreadyOpen: 'ЭтотКаналУжеОткрыт'
 };
 
 // The generated worker still emits the version-2 log severity names. Player
