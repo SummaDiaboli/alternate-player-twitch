@@ -1,4 +1,4 @@
-import { assert, chatThemeStorageKey, createGqlRequestBody, getChatUrl, getPlayerUrl, isNonEmptyString, isObject, mergeGqlRequests, twitchClientId, urlNoRedirect, wrapErrors } from '../shared/helpers.js';
+import { assert, createGqlRequestBody, getChatUrl, getPlayerUrl, isNonEmptyString, isObject, mergeGqlRequests, twitchClientId, urlNoRedirect, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
@@ -8,6 +8,8 @@ import { getAllCookies, getCurrentTabId, removeCookie } from './browser.js';
 import { metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
 import { openAddressInNewTab } from './dom.js';
 import { cancelPromise, chain, wait } from './utils.js';
+import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
+import { readStorageItem, writeStorageItem } from '../shared/storage.js';
 
 /** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
 
@@ -374,11 +376,7 @@ export function createTwitch() {
 	const BACKUP_TYPE_STORAGE_KEY = 'tw5~backupPlayerType';
 	let _backupTypeIndex = Math.max(BACKUP_PLAYER_TYPES.indexOf(readStoredBackupType()), 0);
 	function readStoredBackupType() {
-		try {
-			return localStorage.getItem(BACKUP_TYPE_STORAGE_KEY);
-		} catch (_) {
-			return null;
-		}
+		return readStorageItem(globalThis.localStorage, BACKUP_TYPE_STORAGE_KEY);
 	}
 	// For a logged-in viewer, Twitch serves the viewer's current ad break in every player type
 	// (same ad token in all of them), so the backup token is requested anonymously, with a
@@ -399,9 +397,7 @@ export function createTwitch() {
 		const index = BACKUP_PLAYER_TYPES.indexOf(playerType);
 		assert(index !== -1);
 		_backupTypeIndex = index;
-		try {
-			localStorage.setItem(BACKUP_TYPE_STORAGE_KEY, playerType);
-		} catch (_) {}
+		writeStorageItem(globalThis.localStorage, BACKUP_TYPE_STORAGE_KEY, playerType);
 	}
 	// All backup types in the order to try them: the last winner first.
 	function getBackupPlayerTypes() {
@@ -630,19 +626,14 @@ export function createTwitch() {
 	// The last theme chosen, on twitch.tv or in the player's chat (src/content/chatTheme.js).
 	// It wins over the cookie, which only twitch.tv writes. Later changes are used for the
 	// next chat load without a reload: the open chat restyles itself.
-	function readStoredChatTheme() {
-		chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
-			if (areaName === 'local' && changes[chatThemeStorageKey]) {
-				_isSiteDarkTheme = changes[chatThemeStorageKey].newValue === 'dark';
-			}
+	async function readStoredChatTheme() {
+		watchChatTheme(wrapErrors(themeValue => {
+			_isSiteDarkTheme = themeValue === 'dark';
 		}));
-		return /** @type {Promise<void>} */ (new Promise(resolve => chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => {
-			const themeValue = values[chatThemeStorageKey];
-			if (themeValue === 'dark' || themeValue === 'light') {
-				_isSiteDarkTheme = themeValue === 'dark';
-			}
-			resolve();
-		}))));
+		const themeValue = await readChatTheme();
+		if (themeValue === 'dark' || themeValue === 'light') {
+			_isSiteDarkTheme = themeValue === 'dark';
+		}
 	}
 	function updateViewerAndChannelMetadata() {
 		assert(_channelId);

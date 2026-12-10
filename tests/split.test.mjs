@@ -308,11 +308,11 @@ async function createSplitHarness(search = '?channel=alpha,beta,gamma', options 
 		chrome: {
 			runtime: { getURL: resource => `chrome-extension://test/${resource}`, getManifest: () => ({ version: '1' }) },
 			storage: {
-				// Like Chrome: the callback runs later, not during the call.
+				// Like Chrome: the answer comes later, not during the call.
 				local: {
-					get(key, callback) {
+					get(key) {
 						const values = key in storedValues ? { [key]: storedValues[key] } : {};
-						setImmediate(() => callback(values));
+						return new Promise(resolve => setImmediate(() => resolve(values)));
 					}
 				},
 				onChanged: { addListener(listener) { storageListeners.push(listener); } }

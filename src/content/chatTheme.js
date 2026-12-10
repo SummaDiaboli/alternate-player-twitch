@@ -1,4 +1,4 @@
-import { chatThemeStorageKey } from '../shared/helpers.js';
+import { readChatTheme, saveChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
 import { log } from '../shared/log.js';
 
 export function createChatTheme() {
@@ -18,7 +18,7 @@ export function createChatTheme() {
 		}
 		lastSavedTheme = themeValue;
 		document.cookie = `${cookieName}=${themeValue}; ${cookieAttributes}`;
-		chrome.storage.local.set({ [chatThemeStorageKey]: themeValue });
+		saveChatTheme(themeValue);
 		log.logOk(`[content.js] Twitch chat theme: ${themeValue}`);
 	}
 
@@ -64,7 +64,7 @@ export function createChatTheme() {
 		};
 		document.addEventListener('pointerdown', noteInput, true);
 		document.addEventListener('keydown', noteInput, true);
-		const applySavedTheme = () => chrome.storage.local.get(chatThemeStorageKey, values => applyFrameTheme(values[chatThemeStorageKey]));
+		const applySavedTheme = () => readChatTheme().then(applyFrameTheme);
 		// The last choice wins: a switch made in the player's chat is saved like one made on twitch.tv.
 		// Other changes, such as Twitch setting up the chat, get the saved theme applied again.
 		// Only storage is updated: the cookie means "changed on twitch.tv" and reloads the
@@ -72,18 +72,14 @@ export function createChatTheme() {
 		const handleClassChange = () => {
 			if (performance.now() - lastInputTime <= userChoiceWindowMs) {
 				const themeValue = getSiteThemeValue();
-				chrome.storage.local.set({ [chatThemeStorageKey]: themeValue });
+				saveChatTheme(themeValue);
 				log.logOk(`[content.js] Chat theme chosen in the player: ${themeValue}`);
 			} else {
 				applySavedTheme();
 			}
 		};
 		applySavedTheme();
-		chrome.storage.onChanged.addListener((changes, areaName) => {
-			if (areaName === 'local' && changes[chatThemeStorageKey]) {
-				applyFrameTheme(changes[chatThemeStorageKey].newValue);
-			}
-		});
+		watchChatTheme(applyFrameTheme);
 		observeClassChanges(handleClassChange);
 	}
 

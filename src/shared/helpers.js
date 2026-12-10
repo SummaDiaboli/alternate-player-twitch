@@ -9,8 +9,6 @@ export const urlNoRedirect = 'twitch5=0';
 export const twitchClientId = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
 
 // chrome.storage key of the chat theme, shared by Twitch's chat pages, the player and split view.
-export const chatThemeStorageKey = 'tw5ChatTheme';
-
 export const leftButton = 0;
 
 export const middleButton = 1;

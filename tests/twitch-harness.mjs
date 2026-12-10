@@ -24,9 +24,9 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 			cookies: { onChanged: { addListener(listener) { cookieListeners.push(listener); } } },
 			storage: {
 				local: {
-					get(key, callback) {
+					get(key) {
 						const values = key in storedValues ? { [key]: storedValues[key] } : {};
-						setImmediate(() => callback(values));
+						return new Promise(resolve => setImmediate(() => resolve(values)));
 					}
 				},
 				onChanged: { addListener(listener) { storageListeners.push(listener); } }

@@ -6,6 +6,8 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
 export const SHARED_RUNTIME_JS = [
+	'src/shared/storage.js',
+	'src/shared/chatThemeStore.js',
 	'src/shared/messages.js',
 	'src/shared/state.js',
 	'src/shared/helpers.js',

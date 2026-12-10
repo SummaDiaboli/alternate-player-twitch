@@ -1,9 +1,10 @@
-import { chatThemeStorageKey, element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, isObject, maxSplitChannels, parseChannelList, wrapErrors } from '../shared/helpers.js';
+import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, isObject, maxSplitChannels, parseChannelList, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { draggerModule, events, fullscreenMode } from './app.js';
 import { showElement } from './dom.js';
+import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
 
 // A split stream's sound: muted unless the split view unmutes it. Read by the volume controls.
 export const splitAudio = {
@@ -1370,16 +1371,14 @@ export function createSplit() {
 	}
 
 	function startThemeSync() {
-		chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => {
-			_isDarkTheme = values[chatThemeStorageKey] === 'dark';
+		readChatTheme().then(wrapErrors(themeValue => {
+			_isDarkTheme = themeValue === 'dark';
 			updateChatFrame();
 		}));
 		// Later changes are only remembered for the next chat load: the open chat frame
 		// restyles itself (src/content/chatTheme.js), and reloading it would lose the chat.
-		chrome.storage.onChanged.addListener(wrapErrors((changes, areaName) => {
-			if (areaName === 'local' && changes[chatThemeStorageKey]) {
-				_isDarkTheme = changes[chatThemeStorageKey].newValue === 'dark';
-			}
+		watchChatTheme(wrapErrors(themeValue => {
+			_isDarkTheme = themeValue === 'dark';
 		}));
 	}
 
