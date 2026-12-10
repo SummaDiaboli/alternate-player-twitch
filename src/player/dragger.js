@@ -45,7 +45,7 @@ export function createDragger() {
 	});
 	const handlePointerMove = wrapErrors(event => {
 		if (_pointerId === event.pointerId) {
-			if ((event.buttons & leftButtonPressed) == 0) {
+			if ((event.buttons & leftButtonPressed) === 0) {
 				endDrag('button released');
 			} else {
 				const time = performance.now();

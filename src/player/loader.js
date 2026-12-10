@@ -40,10 +40,10 @@ export function createLoader() {
 			throw void 0;
 		}
 		assert(method === 'GET' || method === 'PUT' || method === 'DELETE' || method === 'POST');
-		assert(typeof address == 'string');
+		assert(typeof address === 'string');
 		assert(Number.isFinite(maxDuration) && (maxDuration === 0 || maxDuration > 1e3));
-		assert(bodyValue === null || method !== 'GET' && (bodyValue instanceof URLSearchParams || typeof bodyValue == 'string' && headers && isNonEmptyString(headers['Content-Type'])));
-		assert(typeof headers == 'object' && typeof title == 'string' && typeof isLogging == 'boolean');
+		assert(bodyValue === null || method !== 'GET' && (bodyValue instanceof URLSearchParams || typeof bodyValue === 'string' && headers && isNonEmptyString(headers['Content-Type'])));
+		assert(typeof headers === 'object' && typeof title === 'string' && typeof isLogging === 'boolean');
 		assert(dataType === 'none' || dataType === 'text' || dataType === 'json' || Number.isFinite(dataType));
 		if (promiseCancellation && promiseCancellation.isCancelled) {
 			return Promise.reject(cancelPromise.reason);
@@ -59,14 +59,14 @@ export function createLoader() {
 		request._name = title;
 		request._shouldLog = isLogging;
 		request._dataType = dataType;
-		request._attemptsLeft = typeof dataType == 'number' ? 1 : MAX_ATTEMPTS;
+		request._attemptsLeft = typeof dataType === 'number' ? 1 : MAX_ATTEMPTS;
 		request._requestSentAt = performance.now();
 		request._responseWaitTimeout = NaN;
 		request.addEventListener('timeout', handleError);
 		request.addEventListener('error', handleError);
 		request.addEventListener('abort', handleError);
 		request.addEventListener('load', handleLoadEnd);
-		if (isLogging && typeof dataType == 'number') {
+		if (isLogging && typeof dataType === 'number') {
 			request.addEventListener('readystatechange', handleResponseReceived);
 		}
 		return new Promise((resolve, reject) => {
@@ -88,7 +88,7 @@ export function createLoader() {
 		}
 		request._attemptsLeft--;
 		request.open(request._method, request._url);
-		request.responseType = typeof request._dataType == 'number' ? 'arraybuffer' : 'text';
+		request.responseType = typeof request._dataType === 'number' ? 'arraybuffer' : 'text';
 		request.timeout = request._maxDuration;
 		if (request._headers) {
 			for (const heading of Object.keys(request._headers)) {
@@ -119,7 +119,7 @@ export function createLoader() {
 		}
 	});
 	const handleError = wrapErrors(({target: request, type: eventType}) => {
-		log.logError(`[Loader] Failed to load ${request._name}. Event ${eventType} occurred` + ` readyState=${request.readyState}` + (request._shouldLog && typeof request._dataType == 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``));
+		log.logError(`[Loader] Failed to load ${request._name}. Event ${eventType} occurred` + ` readyState=${request.readyState}` + (request._shouldLog && typeof request._dataType === 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``));
 		if (eventType === 'abort' || !sendRequest(request, true)) {
 			if (request.responseType === 'arraybuffer') {
 				stats.segmentLoaded(NaN, NaN, NaN, request._responseWaitTimeout);
@@ -134,7 +134,7 @@ export function createLoader() {
 		if (code >= 200 && code <= 299 && (request._dataType === 'none' || request.response !== null)) {
 			const loadDurationMs = Math.round(performance.now() - request._requestSentAt);
 			request._promiseCancellation && request._promiseCancellation.replaceHandler(null);
-			log.logInfo(`[Loader] Loaded ${request._name} in ${loadDurationMs}ms` + (request._shouldLog && typeof request._dataType == 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``) + (typeof request._dataType == 'number' ? ` Ratio=${log.fixed(loadDurationMs / request._dataType / 1e3, 1)}` : ``) + (code === 200 ? `` : ` Code=${code} ${request.statusText}`) + (request._dataType === 'none' ? '' : request._shouldLog && isNonEmptyString(request.response) ? `\n${request.response}` : request.responseType === 'arraybuffer' ? ` Size=${request.response.byteLength}bytes` : ` Size=${request.response.length}chars`));
+			log.logInfo(`[Loader] Loaded ${request._name} in ${loadDurationMs}ms` + (request._shouldLog && typeof request._dataType === 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``) + (typeof request._dataType === 'number' ? ` Ratio=${log.fixed(loadDurationMs / request._dataType / 1e3, 1)}` : ``) + (code === 200 ? `` : ` Code=${code} ${request.statusText}`) + (request._dataType === 'none' ? '' : request._shouldLog && isNonEmptyString(request.response) ? `\n${request.response}` : request.responseType === 'arraybuffer' ? ` Size=${request.response.byteLength}bytes` : ` Size=${request.response.length}chars`));
 			if (request._maxDuration !== 0) {
 				stats.someDataDownloaded(getResponseSize(request));
 			}
@@ -161,7 +161,7 @@ export function createLoader() {
 				request._resolveCallback(request.response);
 			}
 		} else {
-			log.logError(`[Loader] Failed to load ${request._name}. ${responseCode + code} ${request.statusText}` + (request._shouldLog && typeof request._dataType == 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``) + (isNonEmptyString(request.response) ? `\n${request.response}` : request.response === null ? ' response=null' : request.responseType === 'arraybuffer' ? ` Size=${request.response.byteLength}bytes` : ` Size=${request.response.length}chars`));
+			log.logError(`[Loader] Failed to load ${request._name}. ${responseCode + code} ${request.statusText}` + (request._shouldLog && typeof request._dataType === 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``) + (isNonEmptyString(request.response) ? `\n${request.response}` : request.response === null ? ' response=null' : request.responseType === 'arraybuffer' ? ` Size=${request.response.byteLength}bytes` : ` Size=${request.response.length}chars`));
 			if (code >= 400 && code <= 499 || request.response === null || !sendRequest(request, true)) {
 				if (request.responseType === 'arraybuffer') {
 					stats.segmentLoaded(NaN, NaN, NaN, request._responseWaitTimeout);
@@ -199,7 +199,7 @@ export function createLoader() {
 		if (counter >= 0 && globalQueue[counter].dataValue === variantChangeState && globalQueue[counter].processingCount === processingLoaded) {
 			globalQueue.showState();
 			while (--counter >= 0 && globalQueue[counter].processingCount <= processingLoaded) {
-				if (typeof globalQueue[counter].dataValue != 'number') {
+				if (typeof globalQueue[counter].dataValue !== 'number') {
 					globalQueue.remove(counter);
 				}
 			}
@@ -238,7 +238,7 @@ export function createLoader() {
 			segment.processingCount = processingLoaded;
 			loadNextSegment();
 		}).catch(wrapErrors(reasonValue => {
-			if (typeof reasonValue == 'string' && segment.processingCount === processingLoading) {
+			if (typeof reasonValue === 'string' && segment.processingCount === processingLoading) {
 				assert(globalQueue.includes(segment));
 				handleSegmentLoadFailure(segment);
 				assert(!globalQueue.includes(segment));

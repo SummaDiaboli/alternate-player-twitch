@@ -247,7 +247,7 @@ export function createTwitch() {
 				subscriptionCount: subscriptionNotSubscribed
 			});
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				console.error(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 				log.logError(`[Twitch] Failed to unfollow channel. ${reasonValue}`);
 				notification.showButt();
@@ -282,7 +282,7 @@ export function createTwitch() {
 				subscriptionCount
 			});
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				console.error(`[Twitch] Failed to follow channel. ${reasonValue}`);
 				log.logError(`[Twitch] Failed to follow channel. ${reasonValue}`);
 				notification.showButt();
@@ -315,7 +315,7 @@ export function createTwitch() {
 				}
 			}
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to send ad tracking data. ${reasonValue}`);
 			} else {
 				debug.exceptionCaught(reasonValue);
@@ -412,7 +412,7 @@ export function createTwitch() {
 				try {
 					urls.set(playerType, createOptionListUrl(token, signature, false, true));
 				} catch (reasonValue) {
-					if (typeof reasonValue != 'string') {
+					if (typeof reasonValue !== 'string') {
 						throw reasonValue;
 					}
 					urls.set(playerType, reasonValue);
@@ -510,7 +510,7 @@ export function createTwitch() {
 		return '0000000000000000' + (settings.get('randomNumber') || .1).toFixed(16).slice(2);
 	}
 	function parseCookie(actionIndex, {name, domain, path, value}) {
-		if (actionIndex === 3 || typeof value != 'string') {
+		if (actionIndex === 3 || typeof value !== 'string') {
 			value = '';
 		}
 		switch (name) {
@@ -631,7 +631,7 @@ export function createTwitch() {
 				subscriptionCount
 			});
 		}).catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to get channel metadata. ${reasonValue}`);
 				events.sendEvent('twitch-channel-metadata-received', {
 					name: _channelCode,
@@ -700,7 +700,7 @@ export function createTwitch() {
 			}
 			if (_streamId === '' || _streamId === streamId) {
 				const streamTitle = chain(user, 'broadcastSettings', 'title');
-				if (typeof streamTitle == 'string') {
+				if (typeof streamTitle === 'string') {
 					metadata.streamTitle = streamTitle.trim() || getMessageText('J0103');
 				}
 				metadata.gameTitle = chain(user, 'broadcastSettings', 'game', 'displayName');
@@ -713,7 +713,7 @@ export function createTwitch() {
 			events.sendEvent('twitch-stream-metadata-received', metadata);
 			updateStreamMetadata(promiseCancellation, streamMetadataUpdateInterval);
 		}).catch(wrapErrors(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to load stream metadata. ${reasonValue}`);
 				updateStreamMetadata(promiseCancellation, streamMetadataUpdateInterval / 2);
 			} else if (reasonValue === cancelPromise.reason) {
@@ -768,7 +768,7 @@ export function createTwitch() {
 			}
 		} ])));
 		loader.load(null, 'POST', _viewTrackingUrl, metadataLoadMaxDuration, null, sendOptions, 'view tracking', false, 'none').catch(reasonValue => {
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Twitch] Failed to send view tracking data. ${reasonValue}`);
 			} else {
 				debug.exceptionCaught(reasonValue);

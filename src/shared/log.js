@@ -6,7 +6,7 @@ export const log = (() => {
 	let _lastRecordNumber = -1;
 	function add(importanceName, record) {
 		if (_logParts) {
-			assert(typeof importanceName == 'string' && typeof record == 'string');
+			assert(typeof importanceName === 'string' && typeof record === 'string');
 			record = clampStringLength(`${importanceName} ${(performance.now() / 1e3).toFixed(3)} ${record}`, maxRecordLength);
 			if (++_lastRecordNumber === _logParts.length) {
 				_lastRecordNumber = 0;
@@ -57,7 +57,7 @@ export const log = (() => {
 	}
 	// A number for a log line, with `precision` decimals.
 	function fixed(numericValue, precision) {
-		return typeof numericValue == 'number' ? numericValue.toFixed(precision) : 'NaN';
+		return typeof numericValue === 'number' ? numericValue.toFixed(precision) : 'NaN';
 	}
 	if (!isContentScript) {
 		_logParts = new Array(1500);

@@ -142,7 +142,7 @@ export function createVariants() {
 				this._update(promiseCancellation, updateStart + updateIntervalMs - performance.now());
 				loader.loadNextSegment();
 			}).catch(wrapErrors(reasonValue => {
-				if (typeof reasonValue == 'string') {
+				if (typeof reasonValue === 'string') {
 					this._listNotUpdated(promiseCancellation, reasonValue);
 					loader.loadNextSegment();
 				} else if (reasonValue === cancelPromise.reason) {
@@ -181,7 +181,7 @@ export function createVariants() {
 		}
 		_isStaleSegmentList(optionList, segmentList, selectedOption) {
 			const sessionSwitchThreshold = 5;
-			assert(this.optionList === null == (this.segmentList === null));
+			assert(this.optionList === null === (this.segmentList === null));
 			if (segmentList.segments.length === 0) {
 				log.logError(`[List] Segment list ${+this._isAdFree} is empty`);
 				return true;
@@ -397,7 +397,7 @@ export function createVariants() {
 						}
 					}, reasonValue => {
 						results[index] = { reasonValue };
-						if (typeof reasonValue == 'string') {
+						if (typeof reasonValue === 'string') {
 							log.logError(`[List] Backup player type ${type} failed. ${reasonValue}`);
 							startNext();
 						} else if (reasonValue !== cancelPromise.reason) {

@@ -78,7 +78,7 @@ export const i18n = (() => {
 	}
 	function GetMessage(sMessageName, sSubstitution) {
 		assert(isNonEmptyString(sMessageName));
-		assert(sSubstitution === void 0 || typeof sSubstitution == 'string');
+		assert(sSubstitution === void 0 || typeof sSubstitution === 'string');
 		const override = _messageOverride === null ? null : _messageOverride[sMessageName];
 		const sMessageText = override && override.message ? applySubstitutions(override.message, sSubstitution) : chrome.i18n.getMessage(sMessageName, sSubstitution);
 		if (!sMessageText) {
@@ -114,7 +114,7 @@ export const i18n = (() => {
 		}
 	}
 	function formatNumber(numberValue, decimalPlacesCount) {
-		assert(decimalPlacesCount === void 0 || typeof decimalPlacesCount == 'number' && decimalPlacesCount >= 0);
+		assert(decimalPlacesCount === void 0 || typeof decimalPlacesCount === 'number' && decimalPlacesCount >= 0);
 		let formatCallback = _formatNumber.get(decimalPlacesCount);
 		if (!formatCallback) {
 			formatCallback = new Intl.NumberFormat([], decimalPlacesCount === void 0 ? void 0 : {

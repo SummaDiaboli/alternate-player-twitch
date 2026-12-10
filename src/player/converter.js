@@ -27,10 +27,10 @@ export function createConverter() {
 			_lastLoadedNumber = segment.number;
 			// Each segment says its own format: TS goes through the worker, fMP4 is used as is.
 			// The main and backup playlists can differ, so both can occur in one stream.
-			if (typeof segment.dataValue == 'number' && _worker === null) {
+			if (typeof segment.dataValue === 'number' && _worker === null) {
 				log.logInfo(`[Conversion] Skipping segment ${segment.number} State=${segment.dataValue}`);
 				segment.processingCount = processingTransformed;
-			} else if (segment.fmp4 && typeof segment.dataValue != 'number') {
+			} else if (segment.fmp4 && typeof segment.dataValue !== 'number') {
 				if (_workerPendingCount + deleteCount !== 0) {
 					// Earlier TS segments are still in the worker; keep the order.
 					log.logInfo(`[Conversion] fMP4 segment ${segment.number} waiting for worker`);
@@ -61,7 +61,7 @@ export function createConverter() {
 				if (_worker === null) {
 					createWorker();
 				}
-				if (typeof segment.dataValue == 'number') {
+				if (typeof segment.dataValue === 'number') {
 					log.logInfo(`[Conversion] Sending segment ${segment.number} State=${segment.dataValue}`);
 					_worker.postMessage(toWorkerSegment(segment));
 				} else {
@@ -70,7 +70,7 @@ export function createConverter() {
 					_worker.postMessage(toWorkerSegment(segment), [ segment.dataValue ]);
 				}
 				_workerPendingCount++;
-				if (++deleteCount == 1) {
+				if (++deleteCount === 1) {
 					removeNumber = segmentIndex;
 				}
 			}
@@ -92,7 +92,7 @@ export function createConverter() {
 			log.logInfo(`[Conversion] Segment received ${segment.number} ConvertedIn=${log.fixed(segment.dataValue.conversionTime, 0)}ms`);
 			_workerPendingCount = Math.max(_workerPendingCount - 1, 0);
 			let isAdded = true;
-			if (typeof segment.dataValue != 'number') {
+			if (typeof segment.dataValue !== 'number') {
 				stats.convertedSegmentReceived(segment);
 				if (!segment.dataValue.hasOwnProperty('mediaSegmentData')) {
 					isAdded = false;
@@ -114,13 +114,13 @@ export function createConverter() {
 			assert(message.length === 3 && Array.isArray(importance) && Array.isArray(recordsString) && importance.length === recordsString.length);
 			for (let index = 0; index < importance.length; ++index) {
 				const severityName = getWorkerLogSeverityName(importance[index]);
-				assert(typeof recordsString[index] == 'string');
+				assert(typeof recordsString[index] === 'string');
 				log[severityName](recordsString[index]);
 			}
 			return;
 
 		  case 3:
-			assert(message.length === 3 && typeof message[1] == 'string' && typeof message[2] == 'object');
+			assert(message.length === 3 && typeof message[1] === 'string' && typeof message[2] === 'object');
 			debug.finishAndSendReport(message[1], message[2]);
 			return;
 

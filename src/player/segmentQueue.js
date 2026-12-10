@@ -7,8 +7,8 @@ import { cancelPromise } from './utils.js';
 
 export class segmentItem {
 	constructor(processingCount, dataValue, duration, isGap, number) {
-		assert(typeof processingCount == 'number' && processingCount >= processingAwaitingLoad && processingCount <= processingTransformed);
-		assert(typeof dataValue == 'number' && processingCount >= processingLoaded || typeof dataValue == 'string' && processingCount === processingAwaitingLoad || isObject(dataValue) && processingCount > processingAwaitingLoad);
+		assert(typeof processingCount === 'number' && processingCount >= processingAwaitingLoad && processingCount <= processingTransformed);
+		assert(typeof dataValue === 'number' && processingCount >= processingLoaded || typeof dataValue === 'string' && processingCount === processingAwaitingLoad || isObject(dataValue) && processingCount > processingAwaitingLoad);
 		switch (arguments.length) {
 		  case 2:
 			duration = 0;
@@ -16,7 +16,7 @@ export class segmentItem {
 
 		  case 4:
 			assert(Number.isFinite(duration) && duration >= 0);
-			assert(typeof isGap == 'boolean');
+			assert(typeof isGap === 'boolean');
 			number = ++segmentItem._number;
 
 		  case 5:
@@ -26,7 +26,7 @@ export class segmentItem {
 		  default:
 			assert(false);
 		}
-		if (typeof dataValue == 'number') {
+		if (typeof dataValue === 'number') {
 			log.logOk(`[Queue] Segment added ${number} State=${dataValue} Processing=${processingCount}`);
 		}
 		this.processingCount = processingCount;
@@ -38,7 +38,7 @@ export class segmentItem {
 		this.fmp4 = null;
 	}
 	toString() {
-		if (typeof this.dataValue == 'number') {
+		if (typeof this.dataValue === 'number') {
 			return `${this.number}-${this.processingCount}-${this.dataValue}`;
 		}
 		if (this.isGap) {
@@ -119,7 +119,7 @@ export function clearFmp4Inits() {
 globalQueue.countConvertedSegments = function() {
 	let quantity = 0, duration = 0;
 	for (;quantity < this.length && this[quantity].processingCount === processingTransformed; ++quantity) {
-		if (typeof this[quantity].dataValue != 'number') {
+		if (typeof this[quantity].dataValue !== 'number') {
 			duration += this[quantity].duration;
 		}
 	}
@@ -152,7 +152,7 @@ globalQueue.remove = function(elementValue, quantity = 1) {
 	}
 	assert(Number.isInteger(quantity) && quantity > 0);
 	let index;
-	if (typeof elementValue == 'number') {
+	if (typeof elementValue === 'number') {
 		assert(Number.isInteger(elementValue) && elementValue >= 0);
 		index = elementValue;
 	} else if ((index = this.indexOf(elementValue)) === -1) {

@@ -170,16 +170,16 @@ export const settings = (() => {
 			return new this(initialValue, null, minimumNumber, maximumNumber, autoTuneName);
 		}
 		static assertValue(value) {
-			assert(value == value && value !== Infinity && value !== -Infinity && value !== void 0 && typeof value != 'function' && typeof value != 'symbol' && typeof value != 'object');
+			assert(value === value && value !== Infinity && value !== -Infinity && value !== void 0 && typeof value !== 'function' && typeof value !== 'symbol' && typeof value !== 'object');
 		}
 		fixValue(value) {
 			setting.assertValue(value);
-			assert(typeof value == typeof this.initialValue);
+			assert(typeof value === typeof this.initialValue);
 			if (this.enumeration) {
 				if (!this.enumeration.includes(value)) {
 					value = this.initialValue;
 				}
-			} else if (typeof value == 'number') {
+			} else if (typeof value === 'number') {
 				if (value === autoTune) {
 					if (this.autoTuneName === '') {
 						value = this.initialValue;
@@ -451,7 +451,7 @@ export const settings = (() => {
 	}
 	function readSetting(name) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings.hasOwnProperty(name));
 		assert(_settings.settingsVersion.currentValue);
 		for (const metadata of _presetMetadata) {
@@ -476,7 +476,7 @@ export const settings = (() => {
 	/** @param {SettingName} name */
 	function set(name, value, shouldNotSave = false) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings[name].fixValue(value) === value);
 		const save = {};
 		for (const metadata of _presetMetadata) {
@@ -533,7 +533,7 @@ export const settings = (() => {
 	}
 	function getSettingParam(name) {
 		name = normalizeSettingName(name);
-		assert(typeof name == 'string');
+		assert(typeof name === 'string');
 		assert(_settings.hasOwnProperty(name));
 		return _settings[name];
 	}

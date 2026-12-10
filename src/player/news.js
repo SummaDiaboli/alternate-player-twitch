@@ -22,7 +22,7 @@ export function createNews() {
 		return _newsModule.some(news => convertVersionToMilliseconds(news[0]) > versionNumber);
 	}
 	function addNews(versionsOlderToAddCount, helpVersionToAdd) {
-		assert(typeof versionsOlderToAddCount == 'number' && versionsOlderToAddCount >= 0);
+		assert(typeof versionsOlderToAddCount === 'number' && versionsOlderToAddCount >= 0);
 		assert(helpVersionToAdd === '' || helpVersionToAdd.startsWith('2000'));
 		assert(Number.isFinite(versionsOlderToAddCount) || helpVersionToAdd !== '');
 		const addToElement = element('news-body');

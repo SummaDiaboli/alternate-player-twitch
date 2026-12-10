@@ -22,7 +22,7 @@ export function createSplitChild() {
 			const target = event && event.target;
 			postToParent({
 				type: splitMessage.select,
-				fromControls: Boolean(target && typeof target.closest == 'function' && target.closest('.panel'))
+				fromControls: Boolean(target && typeof target.closest === 'function' && target.closest('.panel'))
 			});
 		}
 	}
@@ -31,7 +31,7 @@ export function createSplitChild() {
 		if (_isChild) {
 			postToParent({
 				type: splitMessage.mute,
-				muted: typeof isMuted == 'boolean' ? isMuted : null
+				muted: typeof isMuted === 'boolean' ? isMuted : null
 			});
 		}
 	}
@@ -42,7 +42,7 @@ export function createSplitChild() {
 		splitAudio.isChild = true;
 		splitAudio.isMuted = true;
 		function applyMutedState() {
-			if (typeof applyVolume == 'function') {
+			if (typeof applyVolume === 'function') {
 				applyVolume();
 			} else {
 				const mediaElement = /** @type {HTMLMediaElement} */ (document.getElementById('eye'));
@@ -96,7 +96,7 @@ export function createSplitChild() {
 				postToParent({ type: splitMessage.state, ended: isStreamEnded });
 			}
 		};
-		if (typeof MutationObserver == 'function') {
+		if (typeof MutationObserver === 'function') {
 			new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class', 'data-window-opened', 'data-state' ] });
 		}
 		reportControls();

@@ -238,7 +238,7 @@ export function createPlayback() {
 			if (!Array.isArray(reloadTimes)) {
 				reloadTimes = [];
 			}
-			reloadTimes = reloadTimes.filter(time => typeof time == 'number' && nowMs - time < mediaErrorReloadWindowMs);
+			reloadTimes = reloadTimes.filter(time => typeof time === 'number' && nowMs - time < mediaErrorReloadWindowMs);
 			if (reloadTimes.length >= mediaErrorReloadLimit) {
 				return false;
 			}
@@ -448,7 +448,7 @@ export function createPlayback() {
 		if (_mediaElement.buffered.length === 0 || _mediaElement.paused && getBufferFill().unwatchedCount < bufferExhausted + .1) {
 			reloadAndWaitForBuffer(loadingState);
 		} else {
-			_shouldWaitForBufferFill = typeof segment.dataValue == 'number' || !_mediaElement.seeking && _mediaElement.paused;
+			_shouldWaitForBufferFill = typeof segment.dataValue === 'number' || !_mediaElement.seeking && _mediaElement.paused;
 			_mediaSource.endOfStream();
 			startPlayback();
 		}
@@ -565,7 +565,7 @@ export function createPlayback() {
 			if (globalQueue[index].dataValue === variantChangeState && globalQueue[index].processingCount === processingTransformed) {
 				globalQueue.showState();
 				do {
-					if (globalQueue[index].dataValue === variantChangeState || typeof globalQueue[index].dataValue != 'number') {
+					if (globalQueue[index].dataValue === variantChangeState || typeof globalQueue[index].dataValue !== 'number') {
 						globalQueue.remove(index);
 					}
 				} while (--index >= 0);

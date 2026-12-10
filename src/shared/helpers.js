@@ -93,15 +93,15 @@ export function type(value) {
 }
 
 export function thisNumber(value) {
-	return typeof value == 'number' && value == value;
+	return typeof value === 'number' && value === value;
 }
 
 export function isObject(value) {
-	return typeof value == 'object' && value !== null;
+	return typeof value === 'object' && value !== null;
 }
 
 export function isNonEmptyString(value) {
-	return typeof value == 'string' && value !== '';
+	return typeof value === 'string' && value !== '';
 }
 
 export function clampStringLength(stringValue, maxLength) {
@@ -118,7 +118,7 @@ export function isMobileDevice() {
 }
 
 export function element(elementValue) {
-	const elementItem = typeof elementValue == 'string' ? document.getElementById(elementValue) : elementValue;
+	const elementItem = typeof elementValue === 'string' ? document.getElementById(elementValue) : elementValue;
 	assert(elementItem.nodeType === 1);
 	return elementItem;
 }
@@ -137,7 +137,7 @@ export const maxSplitChannels = 4;
 
 export function parseChannelList(channelValue) {
 	const channelList = [];
-	if (typeof channelValue != 'string') {
+	if (typeof channelValue !== 'string') {
 		return channelList;
 	}
 	for (const part of channelValue.split(',')) {
@@ -181,7 +181,7 @@ export function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) 
 }
 
 export function writeTextToLocalFile(textString, dataTypeName, fileName) {
-	assert(typeof textString == 'string' && isNonEmptyString(dataTypeName) && isNonEmptyString(fileName));
+	assert(typeof textString === 'string' && isNonEmptyString(dataTypeName) && isNonEmptyString(fileName));
 	const linkElement = document.createElement('a');
 	linkElement.href = URL.createObjectURL(new Blob([ textString ], {
 		type: dataTypeName

@@ -88,7 +88,7 @@ export function createControls() {
 		}
 	}
 	function copyTextToClipboard(textString) {
-		assert(typeof textString == 'string');
+		assert(typeof textString === 'string');
 		if (textString === '') {
 			notification.showButt();
 			return;
@@ -120,7 +120,7 @@ export function createControls() {
 			});
 		}).catch(wrapErrors(reasonValue => {
 			isCopyingStreamUrl = false;
-			if (typeof reasonValue == 'string') {
+			if (typeof reasonValue === 'string') {
 				log.logError(`[Controls] Error copying stream URL to clipboard: ${reasonValue}`);
 				notification.showButt();
 			} else {

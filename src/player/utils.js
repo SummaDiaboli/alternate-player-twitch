@@ -11,7 +11,7 @@ export function getVolume() {
 }
 
 export function round(numericValue, precision) {
-	assert(typeof numericValue == 'number' && Number.isInteger(precision) && precision >= 0 && precision <= 20);
+	assert(typeof numericValue === 'number' && Number.isInteger(precision) && precision >= 0 && precision <= 20);
 	if (precision === 0) {
 		return Math.round(numericValue);
 	}
@@ -54,7 +54,7 @@ export class cancelPromise {
 	}
 	replaceHandler(handler) {
 		assert(!this.isCancelled);
-		assert(typeof handler == 'function' || handler === null);
+		assert(typeof handler === 'function' || handler === null);
 		this._handler = handler;
 	}
 }

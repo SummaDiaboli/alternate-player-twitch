@@ -104,7 +104,7 @@ const _streamTypes = {
 export function showStreamMetadata(metadata) {
 	if (metadata.streamType !== void 0) {
 		const elementRef = element('stream-type');
-		if (typeof metadata.streamType == 'string') {
+		if (typeof metadata.streamType === 'string') {
 			assert(_streamTypes.hasOwnProperty(metadata.streamType));
 			elementRef.textContent = getMessageText(_streamTypes[metadata.streamType][0]);
 			elementRef.parentElement.title = getMessageText(_streamTypes[metadata.streamType][1]);

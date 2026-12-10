@@ -45,7 +45,7 @@ export function createFullscreen() {
 		}
 		pictureInPicture.disableControl();
 		const result = getElement()[_sRequestFullscreen]();
-		if (result && typeof result.catch == 'function') {
+		if (result && typeof result.catch === 'function') {
 			// A request without a recent click is refused.
 			result.catch(error => log.logError(`[Fullscreen] Request refused. ${error}`));
 		}

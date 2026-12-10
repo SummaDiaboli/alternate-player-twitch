@@ -222,7 +222,7 @@ export function createDebug() {
 					availHeight: window.screen.availHeight,
 					colorDepth: window.screen.colorDepth,
 					pixelDepth: window.screen.pixelDepth,
-					orientation: typeof window.screen.orientation == 'object' ? window.screen.orientation.type : void 0,
+					orientation: typeof window.screen.orientation === 'object' ? window.screen.orientation.type : void 0,
 					screenX: window.screenX,
 					screenY: window.screenY,
 					outerWidth: window.outerWidth,

@@ -83,7 +83,7 @@ export function createStats() {
 		}
 		addNumber(count, selectionValue, averageSelectionValue) {
 			const historyStart = 5;
-			const shouldSelect = Boolean(typeof selectionValue == 'function' ? selectionValue(count) : selectionValue);
+			const shouldSelect = Boolean(typeof selectionValue === 'function' ? selectionValue(count) : selectionValue);
 			if (this._filledCount !== 0) {
 				this._tableElement.children[historyStart + this._index].classList.add('stats-detailed');
 			}
@@ -118,7 +118,7 @@ export function createStats() {
 				shouldSelectAverage = false;
 			} else {
 				averageNumber /= numbersCount;
-				shouldSelectAverage = Boolean(typeof averageSelectionValue == 'function' ? averageSelectionValue(averageNumber) : averageSelectionValue);
+				shouldSelectAverage = Boolean(typeof averageSelectionValue === 'function' ? averageSelectionValue(averageNumber) : averageSelectionValue);
 			}
 			updateValue(this._tableElement.children[0], this._toString(minNumber), shouldHighlightMinimal);
 			updateValue(this._tableElement.children[2], this._toString(averageNumber), shouldSelectAverage);

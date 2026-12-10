@@ -91,7 +91,7 @@ export function createChatTheme() {
 			return true;
 		}
 		const topOrigin = ancestorOrigins[ancestorOrigins.length - 1];
-		return typeof topOrigin == 'string' && topOrigin.startsWith('chrome-extension://');
+		return typeof topOrigin === 'string' && topOrigin.startsWith('chrome-extension://');
 	}
 
 	function start() {

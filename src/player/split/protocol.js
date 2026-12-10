@@ -33,7 +33,7 @@ const splitKeyPattern = /^(?:(?:Digit|Numpad)[1-4]|KeyG)$/;
 
 /** Whether a key code is one of the split view's keys: 1 to 4 pick a stream, G switches the layout. */
 export function isSplitKey(code) {
-	return typeof code == 'string' && splitKeyPattern.test(code);
+	return typeof code === 'string' && splitKeyPattern.test(code);
 }
 
 /**

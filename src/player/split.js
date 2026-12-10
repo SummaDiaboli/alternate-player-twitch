@@ -251,7 +251,7 @@ export function createSplit() {
 		const startY = event.clientY;
 		let isDragging = false;
 		let target = null;
-		if (typeof nameElement.setPointerCapture == 'function') {
+		if (typeof nameElement.setPointerCapture === 'function') {
 			nameElement.setPointerCapture(event.pointerId);
 		}
 		const setTarget = newTarget => {
@@ -576,7 +576,7 @@ export function createSplit() {
 			break;
 
 		  case splitMessage.mute:
-			if (typeof event.data.muted == 'boolean') {
+			if (typeof event.data.muted === 'boolean') {
 				setTileMuted(tile, event.data.muted);
 			} else {
 				toggleTileMuted(tile);
@@ -642,7 +642,7 @@ export function createSplit() {
 		element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
 		toolbar.setup();
 		// The split area also changes shape when the chat is hidden or resized, not only with the window.
-		if (typeof ResizeObserver == 'function') {
+		if (typeof ResizeObserver === 'function') {
 			new ResizeObserver(wrapErrors(applyStripPosition)).observe(getGridElement());
 		} else {
 			window.addEventListener('resize', wrapErrors(applyStripPosition));

@@ -5,7 +5,7 @@ export function createNotification() {
 	const SHOW_NOTIFICATION = 2e3;
 	let _timer = 0;
 	function show(badgeId, isAnnoying) {
-		assert(document.getElementById(badgeId) && typeof isAnnoying == 'boolean');
+		assert(document.getElementById(badgeId) && typeof isAnnoying === 'boolean');
 		const notificationElement = element('notification');
 		notificationElement.classList.toggle('butt', isAnnoying);
 		showElement(notificationElement, true);
