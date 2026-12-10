@@ -14,51 +14,37 @@
 			</p>
 		</form>
 		<form id="debug-feedback" hidden>
-			<h3 data-i18n="F0700"></h3>
+			<h3 data-i18n="F1638"></h3>
 			<div data-i18n="F1501"></div>
 			<p data-i18n="F0701"></p>
 			<p data-i18n="F0726"></p>
 			<p data-i18n="F0727"></p>
-			<p data-i18n="F0723"></p>
 			<p>
 				<label for="debug-feedback-message" data-i18n="F0702"></label>
 				<textarea
 					id="debug-feedback-message"
 					name="debug-message"
 					rows="6"
-					minlength="4"
 					maxlength="10000"
 					spellcheck="true"
-					required=""
-					autofocus=""
+					autofocus
 				></textarea>
 			</p>
 			<p>
-				<label
-					><span data-i18n="F0703"></span> <span data-i18n="F0728"></span>
-					<input name="отладка-почта" type="email" maxlength="254" spellcheck="false"
-				/></label>
-			</p>
-			<p>
-				<span data-i18n="F0704"></span>
+				<span data-i18n="F1639"></span>
 				<label for="debug-feedback-show-report" class="debug-link-button" data-i18n="F0705"></label>.
 				<input id="debug-feedback-show-report" type="checkbox" hidden />
-				<textarea name="debug-report" rows="15" spellcheck="false" required readonly></textarea>
-				<a href="https://coolcmd.github.io/privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="F0706"></a
-				>.
+				<textarea name="debug-report" rows="15" spellcheck="false" readonly></textarea>
 			</p>
-			<p><button type="submit" data-i18n="F0707"></button> <button type="reset" data-i18n="F0718"></button></p>
-			<input name="отладка-типданных" type="hidden" value="отзыв" />
+			<p><button type="submit" data-i18n="F1634"></button> <button type="reset" data-i18n="F0718"></button></p>
 		</form>
 		<form id="debug-error" hidden>
-			<h3 data-i18n="F0708"></h3>
+			<h3 data-i18n="F1635"></h3>
 			<p>
-				<span data-i18n="F0712"></span>
+				<span data-i18n="F1639"></span>
 				<label for="debug-error-show-report" class="debug-link-button" data-i18n="F0705"></label>.
 				<input id="debug-error-show-report" type="checkbox" hidden />
-				<textarea name="debug-report" rows="15" spellcheck="false" required readonly></textarea>
-				<a href="https://coolcmd.github.io/privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="F0706"></a
-				>.
+				<textarea name="debug-report" rows="15" spellcheck="false" readonly></textarea>
 			</p>
 			<p data-i18n="F0710"></p>
 			<p>
@@ -66,23 +52,12 @@
 				<textarea id="debug-error-message" name="debug-message" rows="3" maxlength="10000" spellcheck="true"></textarea>
 			</p>
 			<p>
-				<label
-					><span data-i18n="F0703"></span> <span data-i18n="F0728"></span>
-					<input name="отладка-почта" type="email" maxlength="254" spellcheck="false"
-				/></label>
+				<button type="submit" autofocus data-i18n="F1634"></button> <button type="reset" data-i18n="F1637"></button>
 			</p>
-			<p><button type="submit" autofocus data-i18n="F0707"></button></p>
-			<input name="отладка-типданных" type="hidden" value="ошибка" />
 		</form>
-		<form id="debug-sending" hidden>
-			<p><span data-i18n="F0717"></span>  <progress id="debug-send-progress"></progress></p>
-			<button type="submit" autofocus data-i18n="F0718"></button>
+		<form id="debug-copied" hidden>
+			<p data-i18n="F1636"></p>
+			<button type="reset" autofocus data-i18n="F1637"></button>
 		</form>
-		<form id="debug-send-failure" hidden>
-			<p data-i18n="F0719"></p>
-			<button type="submit" autofocus data-i18n="F0720"></button> <button type="reset" data-i18n="F0718"></button>
-		</form>
-		<form id="debug-browser-outdated" hidden><p data-i18n="F0730"></p></form>
-		<form id="debug-version-outdated" hidden><p data-i18n="F0729"></p></form>
 	</body>
 </html>

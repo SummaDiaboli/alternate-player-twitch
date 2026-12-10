@@ -741,77 +741,30 @@
 	"A0683": {
 		"message": "Cuando el canal que estás viendo haga una incursión en otro canal, cambia el reproductor al canal de destino. Requiere que el panel del chat esté cargado."
 	},
-	"F0700": {
-		"message": "Enviar mensaje al desarrollador de la extensión <cite>Alternate Player for Twitch.tv</cite>",
-		"description": "Title of the feedback form."
-	},
 	"F0701": {
 		"message": "Si quieres informar de un problema de reproducción, inicia primero el reproductor estándar de Twitch.tv (vuelve a cargar esta página y haz clic en el título de la transmisión en la esquina superior izquierda). Si el problema continúa, no hace falta que lo informes. El desarrollador de la extensión <cite>Alternate Player for Twitch.tv</cite> no está asociado a los propietarios de <cite>Twitch.tv</cite> y no puede influir en el funcionamiento de su sitio web ni en la calidad de las transmisiones."
 	},
 	"F0702": {
 		"message": "¿Qué quieres informar? Escribe con todo detalle; las frases «el chat no funciona» y «el vídeo no es fluido» no sirven de nada. Si has encontrado un problema, indica los pasos que ​permitirán reproducirlo en mi ordenador. Si quieres añadir una nueva función a la extensión, explica sus ventajas."
 	},
-	"F0703": {
-		"message": "Puedes introducir tu dirección de correo electrónico para que el desarrollador pueda responderte (por ejemplo, para pedirte más información, lo cual ocurre bastante a menudo). Si no quieres facilitar tu dirección, deja este campo en blanco."
-	},
-	"F0704": {
-		"message": "Junto con el texto que has escrito, se enviarán los datos de depuración."
-	},
 	"F0705": {
 		"message": "Mostrar datos de depuración"
-	},
-	"F0706": {
-		"message": "Política de privacidad"
-	},
-	"F0707": {
-		"message": "Enviar",
-		"description": "Button to send data."
-	},
-	"F0708": {
-		"message": "Enviar informe de error al desarrollador de la extensión <cite>Alternate Player for Twitch.tv</cite>",
-		"description": "Title of the error report form."
 	},
 	"F0710": {
 		"message": "<strong>Asegúrate de tener la última versión de la extensión.</strong> Tampoco desactives las actualizaciones del navegador: las nuevas versiones mejoran constantemente la reproducción de vídeo. Los errores frecuentes pueden deberse a una configuración incorrecta del hardware o del software (primero revisa la configuración del navegador)."
 	},
-	"F0712": {
-		"message": "Se ha producido un error en la extensión. Envía los datos de depuración al desarrollador de la extensión para que pueda corregirlo. Si es necesario, se añadirán unos segundos del vídeo a los datos de depuración."
-	},
 	"F0715": {
 		"message": "Si conoces la causa o la secuencia de acciones que provocaron el error, descríbelas brevemente."
-	},
-	"F0717": {
-		"message": "Enviando datos",
-		"description": "The <progress> element next to this text shows sending progress."
 	},
 	"F0718": {
 		"message": "Cancelar",
 		"description": "Button to cancel or interrupt data sending."
-	},
-	"F0719": {
-		"message": "Error al enviar los datos <b>:(</b>"
-	},
-	"F0720": {
-		"message": "Reintentar",
-		"description": "Button to resend data."
-	},
-	"F0723": {
-		"message": "Si la traducción al inglés es incorrecta o falta, escribe la variante correcta abajo. También puedes <a href='https://coolcmd.github.io/tw5/translate.html' target='_blank' rel='noopener noreferrer'>hacerlo tú mismo</a>, sin la ayuda del desarrollador de la extensión."
 	},
 	"F0726": {
 		"message": "El chat integrado lo desarrolla Twitch.tv. La extensión solo inserta el chat en su reproductor. Este chat tiene algunas limitaciones en comparación con la versión del sitio web de Twitch.tv. Los servidores que prestan el chat pueden dejar de funcionar por motivos ajenos al control del desarrollador de la extensión. Esto ocurre con relativa poca frecuencia (al menos en mi ciudad)."
 	},
 	"F0727": {
 		"message": "La extensión, sobre todo el chat, puede verse afectada por: opciones del navegador (cookies), otras extensiones del navegador, bloqueadores de anuncios, cortafuegos y antivirus. Para diagnosticar un problema, prueba a desactivar temporalmente todo lo anterior."
-	},
-	"F0728": {
-		"message": "<b>Si no recibes respuesta en mucho tiempo, busca en la carpeta de correo no deseado el mensaje con el asunto «Alternate Player for Twitch.tv».</b>"
-	},
-	"F0729": {
-		"message": "Los datos han sido rechazados. ¡La versión de la extensión instalada está obsoleta! Actualiza la extensión."
-	},
-	"F0730": {
-		"message": "Los datos han sido rechazados. ¡Tu navegador ya no es compatible con la extensión! Actualiza el navegador o desinstala la extensión."
 	},
 	"J0731": {
 		"message": "Ver esta transmisión en el sitio web de Twitch.tv"
@@ -1311,5 +1264,29 @@
 	},
 	"F1633": {
 		"message": "<ul><li>Mira hasta cuatro transmisiones una al lado de otra. Haz una transmisión grande y las demás pequeñas, cambia la disposición desde la barra de abajo y elige qué transmisiones escuchas.<li>Los anuncios vuelven a ocultarse. Durante un anuncio sigues viendo en menor calidad, y el reproductor te avisa cuando no hay forma de evitar un anuncio y está esperando a que termine.<li>Menos cortes cuando una transmisión vuelve a la calidad completa después de un anuncio.<li>Si una transmisión se detiene por un error de reproducción, el reproductor la reinicia por ti.<li>Imagen más nítida en las transmisiones que ofrecen mayor calidad.<li>El chat puede mostrar emotes de BetterTTV cuando FrankerFaceZ no está instalado.<li>El reproductor te avisa cuando hay una nueva versión disponible.</ul>"
+	},
+	"F1634": {
+		"message": "Informar en GitHub",
+		"description": "Button on the error and feedback pages. Opens a new GitHub issue."
+	},
+	"F1635": {
+		"message": "Algo ha fallado en el reproductor",
+		"description": "Heading of the page shown when an error stops the player."
+	},
+	"F1636": {
+		"message": "<strong>Los datos de depuración se han copiado.</strong> Pégalos al final de la incidencia en GitHub (Ctrl+V), revísalos y después envía la incidencia. Las incidencias de GitHub son públicas, así que el reproductor no incluye tus tokens de Twitch ni tu dirección IP.",
+		"description": "Shown after the GitHub issue opens. HTML allowed."
+	},
+	"F1637": {
+		"message": "Recargar el reproductor",
+		"description": "Button that reloads the player page."
+	},
+	"F1638": {
+		"message": "Informar de un problema o proponer una idea",
+		"description": "Heading of the feedback page."
+	},
+	"F1639": {
+		"message": "El botón abre una nueva incidencia en GitHub con los detalles ya rellenados y copia los datos de depuración para que los pegues en ella. No se envía nada hasta que tú mismo envíes la incidencia.",
+		"description": "Explains the Report on GitHub button."
 	}
 }

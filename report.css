@@ -7,15 +7,9 @@
 	color: #fff;
 	background: linear-gradient(#1f5cad, #3171c4 18px, #0f2e57) fixed;
 }
-.debug-error,
-.debug-send-failure {
+.debug-error {
 	color: #fff;
 	background: linear-gradient(#420000, #790303 30px, #4a0000) fixed;
-}
-.debug-browser-outdated,
-.debug-version-outdated {
-	color: #fff;
-	background: #f40;
 }
 body {
 	display: flex;
@@ -48,8 +42,7 @@ a:hover,
 .debug-link-button:hover {
 	opacity: 0.85;
 }
-textarea,
-input[type="email"] {
+textarea {
 	display: block;
 	width: 100%;
 	line-height: inherit;
