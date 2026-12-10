@@ -1,6 +1,6 @@
 import { element, leftButton, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { autoHide, events, pictureInPictureModule } from './app.js';
+import { autoHide, events, pictureInPicture } from './app.js';
 import { updateButton } from './dom.js';
 
 export function createFullscreen() {
@@ -43,7 +43,7 @@ export function createFullscreen() {
 			_requestParentFullscreen(true);
 			return true;
 		}
-		pictureInPictureModule.disableControl();
+		pictureInPicture.disableControl();
 		const result = getElement()[_sRequestFullscreen]();
 		if (result && typeof result.catch == 'function') {
 			// A request without a recent click is refused.

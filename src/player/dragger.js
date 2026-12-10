@@ -1,6 +1,6 @@
 import { assert, element, isNonEmptyString, leftButton, leftButtonPressed, passiveHandler, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { events, fullscreenMode } from './app.js';
+import { events, fullscreen } from './app.js';
 import { createElementEventHandler } from './dom.js';
 
 export function createDragger() {
@@ -38,8 +38,8 @@ export function createDragger() {
 		document.addEventListener('pointerup', handlePointerUpAndCancel, passiveHandler);
 		document.addEventListener('pointercancel', handlePointerUpAndCancel);
 		events.addHandler('focus-manager-state-changed', handleTabLeave);
-		fullscreenMode.getElement().style.setProperty('cursor', getComputedStyle(pressedElement).cursor, 'important');
-		fullscreenMode.getElement().classList.add('drag-handle-intercept');
+		fullscreen.getElement().style.setProperty('cursor', getComputedStyle(pressedElement).cursor, 'important');
+		fullscreen.getElement().classList.add('drag-handle-intercept');
 		_params.draggedElement.classList.add('drag-handle');
 		events.sendEvent(`drag-handle-dragging-${_params.draggedElement.id}`, _params);
 	});
@@ -87,8 +87,8 @@ export function createDragger() {
 			log.logOk(`[Drag] Ending drag: ${reasonText} X=${_lastX} Y=${_lastY}`);
 			_params.step = 3;
 			events.sendEvent(`drag-handle-dragging-${_params.draggedElement.id}`, _params);
-			fullscreenMode.getElement().style.removeProperty('cursor');
-			fullscreenMode.getElement().classList.remove('drag-handle-intercept');
+			fullscreen.getElement().style.removeProperty('cursor');
+			fullscreen.getElement().classList.remove('drag-handle-intercept');
 			_params.draggedElement.classList.remove('drag-handle');
 			document.removeEventListener('pointermove', handlePointerMove);
 			document.removeEventListener('pointerup', handlePointerUpAndCancel);

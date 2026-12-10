@@ -3,7 +3,7 @@ import { assert, convertExceptionToString, isNonEmptyString } from '../shared/he
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
-import { Twitch, debug, setGlobalExactTimeMs } from './app.js';
+import { twitch, debug, setGlobalExactTimeMs } from './app.js';
 import { ResolveRelativeUrl } from './utils.js';
 
 // A line the parser refuses; the whole list then fails to parse.
@@ -71,7 +71,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 					newSegment = Object.create(null);
 					const {duration, segmentName} = parseEXTINF(tagValue);
 					newSegment.duration = duration;
-					newSegment.isAd = Twitch.isAdSegment(segmentName);
+					newSegment.isAd = twitch.isAdSegment(segmentName);
 					if (newSegment.isAd) {
 						time = NaN;
 					}
@@ -102,7 +102,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 
 			  case '-X-KEY':
 				assert(!isOptionList);
-				debug.finishAndShowMessage('J0219', 'J0731', Twitch.getChannelUrl(true));
+				debug.finishAndShowMessage('J0219', 'J0731', twitch.getChannelUrl(true));
 				break;
 
 			  case '-X-MAP':

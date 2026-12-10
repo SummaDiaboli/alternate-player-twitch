@@ -3,7 +3,7 @@ import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { events, player } from './app.js';
+import { events, playback } from './app.js';
 import { describeAudioCodec, describeVideoCodec, getH264ProfileName, splitCodecs } from './codecs.js';
 import { launchState, processingAwaitingLoad, processingLoaded, processingLoading, processingTransformed } from './constants.js';
 import { showElement } from './dom.js';
@@ -153,7 +153,7 @@ export function createStats() {
 	}
 	function updateStats() {
 		document.getElementById('stats-watch-duration').textContent = i18n.secondsToString(performance.now() / 1e3, true);
-		const {droppedVideoFrames, totalVideoFrames} = player.getDroppedFrameCount();
+		const {droppedVideoFrames, totalVideoFrames} = playback.getDroppedFrameCount();
 		updateValue('stats-skipped', droppedVideoFrames, droppedVideoFrames >= HIGHLIGHT_DROPPED_FRAMES).nextElementSibling.nextElementSibling.textContent = totalVideoFrames;
 		let awaitingLoadCount = 0, loadingValue = 0, convertedCount = 0, convertedValue = 0;
 		for (const segment of globalQueue) {
@@ -176,7 +176,7 @@ export function createStats() {
 				assert(false);
 			}
 		}
-		const {watchedCount, unwatchedCount} = player.getBufferFill();
+		const {watchedCount, unwatchedCount} = playback.getBufferFill();
 		let elementRef = updateValue('stats-queue', awaitingLoadCount.toFixed(1), awaitingLoadCount > settings.get('maxBufferSizeSetting'));
 		elementRef = elementRef.nextElementSibling.nextElementSibling;
 		elementRef.textContent = loadingValue.toFixed(1);

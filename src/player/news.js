@@ -3,7 +3,7 @@ import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { events, loader, splitModule, windowModule } from './app.js';
+import { events, loader, split, windows } from './app.js';
 import { extensionVersion } from './constants.js';
 import { isElementShown, showElement } from './dom.js';
 import { wait } from './utils.js';
@@ -40,7 +40,7 @@ export function createNews() {
 				}
 			}
 		}
-		windowModule.setupScrollIndicator(addToElement);
+		windows.setupScrollIndicator(addToElement);
 	}
 	function addNewsItem(addToElement, news, newsDate) {
 		if (addToElement.firstElementChild) {
@@ -73,7 +73,7 @@ export function createNews() {
 			showElement('postpone-news', false);
 		}
 		events.addHandler('control-left-click', handleLeftClick);
-		windowModule.open('news');
+		windows.open('news');
 	}
 	function handleLeftClick(event) {
 		if (event.callSign === 'close-news' && isElementShown('postpone-news')) {
@@ -132,7 +132,7 @@ export function createNews() {
 			settings.flushChanges();
 			if (isUpdateAvailable) {
 				log.logOk(`[News] Version ${result.version} is available, ${extensionVersion} is installed`);
-				windowModule.open('extension-update');
+				windows.open('extension-update');
 			}
 		}).catch(wrapErrors(reasonValue => {
 			// The player has already finished its work.
@@ -153,7 +153,7 @@ export function createNews() {
 				showElement('open-news', true).classList.add('unread');
 				// After an update, what changed is shown once by itself, until the viewer marks it as
 				// read. Not in split view streams, where each stream would open it.
-				const isSplitStream = Boolean(splitModule && splitModule.isChild());
+				const isSplitStream = Boolean(split && split.isChild());
 				if (previousVersionName !== initialVersion && !isSplitStream) {
 					openNews();
 				}

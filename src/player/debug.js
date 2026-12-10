@@ -4,7 +4,7 @@ import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { globalIsWorkFinished } from '../shared/state.js';
-import { fullscreenMode, globalExactTimeMs, magicianModule, player, pulseModule, stats } from './app.js';
+import { fullscreen, globalExactTimeMs, focus, playback, pulse, stats } from './app.js';
 import { extensionVersion } from './constants.js';
 import { showElement } from './dom.js';
 import { finishWork } from './lifecycle.js';
@@ -23,7 +23,7 @@ export function createDebug() {
 	const _segmentListsString = [];
 	function showPage() {
 		try {
-			fullscreenMode.disable();
+			fullscreen.disable();
 		} catch (_) {}
 		document.body.textContent = '';
 		for (const elementRef of document.querySelectorAll('link[rel="stylesheet"], style')) {
@@ -201,8 +201,8 @@ export function createDebug() {
 				address: window.location.href,
 				incognito: chrome.extension.inIncognitoContext,
 				desync: Date.now() - performance.now() - globalExactTimeMs,
-				focus: magicianModule.getState(),
-				pulse: pulseModule.getReportData(),
+				focus: focus.getState(),
+				pulse: pulse.getReportData(),
 				settingsReport: settings.getReportData(),
 				statsReport: stats.getReportData(),
 				languages: getLanguages(),
@@ -255,7 +255,7 @@ export function createDebug() {
 				finishAndShowMessage('J0200');
 			}
 			try {
-				player.showState('logInfo', 'Finishing work');
+				playback.showState('logInfo', 'Finishing work');
 				globalQueue.showState();
 			} catch (_) {}
 			finishWork(false);

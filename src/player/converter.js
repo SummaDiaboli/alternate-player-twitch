@@ -1,6 +1,6 @@
 import { assert, isObject, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { debug, player, stats } from './app.js';
+import { debug, playback, stats } from './app.js';
 import { processingLoaded, processingTransformed } from './constants.js';
 import { clearFmp4Inits, getFmp4Init, globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';
 import { fromWorkerData, fromWorkerSegment, getWorkerLogSeverityName, toWorkerSegment } from './workerAdapter.js';
@@ -78,7 +78,7 @@ export function createConverter() {
 		if (deleteCount !== 0) {
 			globalQueue.remove(removeNumber, deleteCount);
 		}
-		player.addNextSegment();
+		playback.addNextSegment();
 	}
 	const handleConversionEnd = wrapErrors(event => {
 		const dataModule = event.data;
@@ -105,7 +105,7 @@ export function createConverter() {
 				// fMP4 segments may be waiting for the worker to drain.
 				convertNextSegment();
 			} else if (isAdded) {
-				player.addNextSegment();
+				playback.addNextSegment();
 			}
 			return;
 

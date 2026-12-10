@@ -3,7 +3,7 @@ import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl,
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { events, fullscreenMode } from './app.js';
+import { events, fullscreen } from './app.js';
 import { createButton, showElement } from './dom.js';
 import { createSplitChild } from './split/child.js';
 import { createSplitDialog } from './split/dialog.js';
@@ -404,9 +404,9 @@ export function createSplit() {
 	const toolbarActions = [
 		[ 'fullscreen', '#svg-fullscreen-false', 'A0511', () => {
 			if (_isFullscreen) {
-				fullscreenMode.disable();
+				fullscreen.disable();
 			} else {
-				fullscreenMode.enable();
+				fullscreen.enable();
 			}
 		} ],
 		[ 'settings', '#svg-settings', 'A0510', () => {
@@ -544,9 +544,9 @@ export function createSplit() {
 		  case splitMessage.fullscreen:
 			// The stream's click allows this frame to request fullscreen too.
 			if (event.data.enabled) {
-				fullscreenMode.enable();
+				fullscreen.enable();
 			} else {
-				fullscreenMode.disable();
+				fullscreen.disable();
 			}
 			break;
 

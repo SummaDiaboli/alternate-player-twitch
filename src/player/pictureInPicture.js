@@ -1,6 +1,6 @@
 import { wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { fullscreenMode } from './app.js';
+import { fullscreen } from './app.js';
 import { showElement, updateButton } from './dom.js';
 
 export function createPictureInPicture() {
@@ -21,7 +21,7 @@ export function createPictureInPicture() {
 			return false;
 		}
 		log.logInfo('[PictureInPicture] Enabling mode');
-		fullscreenMode.disable();
+		fullscreen.disable();
 		_mediaElement.requestPictureInPicture();
 		return true;
 	}

@@ -3,7 +3,7 @@ import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { Twitch, autoHide, chat, control, converterModule, debug, events, fullscreenMode, listModule, menu, newsModule, notification, pictureInPictureModule, player, splitModule, stats, themeModule } from './app.js';
+import { twitch, autoHide, chat, controls, converter, debug, events, fullscreen, variants, menu, news, notification, pictureInPicture, playback, split, stats, theme } from './app.js';
 import { launchState, loadingState, playbackStartState, playbackState, processingTransformed, repeatState, stoppedState, streamEndState, streamStartState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify } from './constants.js';
 import { canScrollElementAtPoint, createElementEventHandler, isEventForLink, updateButton } from './dom.js';
 import { showChannelMetadata, showStreamMetadata, showViewerMetadata } from './controls/metadataView.js';
@@ -57,19 +57,19 @@ export function createControls() {
 			return false;
 		}
 		log.logOk('[Controls] Stopping stream viewing');
-		listModule.stop();
-		converterModule.stop();
+		variants.stop();
+		converter.stop();
 		globalQueue.clear();
 		globalQueue.add(new segmentItem(processingTransformed, repeatState));
-		player.addNextSegment();
+		playback.addNextSegment();
 		return true;
 	}
 	function toggleStreamViewing() {
 		if (!stopWatchingStream()) {
 			log.logOk('[Controls] Starting stream viewing');
 			globalQueue.clear();
-			player.reload(launchState);
-			listModule.start();
+			playback.reload(launchState);
+			variants.start();
 		}
 	}
 	function toggleStatsWindow() {
@@ -82,7 +82,7 @@ export function createControls() {
 	function toggleColorCheck(event) {
 		if (document.body.classList.toggle('color-check')) {
 			document.body.classList.toggle('background-color-check', !event.shiftKey);
-			newsModule.openHelp();
+			news.openHelp();
 		} else {
 			document.body.classList.remove('background-color-check');
 		}
@@ -108,12 +108,12 @@ export function createControls() {
 		}
 		isCopyingStreamUrl = true;
 		log.logOk('[Controls] Getting stream URL for copying');
-		Twitch.getAbsoluteOptionListUrl(null, true, false).then(resultText => {
+		twitch.getAbsoluteOptionListUrl(null, true, false).then(resultText => {
 			log.logInfo('[Controls] Copying stream URL to clipboard');
 			return navigator.clipboard.writeText(resultText).then(() => {
 				isCopyingStreamUrl = false;
 				log.logInfo('[Controls] Clipboard copy completed');
-				control.stopWatchingStream();
+				controls.stopWatchingStream();
 				notification.showHappiness();
 			}, reasonValue => {
 				throw `Error copying to clipboard: ${reasonValue}`;
@@ -136,13 +136,13 @@ export function createControls() {
 		if (document.body.classList.contains('no-sound')) {
 			return;
 		}
-		const isSplitChild = !!(splitModule && splitModule.isChild());
+		const isSplitChild = !!(split && split.isChild());
 		if (isMuted !== void 0) {
 			// A split stream keeps its own mute state and tells the split view, whose
 			// speaker button shows it; the volume level is still shared.
 			if (isSplitChild) {
 				splitAudio.isMuted = isMuted;
-				splitModule.requestMute(isMuted);
+				split.requestMute(isMuted);
 			} else {
 				settings.set('isMuted', isMuted);
 			}
@@ -150,7 +150,7 @@ export function createControls() {
 		if (volume !== void 0) {
 			settings.set('volume2', limit(Math.round(volume), minVolume, getMaxVolume()));
 		}
-		player.applyVolume();
+		playback.applyVolume();
 		updateVolume();
 		autoHide.show();
 	}
@@ -169,7 +169,7 @@ export function createControls() {
 	}
 	function changeViewerSubscriptionToChannel(subscriptionCount) {
 		if (!document.getElementById('viewer-subscription').classList.contains('updating')) {
-			Twitch.changeViewerSubscriptionToChannel(subscriptionCount);
+			twitch.changeViewerSubscriptionToChannel(subscriptionCount);
 		}
 	}
 	const handleLeftClick = createElementEventHandler(event => {
@@ -193,7 +193,7 @@ export function createControls() {
 
 		  case 'toggle-pause':
 			if (_state === repeatState) {
-				player.togglePause();
+				playback.togglePause();
 			}
 			break;
 
@@ -206,15 +206,15 @@ export function createControls() {
 			break;
 
 		  case 'create-clip':
-			Twitch.createClip();
+			twitch.createClip();
 			break;
 
 		  case 'toggle-picture-in-picture':
-			pictureInPictureModule.toggle();
+			pictureInPicture.toggle();
 			break;
 
 		  case 'toggle-fullscreen':
-			fullscreenMode.toggle();
+			fullscreen.toggle();
 			break;
 
 		  case 'concurrent-loads':
@@ -232,7 +232,7 @@ export function createControls() {
 			if (!clickedElement.checked && settings.get('volume2') > maxVolume) {
 				settings.set('volume2', maxVolume);
 			}
-			player.applyVolume();
+			playback.applyVolume();
 			updateVolume();
 			break;
 
@@ -282,11 +282,11 @@ export function createControls() {
 
 		  case 'open-news':
 		  case 'open-news-2':
-			newsModule.openNews();
+			news.openNews();
 			break;
 
 		  case 'open-help':
-			newsModule.openHelp();
+			news.openHelp();
 			break;
 
 		  case 'send-feedback':
@@ -329,7 +329,7 @@ export function createControls() {
 
 		  case 'copy-channel-url':
 			log.logInfo('[Controls] Copying channel URL to clipboard');
-			copyTextToClipboard(Twitch.getChannelUrl(false));
+			copyTextToClipboard(twitch.getChannelUrl(false));
 			break;
 
 		  case 'copy-stream-url':
@@ -348,7 +348,7 @@ export function createControls() {
 	});
 	function handleMainMenuOpen() {
 		const itemElement = element('recording-url');
-		const address = Twitch.getRecordUrlForCurrentPosition();
+		const address = twitch.getRecordUrlForCurrentPosition();
 		if (address) {
 			itemElement.href = address;
 			menu.setItemAvailability(itemElement, true);
@@ -372,7 +372,7 @@ export function createControls() {
 		}
 		updateSettingsWindow();
 		if (names.includes('volumeBoostEnabled')) {
-			player.applyVolume();
+			playback.applyVolume();
 			updateVolume();
 		}
 		if (names.includes('isUiAnimationEnabled')) {
@@ -404,18 +404,18 @@ export function createControls() {
 		}
 		if (code >= 0 && code < speedElement.options.length) {
 			speedElement.selectedIndex = code;
-			player.setReplaySpeed(getReplaySpeed());
+			playback.setReplaySpeed(getReplaySpeed());
 		}
 	}
 	const handlePlaybackSpeedChange = wrapErrors(event => {
 		if (_state === repeatState) {
-			player.setReplaySpeed(getReplaySpeed());
+			playback.setReplaySpeed(getReplaySpeed());
 		}
 	});
 	const handleStreamVariantChange = wrapErrors(({target: {selectedIndex}}) => {
 		if (selectedIndex !== -1) {
 			log.logOk(`[Controls] Variant selected ${selectedIndex}`);
-			listModule.setStreamVariant(selectedIndex);
+			variants.setStreamVariant(selectedIndex);
 		}
 	});
 	const handleWheelVolumeChange = wrapErrors(event => {
@@ -488,7 +488,7 @@ export function createControls() {
 	}
 	function start() {
 		assert(_state === void 0);
-		element('stream-title').href = Twitch.getChannelUrl(true);
+		element('stream-title').href = twitch.getChannelUrl(true);
 		const volumeElement = element('volume');
 		volumeElement.min = minVolume;
 		volumeElement.addEventListener('input', handleVolumeChange);
@@ -498,7 +498,7 @@ export function createControls() {
 		settings.setupPresetLists();
 		autoHide.start();
 		autoHide.show();
-		newsModule.start();
+		news.start();
 		chat.restore();
 		events.addHandler('window-open-main-menu', handleMainMenuOpen);
 		events.addHandler('stream-variant-selected', updateStreamVariantList);
@@ -528,7 +528,7 @@ export function createControls() {
 		setState(launchState);
 		applyImageScaling();
 		applyUiAnimation();
-		themeModule.start();
+		theme.start();
 	}
 	function setState(newStateNumber) {
 		assert(Number.isInteger(newStateNumber));
@@ -550,7 +550,7 @@ export function createControls() {
 				viewerCount: null,
 				streamDuration: null
 			});
-			Twitch.finishStreamMetadataCollection(true);
+			twitch.finishStreamMetadataCollection(true);
 			break;
 
 		  case streamStartState:
@@ -562,7 +562,7 @@ export function createControls() {
 				viewerCount: null,
 				streamDuration: null
 			});
-			Twitch.startCollectingStreamMetadata();
+			twitch.startCollectingStreamMetadata();
 			break;
 
 		  case streamEndState:
@@ -571,7 +571,7 @@ export function createControls() {
 				viewerCount: null,
 				streamDuration: null
 			});
-			Twitch.finishStreamMetadataCollection(true);
+			twitch.finishStreamMetadataCollection(true);
 			element('stats-stream-delay').textContent = '';
 			break;
 
@@ -585,7 +585,7 @@ export function createControls() {
 			showStreamMetadata({
 				viewerCount: null
 			});
-			Twitch.finishStreamMetadataCollection(false);
+			twitch.finishStreamMetadataCollection(false);
 			element('stats-stream-delay').textContent = '';
 			break;
 

@@ -4,31 +4,31 @@
 
 export let debug = null;
 export let events = null;
-export let trashModule = null;
-export let magicianModule = null;
-export let pulseModule = null;
+export let trash = null;
+export let focus = null;
+export let pulse = null;
 export let stats = null;
-export let windowModule = null;
+export let windows = null;
 export let menu = null;
-export let fullscreenMode = null;
-export let pictureInPictureModule = null;
-export let draggerModule = null;
+export let fullscreen = null;
+export let pictureInPicture = null;
+export let dragger = null;
 export let autoHide = null;
 export let mediaQuery = null;
-export let themeModule = null;
+export let theme = null;
 export let notification = null;
 export let scale = null;
-export let newsModule = null;
-export let splitModule = null;
-export let control = null;
+export let news = null;
+export let split = null;
+export let controls = null;
 export let chat = null;
-export let audioDeviceModule = null;
-export let volumeBoostModule = null;
-export let player = null;
-export let listModule = null;
-export let converterModule = null;
+export let audioDevices = null;
+export let volumeBoost = null;
+export let playback = null;
+export let variants = null;
+export let converter = null;
 export let loader = null;
-export let Twitch = null;
+export let twitch = null;
 
 // The difference between the stream's clock and performance.now(), learnt from the playlist.
 export let globalExactTimeMs = NaN;
@@ -46,31 +46,31 @@ export function provide(modules) {
 		switch (name) {
 		  case 'debug': debug = value; break;
 		  case 'events': events = value; break;
-		  case 'trashModule': trashModule = value; break;
-		  case 'magicianModule': magicianModule = value; break;
-		  case 'pulseModule': pulseModule = value; break;
+		  case 'trash': trash = value; break;
+		  case 'focus': focus = value; break;
+		  case 'pulse': pulse = value; break;
 		  case 'stats': stats = value; break;
-		  case 'windowModule': windowModule = value; break;
+		  case 'windows': windows = value; break;
 		  case 'menu': menu = value; break;
-		  case 'fullscreenMode': fullscreenMode = value; break;
-		  case 'pictureInPictureModule': pictureInPictureModule = value; break;
-		  case 'draggerModule': draggerModule = value; break;
+		  case 'fullscreen': fullscreen = value; break;
+		  case 'pictureInPicture': pictureInPicture = value; break;
+		  case 'dragger': dragger = value; break;
 		  case 'autoHide': autoHide = value; break;
 		  case 'mediaQuery': mediaQuery = value; break;
-		  case 'themeModule': themeModule = value; break;
+		  case 'theme': theme = value; break;
 		  case 'notification': notification = value; break;
 		  case 'scale': scale = value; break;
-		  case 'newsModule': newsModule = value; break;
-		  case 'splitModule': splitModule = value; break;
-		  case 'control': control = value; break;
+		  case 'news': news = value; break;
+		  case 'split': split = value; break;
+		  case 'controls': controls = value; break;
 		  case 'chat': chat = value; break;
-		  case 'audioDeviceModule': audioDeviceModule = value; break;
-		  case 'volumeBoostModule': volumeBoostModule = value; break;
-		  case 'player': player = value; break;
-		  case 'listModule': listModule = value; break;
-		  case 'converterModule': converterModule = value; break;
+		  case 'audioDevices': audioDevices = value; break;
+		  case 'volumeBoost': volumeBoost = value; break;
+		  case 'playback': playback = value; break;
+		  case 'variants': variants = value; break;
+		  case 'converter': converter = value; break;
 		  case 'loader': loader = value; break;
-		  case 'Twitch': Twitch = value; break;
+		  case 'twitch': twitch = value; break;
 		  case 'globalExactTimeMs': globalExactTimeMs = value; break;
 		  default: throw new Error(`Unknown module ${name}`);
 		}
@@ -79,8 +79,8 @@ export function provide(modules) {
 
 /** The names provide() accepts. */
 export const moduleNames = [
-	'debug', 'events', 'trashModule', 'magicianModule', 'pulseModule', 'stats', 'windowModule', 'menu',
-	'fullscreenMode', 'pictureInPictureModule', 'draggerModule', 'autoHide', 'mediaQuery', 'themeModule',
-	'notification', 'scale', 'newsModule', 'splitModule', 'control', 'chat', 'audioDeviceModule',
-	'volumeBoostModule', 'player', 'listModule', 'converterModule', 'loader', 'Twitch', 'globalExactTimeMs'
+	'debug', 'events', 'trash', 'focus', 'pulse', 'stats', 'windows', 'menu',
+	'fullscreen', 'pictureInPicture', 'dragger', 'autoHide', 'mediaQuery', 'theme',
+	'notification', 'scale', 'news', 'split', 'controls', 'chat', 'audioDevices',
+	'volumeBoost', 'playback', 'variants', 'converter', 'loader', 'twitch', 'globalExactTimeMs'
 ];

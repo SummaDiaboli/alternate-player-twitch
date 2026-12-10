@@ -34,7 +34,7 @@ async function createNews(options = {}) {
 	const context = {
 		Date: class extends Date { static now() { return now; } },
 		Math, Number, String, Array, Object, JSON, Promise, Error, Set, Map,
-		splitModule: { isChild: () => Boolean(options.isSplitChild) },
+		split: { isChild: () => Boolean(options.isSplitChild) },
 		getMessageText: key => key === 'M0010' ? 'en' : key,
 		extensionVersion: options.version ?? '2026.12.9',
 		chrome: { runtime: { getManifest: () => ({ version: options.version ?? '2026.12.9' }) } },
@@ -58,7 +58,7 @@ async function createNews(options = {}) {
 				return remote instanceof Error || typeof remote === 'string' ? Promise.reject(remote instanceof Error ? remote.message : remote) : Promise.resolve(remote);
 			}
 		},
-		windowModule: { open: name => calls.opened.push(name), setupScrollIndicator() {} },
+		windows: { open: name => calls.opened.push(name), setupScrollIndicator() {} },
 		events: { addHandler: (name, handler) => calls.handlers.push(name) },
 		i18n: { formatDate: String, InsertAdjacentHtmlMessage: (target, position, key) => { const node = new FakeElement(); node.title = ''; node.key = key; (typeof target === 'string' ? element(target) : target).appendChild(node); return node; } },
 		element,

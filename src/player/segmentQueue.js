@@ -1,7 +1,7 @@
 // Segments waiting to be loaded, converted and played, and the fMP4 initialization segments they need.
 import { assert, bufferOverflow, isObject, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
-import { converterModule, debug, loader, trashModule } from './app.js';
+import { converter, debug, loader, trash } from './app.js';
 import { processingAwaitingLoad, processingLoaded, processingLoading, processingTransformed } from './constants.js';
 import { cancelPromise } from './utils.js';
 
@@ -97,7 +97,7 @@ export function loadFmp4Init(address, isFreshCopyNeeded = false) {
 			globalFmp4InitBuffers.delete(globalFmp4InitBuffers.keys().next().value);
 		}
 		log.logOk(`[fMP4] Loaded initialization segment ${initBuffer.byteLength} bytes …${address.slice(-60)}`);
-		converterModule.convertNextSegment();
+		converter.convertNextSegment();
 	})).catch(wrapErrors(reasonValue => {
 		if (globalFmp4InitLoads.get(address) === cancellation) {
 			globalFmp4InitLoads.delete(address);
@@ -170,13 +170,13 @@ globalQueue.remove = function(elementValue, quantity = 1) {
 			break;
 
 		  case processingLoaded:
-			trashModule.discard(this[index].dataValue);
+			trash.discard(this[index].dataValue);
 			break;
 
 		  case processingTransformed:
 			if (isObject(this[index].dataValue)) {
-				trashModule.discard(this[index].dataValue.isInitSegment);
-				trashModule.discard(this[index].dataValue.mediaSegmentData);
+				trash.discard(this[index].dataValue.isInitSegment);
+				trash.discard(this[index].dataValue.mediaSegmentData);
 			}
 		}
 		log.logInfo(`[Queue] Removing ${this[index]}`);

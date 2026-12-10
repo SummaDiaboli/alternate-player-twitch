@@ -11,7 +11,7 @@ async function loadParser() {
 	context.URL = URL;
 	context.performance = { now: () => 0 };
 	context.Date = Date;
-	context.Twitch = { isAdSegment: name => name.startsWith('Amazon') };
+	context.twitch = { isAdSegment: name => name.startsWith('Amazon') };
 	context.debug = {
 		finishAndShowMessage(code) {
 			shownMessages.push(code);

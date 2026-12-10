@@ -286,7 +286,7 @@ async function createSplitHarness(search = '?channel=alpha,beta,gamma', options 
 		history: historyObject,
 		settings: settingsObject,
 		events: eventsObject,
-		fullscreenMode: fullscreenObject,
+		fullscreen: fullscreenObject,
 		log: { logOk() {}, logInfo() {}, logError() {} },
 		Option: FakeOption,
 		URL,

@@ -1,7 +1,7 @@
 // A stream inside the split view: it reports its state to the split view and follows its sound and
 // fullscreen state.
 import { wrapErrors } from '../../shared/helpers.js';
-import { fullscreenMode } from '../app.js';
+import { fullscreen } from '../app.js';
 import { splitAudio } from './audio.js';
 import { getLocationChannelList, getSplitKey, isSplitPageMessage, postToParent, splitMessage } from './protocol.js';
 
@@ -59,7 +59,7 @@ export function createSplitChild() {
 				splitAudio.isMuted = Boolean(event.data.muted);
 				applyMutedState();
 			} else if (event.data.type === splitMessage.fullscreenState) {
-				fullscreenMode.setRemoteState(Boolean(event.data.enabled));
+				fullscreen.setRemoteState(Boolean(event.data.enabled));
 			} else if (event.data.type === splitMessage.openSettings) {
 				// The button is hidden in split view; clicking it keeps the usual window handling.
 				const settingsButton = /** @type {HTMLElement} */ (document.querySelector('[data-window-toggle="settings"]'));
@@ -100,7 +100,7 @@ export function createSplitChild() {
 			new MutationObserver(wrapErrors(reportControls)).observe(document.body, { attributes: true, attributeFilter: [ 'class', 'data-window-opened', 'data-state' ] });
 		}
 		reportControls();
-		fullscreenMode.delegateToParent(isEnabled => {
+		fullscreen.delegateToParent(isEnabled => {
 			postToParent({
 				type: splitMessage.fullscreen,
 				enabled: isEnabled

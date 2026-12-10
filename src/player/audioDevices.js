@@ -1,7 +1,7 @@
 import { element, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
-import { debug, events, notification, volumeBoostModule } from './app.js';
+import { debug, events, notification, volumeBoost } from './app.js';
 import { showElement } from './dom.js';
 
 export function createAudioDevices() {
@@ -63,7 +63,7 @@ export function createAudioDevices() {
 					log.logOk(`[AudioDevices] Selecting device ${selectionName}`);
 					return _mediaElement.setSinkId(selectionName).then(() => {
 						log.logInfo('[AudioDevices] Device selected');
-						volumeBoostModule.selectDevice(selectionName);
+						volumeBoost.selectDevice(selectionName);
 						deviceListElement.value = selectionName;
 					}, reasonValue => {
 						log.logError(`[AudioDevices] Failed to select device: ${reasonValue}`);
@@ -115,7 +115,7 @@ export function createAudioDevices() {
 			log.logOk(`[AudioDevices] Selecting device ${selectionName} instead of ${_mediaElement.sinkId}`);
 			_mediaElement.setSinkId(selectionName).then(() => {
 				log.logInfo('[AudioDevices] Device selected');
-				volumeBoostModule.selectDevice(selectionName);
+				volumeBoost.selectDevice(selectionName);
 				settings.set('audioDeviceId', selectionName);
 			}, reasonValue => {
 				log.logError(`[AudioDevices] Failed to select device: ${reasonValue}`);

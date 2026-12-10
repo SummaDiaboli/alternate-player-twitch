@@ -2,7 +2,7 @@ import { assert, autoTune, bufferOverflow, element, isObject, minBufferSize, pla
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
 import { globalIsWorkFinished } from '../shared/state.js';
-import { audioDeviceModule, control, debug, events, globalExactTimeMs, pictureInPictureModule, scale, stats, volumeBoostModule } from './app.js';
+import { audioDevices, controls, debug, events, globalExactTimeMs, pictureInPicture, scale, stats, volumeBoost } from './app.js';
 import { launchState, loadingState, playbackStartState, playbackState, processingTransformed, repeatState, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
 import { finishWork } from './lifecycle.js';
 import { globalQueue } from './segmentQueue.js';
@@ -48,8 +48,8 @@ export function createPlayback() {
 		},
 		handleWaiting() {},
 		handlePlaying() {
-			if (control.getState() === playbackStartState && !_mediaElement.paused) {
-				control.setState(playbackState);
+			if (controls.getState() === playbackStartState && !_mediaElement.paused) {
+				controls.setState(playbackState);
 			}
 		},
 		handleSeeking: placeholder,
@@ -181,7 +181,7 @@ export function createPlayback() {
 		}
 		watchErrors();
 		let positionNumber = _mediaElement.currentTime;
-		if (isForClip && control.getState() === repeatState) {
+		if (isForClip && controls.getState() === repeatState) {
 			positionNumber = scale.getEnd();
 		}
 		if (!isForClip && positionNumber === 0 && _sourceBuffer !== null) {
@@ -209,7 +209,7 @@ export function createPlayback() {
 	}
 	function applyVolume() {
 		if (_mediaElement) {
-			volumeBoostModule.apply(_mediaElement);
+			volumeBoost.apply(_mediaElement);
 		}
 	}
 	function reloadAndWaitForBuffer(newStateNumber) {
@@ -218,7 +218,7 @@ export function createPlayback() {
 	}
 	function reloadPlayer(newStateNumber) {
 		showState('logOk', 'Reloading player');
-		control.setState(newStateNumber);
+		controls.setState(newStateNumber);
 		_behavior = _liveStream;
 		_sourceBuffer = null;
 		_needsSeek = false;
@@ -419,12 +419,12 @@ export function createPlayback() {
 			showState('logOk', 'Playback started');
 			_shouldWaitForBufferFill = true;
 			_mediaElement.play();
-			control.setState(playbackStartState);
+			controls.setState(playbackStartState);
 		}
 	}
 	function stopPlayback(newStateNumber) {
 		if (newStateNumber !== void 0) {
-			control.setState(newStateNumber);
+			controls.setState(newStateNumber);
 		}
 		_mediaElement.pause();
 	}
@@ -556,8 +556,8 @@ export function createPlayback() {
 		const {duration} = globalQueue.countConvertedSegments();
 		if (duration >= bufferOverflow) {
 			log.logError(`[Player] MediaSource closed for too long ${duration}s >= ${bufferOverflow}s`);
-			assert(control.getState() === launchState || control.getState() === streamStartState);
-			control.stopWatchingStream();
+			assert(controls.getState() === launchState || controls.getState() === streamStartState);
+			controls.stopWatchingStream();
 		}
 	}
 	function findAndHandleStreamVariantChange() {
@@ -586,7 +586,7 @@ export function createPlayback() {
 		if (segment.dataValue === streamStartState) {
 			assert(_mediaSource.sourceBuffers.length === 0);
 			_streamOffsetMs = NaN;
-			control.setState(segment.dataValue);
+			controls.setState(segment.dataValue);
 			globalQueue.remove(0);
 			addNextSegment();
 			return;
@@ -595,7 +595,7 @@ export function createPlayback() {
 			return;
 		}
 		if (segment.dataValue === repeatState) {
-			assert(control.getState() !== stoppedState && control.getState() !== repeatState);
+			assert(controls.getState() !== stoppedState && controls.getState() !== repeatState);
 			startReplay();
 			globalQueue.remove(0);
 			addNextSegment();
@@ -615,14 +615,14 @@ export function createPlayback() {
 		}
 		if (segment.dataValue === streamEndState) {
 			assert(segment.isGap && _mediaSource.sourceBuffers.length === 0);
-			control.setState(segment.dataValue);
+			controls.setState(segment.dataValue);
 			globalQueue.remove(0);
 			addNextSegment();
 			return;
 		}
 		if (_mediaSource.sourceBuffers.length === 0) {
 			addBuffers(segment);
-			control.updateTrackCount(segment.dataValue.hasVideo, segment.dataValue.hasAudio);
+			controls.updateTrackCount(segment.dataValue.hasVideo, segment.dataValue.hasAudio);
 		}
 		_isAsyncOperation = true;
 		let promise = removeWatchedVideo(segment).then(assertBufferExhaustion);
@@ -632,11 +632,11 @@ export function createPlayback() {
 		promise.then(addMediaSegment).then(wasSegmentAdded).catch(wasSegmentNotAdded);
 	}
 	function seekReplayBack(seekToTime) {
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		_repeat.assertPlaybackPosition(seekToTime);
 	}
 	function seekReplayForward(hasFrames, seekAmountMs) {
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		assert(Number.isFinite(seekAmountMs));
 		if (hasFrames) {
 			seekAmountMs *= stats.getFrameDurationSeconds().min;
@@ -646,7 +646,7 @@ export function createPlayback() {
 		}
 	}
 	function togglePause() {
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		if (_repeat.isPaused = !_repeat.isPaused) {
 			log.logOk('[Player] Pausing replay');
 			_mediaElement.pause();
@@ -659,7 +659,7 @@ export function createPlayback() {
 	}
 	function setReplaySpeed(speedValue) {
 		assert(speedValue > 0);
-		assert(control.getState() === repeatState);
+		assert(controls.getState() === repeatState);
 		log.logOk(`[Player] Speed set to ${speedValue}`);
 		_mediaElement.playbackRate = speedValue;
 	}
@@ -672,15 +672,15 @@ export function createPlayback() {
 		}
 		if (_mediaElement.played.length === 0 || getBufferFill().watchedCount < REPLAY_AVAILABLE_IF_WATCHED) {
 			showState('logOk', 'Nothing to replay');
-			control.setState(stoppedState);
+			controls.setState(stoppedState);
 			return;
 		}
 		showState('logOk', 'Starting replay');
 		events.sendEvent('player-pause', _repeat.isPaused);
 		scale.setStartAndEnd(_mediaElement.buffered.start(0), _mediaElement.buffered.end(_mediaElement.buffered.length - 1));
 		scale.setWatched(_mediaElement.currentTime);
-		control.setState(repeatState);
-		setReplaySpeed(control.getReplaySpeed());
+		controls.setState(repeatState);
+		setReplaySpeed(controls.getReplaySpeed());
 	}
 	function addBuffers(segment) {
 		log.logOk(`[Player] Adding buffer ${segment.dataValue.codecString}`);
@@ -706,7 +706,7 @@ export function createPlayback() {
 			URL.revokeObjectURL(_mediaElement.src);
 		}
 		_mediaElement.src = URL.createObjectURL(_mediaSource);
-		audioDeviceModule.startInternal(_mediaElement);
+		audioDevices.startInternal(_mediaElement);
 	}
 	function createMediaSource() {
 		try {
@@ -725,9 +725,9 @@ export function createPlayback() {
 		assert(!_mediaElement);
 		createMediaSource();
 		_mediaElement = document.getElementById('eye');
-		volumeBoostModule.startInternal();
+		volumeBoost.startInternal();
 		applyVolume();
-		pictureInPictureModule.startInternal(_mediaElement);
+		pictureInPicture.startInternal(_mediaElement);
 		for (const eventName of [ 'progress', 'error', 'playing', 'seeking', 'seeked', 'ended', 'timeupdate', 'waiting', 'loadstart', 'suspend', 'abort', 'emptied', 'stalled', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'durationchange', 'play', 'pause', 'ratechange', 'resize' ]) {
 			_mediaElement.addEventListener(eventName, watchMediaElementEvents);
 		}

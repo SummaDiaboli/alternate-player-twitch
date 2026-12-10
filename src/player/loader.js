@@ -2,7 +2,7 @@ import { assert, isNonEmptyString, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
 import { globalIsWorkFinished } from '../shared/state.js';
-import { Twitch, converterModule, stats } from './app.js';
+import { twitch, converter, stats } from './app.js';
 import { processingAwaitingLoad, processingLoaded, processingLoading, responseCode, variantChangeState } from './constants.js';
 import { globalQueue } from './segmentQueue.js';
 import { cancelPromise } from './utils.js';
@@ -49,7 +49,7 @@ export function createLoader() {
 			return Promise.reject(cancelPromise.reason);
 		}
 		log.logInfo(`[Loader] ${method} ${title} within ${log.fixed(maxDuration, 0)}ms`);
-		Twitch.checkUrlAvailability(address);
+		twitch.checkUrlAvailability(address);
 		const request = /** @type {LoaderRequest} */ (new XMLHttpRequest());
 		request._method = method;
 		request._url = address;
@@ -226,7 +226,7 @@ export function createLoader() {
 				return;
 			}
 		}
-		converterModule.convertNextSegment();
+		converter.convertNextSegment();
 	}
 	function loadSegment(segment) {
 		const address = segment.dataValue;

@@ -1,5 +1,5 @@
 // The player page: creates the player's modules, then starts playing the channel in the address.
-import { control, debug, events, listModule, notification, player, provide, splitModule, stats, themeModule, Twitch } from '../player/app.js';
+import { controls, debug, events, variants, notification, playback, provide, split, stats, theme, twitch } from '../player/app.js';
 import { createAudioDevices } from '../player/audioDevices.js';
 import { createAutoHide } from '../player/autoHide.js';
 import { getCurrentTab } from '../player/browser.js';
@@ -43,31 +43,31 @@ setErrorReporter({
 });
 provide({ debug: createDebug() });
 provide({ events: createEvents() });
-provide({ trashModule: createTrash() });
-provide({ magicianModule: createFocus() });
-provide({ pulseModule: createPulse() });
+provide({ trash: createTrash() });
+provide({ focus: createFocus() });
+provide({ pulse: createPulse() });
 provide({ stats: createStats() });
-provide({ windowModule: createWindows() });
+provide({ windows: createWindows() });
 provide({ menu: createMenu() });
-provide({ fullscreenMode: createFullscreen() });
-provide({ pictureInPictureModule: createPictureInPicture() });
-provide({ draggerModule: createDragger() });
+provide({ fullscreen: createFullscreen() });
+provide({ pictureInPicture: createPictureInPicture() });
+provide({ dragger: createDragger() });
 provide({ autoHide: createAutoHide() });
 provide({ mediaQuery: createMediaQuery() });
-provide({ themeModule: createTheme() });
+provide({ theme: createTheme() });
 provide({ notification: createNotification() });
 provide({ scale: createScale() });
-provide({ newsModule: createNews() });
-provide({ splitModule: createSplit() });
-provide({ control: createControls() });
+provide({ news: createNews() });
+provide({ split: createSplit() });
+provide({ controls: createControls() });
 provide({ chat: createChat() });
-provide({ audioDeviceModule: createAudioDevices() });
-provide({ volumeBoostModule: createVolumeBoost() });
-provide({ player: createPlayback() });
-provide({ listModule: createVariants() });
-provide({ converterModule: createConverter() });
+provide({ audioDevices: createAudioDevices() });
+provide({ volumeBoost: createVolumeBoost() });
+provide({ playback: createPlayback() });
+provide({ variants: createVariants() });
+provide({ converter: createConverter() });
 provide({ loader: createLoader() });
-provide({ Twitch: createTwitch() });
+provide({ twitch: createTwitch() });
 connectPlayerUi({ events, notification });
 
 wrapErrors(() => {
@@ -105,19 +105,19 @@ wrapErrors(() => {
 		log.logInfo(`[Launcher] Start of work ${performance.now().toFixed()}ms`);
 		window.addEventListener('unload', handlePageUnload);
 		const shouldStartPaused = !isSplitChild && takeRaidPausePending();
-		control.start();
-		if (player.start()) {
+		controls.start();
+		if (playback.start()) {
 			if (shouldStartPaused) {
 				log.logOk('[Launcher] Restoring paused playback after raid');
-				control.stopWatchingStream();
+				controls.stopWatchingStream();
 			} else {
-				listModule.start();
+				variants.start();
 			}
 		} else {
-			control.stopWatchingStream();
+			controls.stopWatchingStream();
 		}
 		if (!isSplitChild) {
-			splitModule.start();
+			split.start();
 		}
 		stats.start();
 	}
@@ -137,17 +137,17 @@ wrapErrors(() => {
 				settings.startSync(names => events.sendEvent('settings-synced', names));
 			}
 			if (isSplitParent) {
-				themeModule.start();
-				splitModule.startParent(channelList);
+				theme.start();
+				split.startParent(channelList);
 				return;
 			}
 			if (isSplitChild) {
-				splitModule.startChild(() => {
-					player.applyVolume();
-					control.updateVolume();
+				split.startChild(() => {
+					playback.applyVolume();
+					controls.updateVolume();
 				});
 			}
-			return Twitch.startInternal(channelName).then(startWork);
+			return twitch.startInternal(channelName).then(startWork);
 		})
 		.catch(debug.exceptionCaught);
 })();

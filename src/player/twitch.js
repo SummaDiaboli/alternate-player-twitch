@@ -3,7 +3,7 @@ import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { setRaidPausePending } from '../shared/state.js';
-import { control, debug, events, globalExactTimeMs, loader, notification, player, splitModule } from './app.js';
+import { controls, debug, events, globalExactTimeMs, loader, notification, playback, split } from './app.js';
 import { getAllCookies, getCurrentTabId, removeCookie } from './browser.js';
 import { ACCESS_DENIED, metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
 import { openAddressInNewTab } from './dom.js';
@@ -36,7 +36,7 @@ export function createTwitch() {
 	let _isRaidHandled = false;
 	let _isSiteDarkTheme = false;
 	function isPlaybackPaused() {
-		const state = control.getState();
+		const state = controls.getState();
 		const mediaElement = /** @type {HTMLMediaElement} */ (document.getElementById('eye'));
 		return state === stoppedState || state === repeatState && !!mediaElement && mediaElement.paused;
 	}
@@ -44,11 +44,11 @@ export function createTwitch() {
 		if (_isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
 			return;
 		}
-		if (splitModule && splitModule.isChild()) {
+		if (split && split.isChild()) {
 			return;
 		}
-		if (splitModule && splitModule.isParent()) {
-			splitModule.handleRaid(channelCode);
+		if (split && split.isParent()) {
+			split.handleRaid(channelCode);
 			return;
 		}
 		_isRaidHandled = true;
@@ -780,7 +780,7 @@ export function createTwitch() {
 			log.logError('[Twitch] Recording URL unknown');
 			return '';
 		}
-		const positionNumber = player.getStreamPlaybackPosition(false);
+		const positionNumber = playback.getStreamPlaybackPosition(false);
 		if (positionNumber === -1) {
 			log.logInfo('[Twitch] Recording URL created without playback position');
 			return _recordUrl;
@@ -788,7 +788,7 @@ export function createTwitch() {
 		return `${_recordUrl}?t=${Math.floor(positionNumber / 60 / 60)}h${Math.floor(positionNumber / 60 % 60)}m${Math.floor(positionNumber % 60)}s`;
 	}
 	function createClip() {
-		const positionNumber = player.getStreamPlaybackPosition(true);
+		const positionNumber = playback.getStreamPlaybackPosition(true);
 		if (_streamId === '' || positionNumber <= 0) {
 			log.logError(`[Twitch] Insufficient data to create clip StreamId=${_streamId} Position=${positionNumber}`);
 			notification.showButt();

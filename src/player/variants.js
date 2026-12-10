@@ -1,7 +1,7 @@
 import { assert, clampStringLength, thisNumber, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
-import { Twitch, control, debug, events, loader, notification, stats } from './app.js';
+import { twitch, controls, debug, events, loader, notification, stats } from './app.js';
 import { ACCESS_DENIED, LIST_ENDED, SEGMENT_LIST_LOAD_TIMEOUT, VARIANT_LIST_LOAD_TIMEOUT, processingAwaitingLoad, processingLoaded, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
 import { parseList, thisListEndsWithAd } from './hlsParser.js';
 import { globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';
@@ -156,7 +156,7 @@ export function createVariants() {
 		// a new playlist session.
 		_openSession(promiseCancellation, backupType, variantListUrl) {
 			let absoluteVariantListUrl;
-			const urlPromise = variantListUrl ? Promise.resolve(variantListUrl) : Twitch.getAbsoluteOptionListUrl(promiseCancellation, false, this._isAdFree, backupType);
+			const urlPromise = variantListUrl ? Promise.resolve(variantListUrl) : twitch.getAbsoluteOptionListUrl(promiseCancellation, false, this._isAdFree, backupType);
 			return urlPromise.then(resultText => {
 				absoluteVariantListUrl = resultText;
 				return loader.loadText(promiseCancellation, absoluteVariantListUrl, VARIANT_LIST_LOAD_TIMEOUT, `variant list ${+this._isAdFree}${backupType ? ` ${backupType}` : ''}`, false);
@@ -165,7 +165,7 @@ export function createVariants() {
 					debug.saveVariantList(resultText);
 				}
 				const { streamId, watchTrackingUrl, options } = parseList(true, absoluteVariantListUrl, resultText);
-				const optionList = Twitch.sortVariantList({
+				const optionList = twitch.sortVariantList({
 					streamId,
 					sessionId: _sessionId++,
 					watchTrackingUrl,
@@ -231,7 +231,7 @@ export function createVariants() {
 		}
 		_segmentListUpdated(isShortenedInterval) {
 			const isListEndingWithAd = thisListEndsWithAd(this.segmentList);
-			Twitch.sendAdTrackingData(isListEndingWithAd ? this.segmentList : null);
+			twitch.sendAdTrackingData(isListEndingWithAd ? this.segmentList : null);
 			if (!_isAdPlaying || !isListEndingWithAd) {
 				isShortenedInterval = enqueueSegments(this.optionList, this.segmentList, this.selectedOption) || isShortenedInterval;
 			}
@@ -243,7 +243,7 @@ export function createVariants() {
 		}
 		_listNotUpdated(promiseCancellation, reasonText) {
 			if (reasonText === ACCESS_DENIED) {
-				control.stopWatchingStream();
+				controls.stopWatchingStream();
 				notification.showButt();
 			} else {
 				log[reasonText === LIST_ENDED ? 'logOk' : 'logError'](`[List] Stream ended. ${reasonText}`);
@@ -337,7 +337,7 @@ export function createVariants() {
 				this._hasRacedThisBreak = true;
 			} else if (this._hasRacedSinceStart) {
 				// Renewing in the background: its preroll plays out unseen, so one type is enough.
-				return super._openSession(promiseCancellation, Twitch.getBackupPlayerType());
+				return super._openSession(promiseCancellation, twitch.getBackupPlayerType());
 			}
 			// The first session of a stream races too: the stream may start with an ad, and the
 			// winner becomes the type used for background sessions.
@@ -349,9 +349,9 @@ export function createVariants() {
 		// the next type only when the previous one has an ad, fails, or is slow to answer.
 		// Resolves with the first session without an ad; if all have one, the most preferred.
 		_raceSessions(promiseCancellation) {
-			const types = Twitch.getBackupPlayerTypes();
+			const types = twitch.getBackupPlayerTypes();
 			const raceStart = performance.now();
-			return Twitch.getBackupOptionListUrls(promiseCancellation, types).then(urls => new Promise((resolve, reject) => {
+			return twitch.getBackupOptionListUrls(promiseCancellation, types).then(urls => new Promise((resolve, reject) => {
 				log.logInfo(`[List] Trying backup player types: ${types.join(', ')}`);
 				// One cancellation per request: a cancelPromise holds a single abort handler.
 				const childCancellations = [];
@@ -427,7 +427,7 @@ export function createVariants() {
 					return fallback;
 				}
 				log.logOk(`[List] Backup player type ${session.playerType} chosen in ${log.fixed(performance.now() - raceStart, 0)}ms${session.endsWithAd ? ', all types have ads' : ''}`);
-				Twitch.setBackupPlayerType(session.playerType);
+				twitch.setBackupPlayerType(session.playerType);
 				// If every type had an ad, racing again right away would only find fresh prerolls.
 				session.optionList.wasRaced = true;
 				return session;
@@ -505,7 +505,7 @@ export function createVariants() {
 			// only refusals count (e.g. a subscriber-only stream), not network errors or timeouts,
 			// and only while the stream is live: an offline channel fails too.
 			if (/^Server returned code 40[13]\b/.test(reasonText) && _state === streamStartState && ++this._failureCount >= 2) {
-				Twitch.useLoginForBackup();
+				twitch.useLoginForBackup();
 			}
 			this.clearAll();
 			this._update(promiseCancellation, this._isActive ? adPlaylistUpdateInterval : backupWarmInterval);
@@ -538,7 +538,7 @@ export function createVariants() {
 			}
 		}
 		if (!isAdPlaying) {
-			Twitch.sendAdTrackingData(null);
+			twitch.sendAdTrackingData(null);
 		}
 	}
 	let _addedStreamId;

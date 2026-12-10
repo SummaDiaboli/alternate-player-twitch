@@ -147,7 +147,7 @@ async function createPlayer(scenario) {
 		debug: { saveVariantList() {}, saveSegmentList() {}, finishAndShowMessage: code => { throw new Error(code); } },
 		stats: { segmentsQueued() {}, segmentListParsed() {}, segmentsSkipped() {} },
 		events: { sendEvent: (name, value) => sentEvents.push({ name, value, at: now }) },
-		control: { stopWatchingStream() {} },
+		controls: { stopWatchingStream() {} },
 		notification: { showButt() {} },
 		i18n: { formatNumber: String },
 		loader: {
@@ -187,7 +187,7 @@ async function createPlayer(scenario) {
 				});
 			}
 		},
-		Twitch: {
+		twitch: {
 			isAdSegment: name => name !== '' && name !== 'live',
 			sendAdTrackingData() {},
 			getAbsoluteOptionListUrl(promiseCancellation, isHttpsDisabled, isAdFree, backupType, isBatched) {
@@ -207,7 +207,7 @@ async function createPlayer(scenario) {
 			getBackupOptionListUrls(promiseCancellation, types) {
 				const urls = new Map();
 				for (const type of types) {
-					urls.set(type, context.Twitch.getAbsoluteOptionListUrl(null, false, true, type, true));
+					urls.set(type, context.twitch.getAbsoluteOptionListUrl(null, false, true, type, true));
 				}
 				tokenRequests.push(types.join(','));
 				return Promise.resolve(urls);
