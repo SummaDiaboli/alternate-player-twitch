@@ -24,6 +24,7 @@ export const PLAYER_RUNTIME_JS = [
 	'src/player/stats.js',
 	'src/player/theme.js',
 	'src/player/news.js',
+	'src/player/githubReport.js',
 	'src/player/debug.js',
 	'src/player/events.js',
 	'src/player/trash.js',

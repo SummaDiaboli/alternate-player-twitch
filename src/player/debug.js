@@ -7,8 +7,9 @@
 		let _streamToken = '';
 		let _adFreeStreamToken = '';
 		let _variantList = '';
+		// The report reason that opens the feedback page instead of the error page.
+		const feedbackReason = 'Feedback';
 		const _segmentListsString = [];
-		function insertFileDownloadLinks(formElement) {}
 		function showPage() {
 			try {
 				fullscreenMode.disable();
@@ -66,62 +67,38 @@
 				showForm(document, 'debug-message', true);
 			});
 		}
-		function showAndSendReport(report, sendBuffer) {
+		function showReport(report) {
 			showPage().then(document => {
-				let formElement;
-				if (report.terminationReason === 'ОТПРАВИТЬ ОТЗЫВ') {
-					formElement = document.getElementById('debug-feedback');
-				} else {
-					formElement = document.getElementById('debug-error');
-					insertFileDownloadLinks(formElement);
-				}
-				formElement.elements['debug-report'].value = JSON.stringify(report);
+				const githubReport = TW5.player.githubReport;
+				const isFeedback = report.terminationReason === feedbackReason;
+				const formElement = document.getElementById(isFeedback ? 'debug-feedback' : 'debug-error');
+				const debugData = githubReport.formatDebugData(report);
+				formElement.elements['debug-report'].value = debugData;
 				showForm(document, formElement.id, true);
 				document.addEventListener('reset', event => {
 					event.preventDefault();
-					window.location.reload(true);
+					window.location.reload();
 				});
-				let request, data, code;
 				document.addEventListener('submit', event => {
 					event.preventDefault();
-					if (event.target.id === 'debug-sending') {
-						code = 200;
-						request.abort();
-						return;
-					}
-					document.getElementById('debug-send-progress').value = 0;
-					showForm(document, 'debug-sending', false);
-					code = 0;
-					if (!request) {
-						request = new XMLHttpRequest();
-						request.upload.addEventListener('progress', event => {
-							document.getElementById('debug-send-progress').value = event.loaded / event.total;
-						});
-						request.addEventListener('load', () => {
-							code = request.status;
-						});
-						request.addEventListener('loadend', () => {
-							if (code >= 200 && code <= 299) {
-								window.location.reload(true);
-							} else if (code === 474) {
-								showForm2('debug-browser-outdated', true);
-							} else if (code >= 400 && code <= 499) {
-								showForm(document, 'debug-version-outdated', true);
-							} else {
-								showForm(document, 'debug-send-failure', true);
-							}
-						});
-						data = new FormData(formElement);
-						if (sendBuffer) {
-							data.append('debug-transport-stream-0', new Blob([ sendBuffer ], {
-								type: 'video/mp2t'
-							}));
-						}
-					}
-					//! This request sends a crash report or user feedback to the extension developer. The user can
-					//! view the contents of report and refuse to send it. See https://coolcmd.github.io/privacy.html
-									request.open('POST', 'http://r90354g8.beget.tech/tw5/report3.php');
-					request.send(data);
+					const issueUrl = githubReport.buildIssueUrl({
+						isFeedback,
+						reason: isFeedback ? '' : report.terminationReason,
+						message: formElement.elements['debug-message'].value,
+						version: extensionVersion,
+						userAgent: navigator.userAgent
+					});
+					// The report page is the focused frame after the click, so it copies and opens the issue itself.
+					const frameWindow = document.defaultView;
+					frameWindow.navigator.clipboard.writeText(debugData).then(() => {
+						showForm(document, 'debug-copied', false);
+					}, () => {
+						// Copying failed: show the debug data selected, ready to copy by hand.
+						const reportElement = formElement.elements['debug-report'];
+						reportElement.previousElementSibling.checked = true;
+						reportElement.select();
+					});
+					frameWindow.open(issueUrl, '_blank', 'noopener');
 				});
 			});
 		}
@@ -208,9 +185,9 @@
 				return settingsObject2;
 			} catch (_) {}
 		}
-		function createShowAndSendReport(finishReason, sendBuffer) {
+		function collectAndShowReport(finishReason) {
 			detectCpuAndMemory(processorAndRam => {
-				showAndSendReport({
+				showReport({
 					terminationReason: finishReason,
 					extensionVersion3: extensionVersion,
 					daredevil: navigator.userAgent,
@@ -253,7 +230,7 @@
 					variantList: compactList(_variantList),
 					segmentLists: _segmentListsString.map(compactList),
 					logReport: log.getReportData()
-				}, sendBuffer);
+				});
 			});
 		}
 		function finishAndShowMessage(messageCode, linkCode, linkUrl) {
@@ -264,7 +241,7 @@
 			}
 			throw void 0;
 		}
-		function finishAndSendReport(finishReason, sendBuffer) {
+		function finishAndSendReport(finishReason) {
 			if (!globalIsWorkFinished) {
 				console.error(finishReason);
 				finishReason = clampStringLength(String(finishReason), maxReportStringLength);
@@ -276,7 +253,7 @@
 					globalQueue.showState();
 				} catch (_) {}
 				finishWork(false);
-				createShowAndSendReport(finishReason, sendBuffer);
+				collectAndShowReport(finishReason);
 			}
 			throw void 0;
 		}
@@ -285,7 +262,7 @@
 		}
 		function finishAndSendFeedback() {
 			try {
-				finishAndSendReport('ОТПРАВИТЬ ОТЗЫВ');
+				finishAndSendReport(feedbackReason);
 			} catch (_) {}
 		}
 		return {

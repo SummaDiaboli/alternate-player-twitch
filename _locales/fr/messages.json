@@ -741,77 +741,30 @@
 	"A0683": {
 		"message": "Lorsque la chaîne que vous regardez lance un raid vers une autre chaîne, le lecteur bascule vers la chaîne cible. Nécessite le chargement du panneau de chat."
 	},
-	"F0700": {
-		"message": "Envoyer un message au développeur de l'extension <cite>Alternate Player for Twitch.tv</cite>",
-		"description": "Title of the feedback form."
-	},
 	"F0701": {
 		"message": "Si vous souhaitez signaler un problème de lecture, lancez d'abord le lecteur standard de Twitch.tv (rechargez cette page, puis cliquez sur le titre de la diffusion dans le coin supérieur gauche). Si le problème persiste, il est inutile de le signaler. Le développeur de l'extension <cite>Alternate Player for Twitch.tv</cite> n'est pas affilié aux propriétaires de <cite>Twitch.tv</cite> et ne peut pas agir sur le fonctionnement de leur site Web ni sur la qualité des diffusions."
 	},
 	"F0702": {
 		"message": "Que souhaitez-vous signaler ? Veuillez écrire en détail : les phrases « le chat ne fonctionne pas » et « la vidéo n'est pas fluide » sont inutiles. Si vous trouvez un problème, indiquez les étapes qui me ​permettront de le reproduire sur mon ordinateur. Si vous souhaitez ajouter une fonctionnalité à l'extension, expliquez ses avantages."
 	},
-	"F0703": {
-		"message": "Vous pouvez indiquer votre adresse e-mail afin que le développeur puisse vous répondre (par exemple pour demander plus d'informations, ce qui arrive assez souvent). Si vous ne souhaitez pas communiquer votre adresse, laissez ce champ vide."
-	},
-	"F0704": {
-		"message": "Les données de débogage seront envoyées avec le texte que vous avez saisi."
-	},
 	"F0705": {
 		"message": "Afficher les données de débogage"
-	},
-	"F0706": {
-		"message": "Politique de confidentialité"
-	},
-	"F0707": {
-		"message": "Envoyer",
-		"description": "Button to send data."
-	},
-	"F0708": {
-		"message": "Envoyer un rapport d'erreur au développeur de l'extension <cite>Alternate Player for Twitch.tv</cite>",
-		"description": "Title of the error report form."
 	},
 	"F0710": {
 		"message": "<strong>Vérifiez que vous utilisez la dernière version de l'extension.</strong> De plus, ne désactivez pas les mises à jour du navigateur : les nouvelles versions améliorent constamment la lecture vidéo. Des erreurs fréquentes peuvent être causées par une mauvaise configuration du matériel ou des logiciels (commencez par vérifier les paramètres du navigateur)."
 	},
-	"F0712": {
-		"message": "Une erreur s'est produite dans l'extension. Veuillez envoyer les données de débogage au développeur de l'extension afin qu'il puisse corriger cette erreur. Si nécessaire, quelques secondes de la vidéo seront ajoutées aux données de débogage."
-	},
 	"F0715": {
 		"message": "Si vous connaissez la cause ou la suite d'actions ayant conduit à l'erreur, décrivez-les brièvement."
-	},
-	"F0717": {
-		"message": "Envoi des données",
-		"description": "The <progress> element next to this text shows sending progress."
 	},
 	"F0718": {
 		"message": "Annuler",
 		"description": "Button to cancel or interrupt data sending."
-	},
-	"F0719": {
-		"message": "Échec de l'envoi des données <b>:(</b>"
-	},
-	"F0720": {
-		"message": "Réessayer",
-		"description": "Button to resend data."
-	},
-	"F0723": {
-		"message": "Si la traduction anglaise est incorrecte ou manquante, veuillez indiquer la version correcte ci-dessous. Vous pouvez également <a href='https://coolcmd.github.io/tw5/translate.html' target='_blank' rel='noopener noreferrer'>le faire vous-même</a>, sans l'aide du développeur de l'extension."
 	},
 	"F0726": {
 		"message": "Le chat intégré est développé par Twitch.tv. L'extension se contente de l'insérer dans son lecteur. Ce chat présente certaines limites par rapport à la version utilisée sur le site Twitch.tv. Les serveurs qui hébergent le chat peuvent cesser de fonctionner pour des raisons indépendantes de la volonté du développeur de l'extension. Cela arrive relativement rarement (du moins dans ma ville)."
 	},
 	"F0727": {
 		"message": "L'extension, et surtout le chat, peut être perturbée par : les paramètres du navigateur (cookies), d'autres extensions de navigateur, les bloqueurs de publicités, les pare-feu et les antivirus. Pour diagnostiquer un problème, essayez de désactiver temporairement tous ces éléments."
-	},
-	"F0728": {
-		"message": "<b>Si vous ne recevez pas de réponse depuis longtemps, cherchez dans vos courriers indésirables le message portant l'objet « Alternate Player for Twitch.tv ».</b>"
-	},
-	"F0729": {
-		"message": "Les données ont été refusées. La version de l'extension installée est obsolète ! Veuillez mettre à jour l'extension."
-	},
-	"F0730": {
-		"message": "Les données ont été refusées. Votre navigateur n'est plus pris en charge par l'extension ! Veuillez mettre à jour votre navigateur ou supprimer l'extension."
 	},
 	"J0731": {
 		"message": "Regarder cette diffusion sur le site Twitch.tv"
@@ -1311,5 +1264,29 @@
 	},
 	"F1633": {
 		"message": "<ul><li>Regardez jusqu’à quatre streams côte à côte. Affichez un stream en grand et les autres en petit, changez de disposition depuis la barre en bas et choisissez les streams que vous entendez.<li>Les pubs sont de nouveau masquées. Pendant une pub, vous continuez à regarder en qualité réduite, et le lecteur vous indique quand une pub ne peut pas être évitée et qu’il attend sa fin.<li>Moins d’interruptions quand un stream revient en pleine qualité après une pub.<li>Si un stream s’arrête à cause d’une erreur de lecture, le lecteur le relance pour vous.<li>Image plus nette sur les streams qui proposent une meilleure qualité.<li>Le chat peut afficher les emotes BetterTTV quand FrankerFaceZ n’est pas installé.<li>Le lecteur vous prévient quand une nouvelle version est disponible.</ul>"
+	},
+	"F1634": {
+		"message": "Signaler sur GitHub",
+		"description": "Button on the error and feedback pages. Opens a new GitHub issue."
+	},
+	"F1635": {
+		"message": "Une erreur s’est produite dans le lecteur",
+		"description": "Heading of the page shown when an error stops the player."
+	},
+	"F1636": {
+		"message": "<strong>Les données de débogage sont copiées.</strong> Collez-les à la fin du ticket sur GitHub (Ctrl+V), relisez-les, puis envoyez le ticket. Les tickets sur GitHub sont publics : le lecteur n’y met donc ni vos jetons Twitch ni votre adresse IP.",
+		"description": "Shown after the GitHub issue opens. HTML allowed."
+	},
+	"F1637": {
+		"message": "Recharger le lecteur",
+		"description": "Button that reloads the player page."
+	},
+	"F1638": {
+		"message": "Signaler un problème ou proposer une idée",
+		"description": "Heading of the feedback page."
+	},
+	"F1639": {
+		"message": "Le bouton ouvre un nouveau ticket sur GitHub avec les informations déjà remplies et copie les données de débogage pour que vous les colliez dedans. Rien n’est envoyé tant que vous n’avez pas envoyé le ticket vous-même.",
+		"description": "Explains the Report on GitHub button."
 	}
 }

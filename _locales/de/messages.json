@@ -741,77 +741,30 @@
 	"A0683": {
 		"message": "Wenn der Kanal, den Sie ansehen, einen Raid auf einen anderen Kanal startet, wird der Player auf das Ziel des Raids umgestellt. Dazu muss der Chat geladen sein."
 	},
-	"F0700": {
-		"message": "Nachricht an den Entwickler der Erweiterung <cite>Alternate Player for Twitch.tv</cite> senden",
-		"description": "Title of the feedback form."
-	},
 	"F0701": {
 		"message": "Wenn Sie ein Wiedergabeproblem melden möchten, starten Sie zuerst den Standard-Player von Twitch.tv (laden Sie diese Seite neu und klicken Sie dann oben links auf den Titel der Übertragung). Wenn das Problem dann weiterhin besteht, müssen Sie es nicht melden. Der Entwickler der Erweiterung <cite>Alternate Player for Twitch.tv</cite> steht in keiner Verbindung zu den Betreibern von <cite>Twitch.tv</cite> und kann weder die Funktion deren Website noch die Qualität der Übertragungen beeinflussen."
 	},
 	"F0702": {
 		"message": "Was möchten Sie melden? Bitte schreiben Sie ausführlich; die Sätze „Chat funktioniert nicht“ und „Video läuft nicht flüssig“ sind nutzlos. Wenn Sie ein Problem gefunden haben, geben Sie bitte die Schritte an, mit denen ich es auf meinem Computer nachstellen kann. Wenn Sie der Erweiterung eine neue Funktion hinzufügen möchten, erklären Sie deren Nutzen."
 	},
-	"F0703": {
-		"message": "Sie können Ihre E-Mail-Adresse eingeben, damit der Entwickler Ihnen antworten kann (z. B. um weitere Informationen anzufordern, was recht häufig vorkommt). Wenn Sie Ihre Adresse nicht angeben möchten, lassen Sie dieses Feld leer."
-	},
-	"F0704": {
-		"message": "Zusammen mit dem von Ihnen eingegebenen Text werden Debugging-Daten gesendet."
-	},
 	"F0705": {
 		"message": "Debugging-Daten anzeigen"
-	},
-	"F0706": {
-		"message": "Datenschutzerklärung"
-	},
-	"F0707": {
-		"message": "Senden",
-		"description": "Button to send data."
-	},
-	"F0708": {
-		"message": "Fehlerbericht an den Entwickler der Erweiterung <cite>Alternate Player for Twitch.tv</cite> senden",
-		"description": "Title of the error report form."
 	},
 	"F0710": {
 		"message": "<strong>Stellen Sie sicher, dass Sie die neueste Version der Erweiterung haben.</strong> Schalten Sie außerdem die Browser-Aktualisierung nicht ab: Neue Browser-Versionen verbessern ständig die Videowiedergabe. Häufige Fehler können durch eine falsche Konfiguration der Hardware oder Software verursacht werden (prüfen Sie zuerst die Browser-Einstellungen)."
 	},
-	"F0712": {
-		"message": "In der Erweiterung ist ein Fehler aufgetreten. Bitte senden Sie die Debugging-Daten an den Entwickler der Erweiterung, damit er diesen Fehler beheben kann. Falls nötig, werden einige Sekunden des Videos zu den Debugging-Daten hinzugefügt."
-	},
 	"F0715": {
 		"message": "Wenn Sie die Ursache oder die Abfolge Ihrer Schritte kennen, die zu dem Fehler geführt hat, beschreiben Sie diese kurz."
-	},
-	"F0717": {
-		"message": "Daten werden gesendet",
-		"description": "The <progress> element next to this text shows sending progress."
 	},
 	"F0718": {
 		"message": "Abbrechen",
 		"description": "Button to cancel or interrupt data sending."
-	},
-	"F0719": {
-		"message": "Daten konnten nicht gesendet werden <b>:(</b>"
-	},
-	"F0720": {
-		"message": "Erneut versuchen",
-		"description": "Button to resend data."
-	},
-	"F0723": {
-		"message": "Wenn die englische Übersetzung falsch oder unvollständig ist, schreiben Sie bitte unten die korrekte Version. Sie können es auch <a href='https://coolcmd.github.io/tw5/translate.html' target='_blank' rel='noopener noreferrer'>selbst tun</a>, ohne die Hilfe des Erweiterungsentwicklers."
 	},
 	"F0726": {
 		"message": "Der eingebettete Chat wird von Twitch.tv entwickelt. Die Erweiterung fügt den Chat nur in ihren Player ein. Im Vergleich zur Version auf der Website Twitch.tv hat dieser Chat einige Einschränkungen. Die Server, die den Chat bereitstellen, können aus Gründen, die der Entwickler der Erweiterung nicht beeinflussen kann, ausfallen. Das passiert relativ selten (zumindest in meiner Stadt)."
 	},
 	"F0727": {
 		"message": "Die Erweiterung, vor allem der Chat, kann durch Folgendes gestört werden: Browser-Einstellungen (Cookies), andere Browser-Erweiterungen, Werbeblocker, Firewalls, Antivirenprogramme. Um ein Problem zu diagnostizieren, versuchen Sie, alle genannten Punkte vorübergehend zu deaktivieren."
-	},
-	"F0728": {
-		"message": "<b>Wenn Sie lange Zeit keine Antwort erhalten, suchen Sie bitte im Spam-Ordner nach der E-Mail mit dem Betreff „Alternate Player for Twitch.tv“.</b>"
-	},
-	"F0729": {
-		"message": "Die Daten wurden abgelehnt. Die Version der installierten Erweiterung ist veraltet! Bitte aktualisieren Sie die Erweiterung."
-	},
-	"F0730": {
-		"message": "Die Daten wurden abgelehnt. Ihr Browser wird von der Erweiterung nicht mehr unterstützt! Bitte aktualisieren Sie Ihren Browser oder entfernen Sie die Erweiterung."
 	},
 	"J0731": {
 		"message": "Diese Übertragung auf der Website Twitch.tv ansehen"
@@ -1311,5 +1264,29 @@
 	},
 	"F1633": {
 		"message": "<ul><li>Schau bis zu vier Streams nebeneinander. Mach einen Stream groß und die anderen klein, wechsle das Layout über die Leiste unten und wähle, welche Streams du hörst.<li>Werbung wird wieder ausgeblendet. Während der Werbung schaust du in niedrigerer Qualität weiter, und der Player sagt dir, wenn sich eine Werbung nicht umgehen lässt und er auf ihr Ende wartet.<li>Seltener Unterbrechungen, wenn ein Stream nach der Werbung zur vollen Qualität zurückkehrt.<li>Wenn ein Stream mit einem Wiedergabefehler stoppt, startet der Player ihn für dich neu.<li>Schärferes Bild bei Streams, die eine höhere Qualität anbieten.<li>Der Chat kann BetterTTV-Emotes zeigen, wenn FrankerFaceZ nicht installiert ist.<li>Der Player sagt dir, wenn eine neue Version verfügbar ist.</ul>"
+	},
+	"F1634": {
+		"message": "Auf GitHub melden",
+		"description": "Button on the error and feedback pages. Opens a new GitHub issue."
+	},
+	"F1635": {
+		"message": "Im Player ist ein Fehler aufgetreten",
+		"description": "Heading of the page shown when an error stops the player."
+	},
+	"F1636": {
+		"message": "<strong>Die Debug-Daten wurden kopiert.</strong> Füge sie am Ende des Issues auf GitHub ein (Strg+V), sieh sie dir an und sende das Issue dann ab. Issues auf GitHub sind öffentlich, deshalb lässt der Player deine Twitch-Tokens und deine IP-Adresse weg.",
+		"description": "Shown after the GitHub issue opens. HTML allowed."
+	},
+	"F1637": {
+		"message": "Player neu laden",
+		"description": "Button that reloads the player page."
+	},
+	"F1638": {
+		"message": "Ein Problem melden oder eine Idee vorschlagen",
+		"description": "Heading of the feedback page."
+	},
+	"F1639": {
+		"message": "Die Schaltfläche öffnet ein neues Issue auf GitHub mit bereits ausgefüllten Angaben und kopiert die Debug-Daten, damit du sie dort einfügen kannst. Es wird nichts gesendet, bis du das Issue selbst absendest.",
+		"description": "Explains the Report on GitHub button."
 	}
 }

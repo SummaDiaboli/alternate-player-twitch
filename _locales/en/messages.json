@@ -741,77 +741,30 @@
 	"A0683": {
 		"message": "When the channel you are watching raids another channel, switch the player to the raid destination. Requires the chat panel to be loaded."
 	},
-	"F0700": {
-		"message": "Send message to developer of <cite>Alternate Player for Twitch.tv</cite> extension",
-		"description": "Title of the feedback form."
-	},
 	"F0701": {
 		"message": "If you want to report the playback issue, first start the standard Twitch.tv player (reload this page, then click the broadcast title in the upper left corner). If the issue stays, then you do not need to report it. The developer of the <cite>Alternate Player for Twitch.tv</cite> extension is not affiliated with the owners of <cite>Twitch.tv</cite> and cannot affect operation of their website and the quality of the broadcasts."
 	},
 	"F0702": {
 		"message": "What do you want to report? Please write in detail, the phrases “chat does not work” and “video is not smooth” are useless. If you find an issue, please provide the steps that will ​allow me to reproduce this issue on my computer. If you want to add the new feature to the extension, explain its benefits."
 	},
-	"F0703": {
-		"message": "You can enter your e-mail address, so that the developer can answer you (for example, request more information, which happens quite often). If you do not want to provide your address, leave this field blank."
-	},
-	"F0704": {
-		"message": "Along with the text you entered, the debug data will be sent."
-	},
 	"F0705": {
 		"message": "Show debug data"
-	},
-	"F0706": {
-		"message": "Privacy policy"
-	},
-	"F0707": {
-		"message": "Send",
-		"description": "Button to send data."
-	},
-	"F0708": {
-		"message": "Send error report to developer of <cite>Alternate Player for Twitch.tv</cite> extension",
-		"description": "Title of the error report form."
 	},
 	"F0710": {
 		"message": "<strong>Make sure you have the latest version of the extension.</strong> Also, do not turn off the browser update: new browser versions are constantly improving the video playback. The frequent occurrence of errors can be caused by incorrect configuration of the hardware or software (first check the web browser settings)."
 	},
-	"F0712": {
-		"message": "An error occurred in the extension. Please send debug data to the developer of the extension, so he could fix this error. If necessary, a few seconds of the video will be added to the debug data."
-	},
 	"F0715": {
 		"message": "If you know the cause or sequence of your actions that led to the error, then briefly describe them."
-	},
-	"F0717": {
-		"message": "Sending data",
-		"description": "The <progress> element next to this text shows sending progress."
 	},
 	"F0718": {
 		"message": "Cancel",
 		"description": "Button to cancel or interrupt data sending."
-	},
-	"F0719": {
-		"message": "Fail to send data <b>:(</b>"
-	},
-	"F0720": {
-		"message": "Try again",
-		"description": "Button to resend data."
-	},
-	"F0723": {
-		"message": "In case of incorrect or missing English translation, please write the correct variant below. You can also <a href='https://coolcmd.github.io/tw5/translate.html' target='_blank' rel='noopener noreferrer'>do it yourself</a>, without the help of extension developer."
 	},
 	"F0726": {
 		"message": "Embedded chat is developed by Twitch.tv. The extension just inserts the chat into its player. This chat has some limitations compared to the version used on the Twitch.tv website. Servers that serve the chat can stop working for reasons beyond the control of the extension developer. This happens relatively rarely (at least in my city)."
 	},
 	"F0727": {
 		"message": "The extension, mostly chat, can be broken by: browser settings (cookies), other browser extensions, ad blockers, firewalls, antiviruses. To diagnose a problem, try temporarily turning off all of the above."
-	},
-	"F0728": {
-		"message": "<b>If you do not receive the reply for a long time, try searching in spam the mail with the subject “Alternate Player for Twitch.tv”.</b>"
-	},
-	"F0729": {
-		"message": "The data has been rejected. The version of the installed extension is outdated! Please update the extension."
-	},
-	"F0730": {
-		"message": "The data has been rejected. Your browser is no longer supported by the extension! Please update your browser or remove the extension."
 	},
 	"J0731": {
 		"message": "Watch this broadcast on Twitch.tv website"
@@ -1342,5 +1295,29 @@
 	"F1633": {
 		"message": "<ul><li>Watch up to four streams side by side. Make one stream big and the others small, switch the layout from the bar at the bottom, and choose which streams you hear.<li>Ads are hidden again. During an ad you keep watching in lower quality, and the player tells you when there is no way around an ad and it is waiting for it to end.<li>Fewer stops when a stream goes back to full quality after an ad.<li>If a stream stops with a playback error, the player restarts it for you.<li>Sharper picture on streams that offer higher quality.<li>Chat can show BetterTTV emotes when FrankerFaceZ is not installed.<li>The player tells you when a new version is available.</ul>",
 		"description": "News item. Plain words about what viewers notice, no technical terms."
+	},
+	"F1634": {
+		"message": "Report on GitHub",
+		"description": "Button on the error and feedback pages. Opens a new GitHub issue."
+	},
+	"F1635": {
+		"message": "Something went wrong in the player",
+		"description": "Heading of the page shown when an error stops the player."
+	},
+	"F1636": {
+		"message": "<strong>The debug data is copied.</strong> Paste it at the end of the issue on GitHub (Ctrl+V), look it over, then submit the issue. Issues on GitHub are public, so the player leaves out your Twitch tokens and IP address.",
+		"description": "Shown after the GitHub issue opens. HTML allowed."
+	},
+	"F1637": {
+		"message": "Reload the player",
+		"description": "Button that reloads the player page."
+	},
+	"F1638": {
+		"message": "Report a problem or suggest an idea",
+		"description": "Heading of the feedback page."
+	},
+	"F1639": {
+		"message": "The button opens a new issue on GitHub with the details filled in, and copies the debug data for you to paste into it. Nothing is sent until you submit the issue yourself.",
+		"description": "Explains the Report on GitHub button."
 	}
 }
