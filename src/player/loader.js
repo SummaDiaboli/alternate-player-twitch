@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, isNonEmptyString, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
@@ -7,6 +6,26 @@ import { Twitch, converterModule, stats } from './app.js';
 import { processingAwaitingLoad, processingLoaded, processingLoading, responseCode, variantChangeState } from './constants.js';
 import { globalQueue } from './segmentQueue.js';
 import { cancelPromise } from './utils.js';
+
+/**
+ * An XMLHttpRequest carrying what the loader needs to retry it and settle its promise.
+ * @typedef {XMLHttpRequest & {
+ * 	_method: string,
+ * 	_url: string,
+ * 	_maxDuration: number,
+ * 	_headers: Record<string, string> | null,
+ * 	_body: string | URLSearchParams | null,
+ * 	_name: string,
+ * 	_shouldLog: boolean,
+ * 	_dataType: 'none' | 'text' | 'json' | number,
+ * 	_attemptsLeft: number,
+ * 	_requestSentAt: number,
+ * 	_responseWaitTimeout: number,
+ * 	_resolveCallback: (value?: any) => void,
+ * 	_rejectCallback: (reason: any) => void,
+ * 	_promiseCancellation?: cancelPromise,
+ * }} LoaderRequest
+ */
 
 export function createLoader() {
 	const MAX_ATTEMPTS = 2;
@@ -31,7 +50,7 @@ export function createLoader() {
 		}
 		log.logInfo(`[Loader] ${method} ${title} within ${log.F0(maxDuration)}ms`);
 		Twitch.checkUrlAvailability(address);
-		const request = new XMLHttpRequest();
+		const request = /** @type {LoaderRequest} */ (new XMLHttpRequest());
 		request._method = method;
 		request._url = address;
 		request._maxDuration = maxDuration;
@@ -221,7 +240,7 @@ export function createLoader() {
 		}).catch(wrapErrors(reasonValue => {
 			if (typeof reasonValue == 'string' && segment.processingCount === processingLoading) {
 				assert(globalQueue.includes(segment));
-				handleSegmentLoadFailure(reasonValue.reasonText === responseCode + 404 || reasonValue.reasonText === responseCode + 410 ? null : segment);
+				handleSegmentLoadFailure(segment);
 				assert(!globalQueue.includes(segment));
 				loadNextSegment();
 			} else if (reasonValue === cancelPromise.reason) {

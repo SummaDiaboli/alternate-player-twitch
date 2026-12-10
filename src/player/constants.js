@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 // Values shared by the player modules.
 
 export const extensionVersion = chrome.runtime.getManifest().version;

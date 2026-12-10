@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, wrapErrors } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { settings } from '../shared/settings.js';
@@ -41,20 +40,23 @@ export function createTheme() {
 		handleThemePresetChange();
 		applyUiSize();
 	}
+	function getColorButtons() {
+		return /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll(colorButtonSelector));
+	}
 	function updateSettingsWindow() {
-		for (const buttonElement of document.querySelectorAll(colorButtonSelector)) {
+		for (const buttonElement of getColorButtons()) {
 			buttonElement.value = settings.get(getColorSettingName(buttonElement));
 		}
 		_opacityInfo.update();
 	}
 	function updateStyles() {
 		const style = document.documentElement.style;
-		for (const buttonElement of document.querySelectorAll(colorButtonSelector)) {
+		for (const buttonElement of getColorButtons()) {
 			style.setProperty(`--${buttonElement.id}`, Number.parseInt(buttonElement.value.slice(1, 3), 16) + ',' + Number.parseInt(buttonElement.value.slice(3, 5), 16) + ',' + Number.parseInt(buttonElement.value.slice(5, 7), 16));
 		}
 		const opacity = round(1 - settings.get('opacityValue') / 100, 2);
-		style.setProperty('--opacity', opacity);
-		style.setProperty('--window-opacity', limit(opacity, .85, 1));
+		style.setProperty('--opacity', String(opacity));
+		style.setProperty('--window-opacity', String(limit(opacity, .85, 1)));
 	}
 	function applyUiSize() {
 		document.documentElement.style.fontSize = `${16 * settings.get('uiSize') / 100}px`;

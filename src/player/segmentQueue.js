@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 // Segments waiting to be loaded, converted and played, and the fMP4 initialization segments they need.
 import { assert, bufferOverflow, isObject, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
@@ -51,7 +50,18 @@ export class segmentItem {
 
 segmentItem._number = 0;
 
-export const globalQueue = [];
+/**
+ * The playback queue: segments in playlist order, converted ones first.
+ * @typedef {segmentItem[] & {
+ * 	countConvertedSegments(): { quantity: number, duration: number },
+ * 	add(segment: segmentItem): segmentItem,
+ * 	remove(elementValue: segmentItem | number, quantity?: number): void,
+ * 	clear(): void,
+ * 	showState(): void,
+ * }} SegmentQueue
+ */
+
+export const globalQueue = /** @type {SegmentQueue} */ ([]);
 
 // Initialization segments by address. The main and backup (ad-time) playlists have different
 // init segments, so more than one can be in use around an ad break.

@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, element, thisNumber, wrapErrors } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
@@ -131,11 +130,9 @@ export function createStats() {
 			this._index = -1;
 			const fragmentElement = document.createDocumentFragment();
 			fragmentElement.appendChild(document.createElement('td')).className = 'analysis-min';
-			fragmentElement.appendChild(document.createElement('td')).textContent = ' < ';
-			fragmentElement.lastChild.className = 'stats-symbol';
+			appendSymbol(fragmentElement);
 			fragmentElement.appendChild(document.createElement('td')).className = 'analysis-average';
-			fragmentElement.appendChild(document.createElement('td')).textContent = ' < ';
-			fragmentElement.lastChild.className = 'stats-symbol';
+			appendSymbol(fragmentElement);
 			fragmentElement.appendChild(document.createElement('td')).className = 'analysis-max';
 			for (let yMarker = this._historyCount.length; --yMarker >= 0; ) {
 				fragmentElement.appendChild(document.createElement('td')).className = 'analysis-history stats-detailed';
@@ -371,10 +368,15 @@ export function createStats() {
 			_secondsAddedInfo.addNumber(secondsAddedCount);
 		}
 	}
+	function appendSymbol(rowElement) {
+		const cellElement = rowElement.appendChild(document.createElement('td'));
+		cellElement.textContent = ' < ';
+		cellElement.className = 'stats-symbol';
+	}
 	function originalSegmentReceived() {
 		++_sourceSegmentCount;
 		if (isWindowOpen()) {
-			document.getElementById('stats-original').textContent = _sourceSegmentCount;
+			document.getElementById('stats-original').textContent = String(_sourceSegmentCount);
 		}
 	}
 	function segmentRejected() {

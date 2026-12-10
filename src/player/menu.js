@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { element } from '../shared/helpers.js';
 import { events, windowModule } from './app.js';
 

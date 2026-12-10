@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { errorReporter, globalIsWorkFinished } from './state.js';
 
 // True in the content scripts on Twitch's pages, false on the extension's own pages.
@@ -111,11 +110,13 @@ export function clampStringLength(stringValue, maxLength) {
 	return stringValue.length <= maxLength ? stringValue : `${stringValue.slice(0, maxLength)}---8<---${stringValue.length - maxLength}`;
 }
 
+let isMobileDeviceResult;
+
 export function isMobileDevice() {
-	if (!isMobileDevice.hasOwnProperty('_result')) {
-		isMobileDevice._result = navigator.userAgentData ? navigator.userAgentData.mobile : navigator.userAgent.includes('Android');
+	if (isMobileDeviceResult === undefined) {
+		isMobileDeviceResult = navigator.userAgentData ? navigator.userAgentData.mobile : navigator.userAgent.includes('Android');
 	}
-	return isMobileDevice._result;
+	return isMobileDeviceResult;
 }
 
 export function element(elementValue) {

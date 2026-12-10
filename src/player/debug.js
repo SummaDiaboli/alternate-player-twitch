@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { clampStringLength, convertExceptionToString } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
@@ -172,7 +171,7 @@ export function createDebug() {
 		} catch (_) {}
 	}
 	function getConnectionParams() {
-		const connection = navigator.connection || {};
+		const connection = navigator.connection || /** @type {NetworkInformation} */ ({});
 		return {
 			online: navigator.onLine,
 			effectiveType: connection.effectiveType,
@@ -189,9 +188,7 @@ export function createDebug() {
 	}
 	function getDateSettings() {
 		try {
-			const settingsObject2 = new Intl.DateTimeFormat().resolvedOptions();
-			settingsObject2.timezoneOffset = new Date().getTimezoneOffset();
-			return settingsObject2;
+			return { ...new Intl.DateTimeFormat().resolvedOptions(), timezoneOffset: new Date().getTimezoneOffset() };
 		} catch (_) {}
 	}
 	function collectAndShowReport(finishReason) {

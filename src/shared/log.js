@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, clampStringLength, isContentScript, type } from './helpers.js';
 
 export const log = (() => {

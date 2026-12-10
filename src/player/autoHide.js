@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, element, leftButton, passiveHandler, wrapErrors } from '../shared/helpers.js';
 import { settings } from '../shared/settings.js';
 
@@ -46,7 +45,7 @@ export function createAutoHide() {
 		}
 	});
 	const handlePointerMovement = wrapErrors(({screenX, screenY, clientX, clientY}) => {
-		_autoHideElement.removeEventListener('pointermove', handlePointerMovement, passiveHandler);
+		_autoHideElement.removeEventListener('pointermove', handlePointerMovement);
 		setTimeout(interceptPointerMovement, MIN_MOVE_INTERVAL);
 		if ((_screenX !== screenX || _screenY !== screenY) && (_clientX !== clientX || _clientY !== clientY) && (Math.abs(_clientX - clientX) >= movementThreshold || Math.abs(_clientY - clientY) >= movementThreshold) && performance.now() >= _hideUntilMs) {
 			show();

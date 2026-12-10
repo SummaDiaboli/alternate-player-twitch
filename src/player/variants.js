@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, clampStringLength, convertExceptionToString, isNonEmptyString, thisNumber, wrapErrors } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
@@ -37,6 +36,14 @@ export function createVariants() {
 		}
 		isRunning() {
 			return this._promiseCancellation !== null;
+		}
+		// Each kind of list handles a finished update (returning the delay before the next one in ms)
+		// and a failed one.
+		_segmentListUpdated(isShortenedInterval) {
+			throw new Error('Not implemented');
+		}
+		_listNotUpdated(promiseCancellation, reasonText) {
+			throw new Error('Not implemented');
 		}
 		// Whether this list's segments are going to the player right now. Debug snapshots and the
 		// stats panel only follow the list that is feeding playback.

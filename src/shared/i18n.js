@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, element, isNonEmptyString } from './helpers.js';
 import { log } from './log.js';
 import { setI18n } from './messages.js';

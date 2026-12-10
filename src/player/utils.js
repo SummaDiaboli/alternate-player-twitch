@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 // Small helpers shared by the player modules: numbers, volume and cancellable waits.
 import { assert, isNonEmptyString, isObject, maxAmplifiedVolume, maxVolume } from '../shared/helpers.js';
 import { settings } from '../shared/settings.js';
@@ -62,6 +61,7 @@ export class cancelPromise {
 
 cancelPromise.reason = new Error('PROMISE_CANCELED');
 
+/** @returns {Promise<void>} */
 export function wait(promiseCancellation, milliseconds) {
 	if (promiseCancellation && promiseCancellation.isCancelled) {
 		return Promise.reject(cancelPromise.reason);

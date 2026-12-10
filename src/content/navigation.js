@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { createGqlRequestBody, getPlayerUrl, isObject, leftButton, twitchClientId } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
@@ -65,6 +64,9 @@ export function createNavigation(pageState) {
 		}
 	}
 
+	// The unique_id cookie match, read once: undefined until then, null when there is none.
+	let deviceIdMatch;
+
 	function sendRequest() {
 		log.logOk(`[content.js] Sending request for channel ${globalChannelCode}`);
 		globalRequest = new XMLHttpRequest();
@@ -75,11 +77,11 @@ export function createNavigation(pageState) {
 		globalRequest.setRequestHeader('Accept-Language', 'en-US');
 		globalRequest.setRequestHeader('Client-ID', twitchClientId);
 		globalRequest.setRequestHeader('Content-Type', 'text/plain; charset=UTF-8');
-		if (sendRequest._deviceIdString === void 0) {
-			sendRequest._deviceIdString = document.cookie.match(/(?:^|;[ \t]?)unique_id=([^;]+)/);
+		if (deviceIdMatch === void 0) {
+			deviceIdMatch = document.cookie.match(/(?:^|;[ \t]?)unique_id=([^;]+)/);
 		}
-		if (sendRequest._deviceIdString) {
-			globalRequest.setRequestHeader('X-Device-ID', sendRequest._deviceIdString[1]);
+		if (deviceIdMatch) {
+			globalRequest.setRequestHeader('X-Device-ID', deviceIdMatch[1]);
 		}
 		globalRequest.send(createGqlRequestBody(`query($login: String!) {
 				user(login: $login) {
@@ -193,6 +195,8 @@ export function createNavigation(pageState) {
 		getOurButton().classList.toggle('tw5-forbidden', !settings.get('isAutoRedirectAllowed'));
 	}
 
+	/** @returns {{ elementRef: Element, method2: InsertPosition } | undefined} */
+	/** @returns {{ elementRef: Element, method2: InsertPosition } | undefined} */
 	function getButtonSpot() {
 		if (globalParsedAddress.isMobileVersion) {
 			const mobileMenuElement = document.querySelector('.mw-top-nav__menu');
@@ -373,7 +377,7 @@ export function createNavigation(pageState) {
 		buttonElement.addEventListener('click', handleOurPlayerLaunch);
 		buttonElement.addEventListener('contextmenu', handleAutoRedirectToggle);
 		if (!globalParsedAddress.isMobileVersion && !settings.get('isAutoRedirectDetected')) {
-			buttonElement.parentNode.classList.add('tw5-help');
+			buttonElement.parentElement.classList.add('tw5-help');
 			buttonElement.parentNode.addEventListener('mouseover', handleHelpClose);
 			buttonElement.parentNode.addEventListener('touchstart', handleHelpClose, {
 				passive: false

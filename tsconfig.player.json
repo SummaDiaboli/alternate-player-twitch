@@ -9,6 +9,7 @@
   },
   "include": [
     "src/shared/*.js",
+    "src/shared/*.d.ts",
     "src/player/*.js",
     "src/entries/player.js"
   ]

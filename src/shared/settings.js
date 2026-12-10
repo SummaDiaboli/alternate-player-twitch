@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, autoTune, bottomSide, chatHidden, chatPanel, chatUnloaded, element, isContentScript, isMobileDevice, isNonEmptyString, isObject, leftSide, maxAmplifiedVolume, maxBufferSize, maxBufferStretch, maxRepeatDuration, maxSettingValue, maxVolume, minBufferSize, minBufferStretch, minRepeatDuration, minSettingValue, minVolume, rightSide, topSide, wrapErrors, writeTextToLocalFile } from './helpers.js';
 import { log } from './log.js';
 import { getMessageText } from './messages.js';
@@ -256,6 +255,7 @@ export const settings = (() => {
 	let _deferredSave = null;
 	let _isDeletionDeferred = false;
 	let _deferredLegacyKeys = [];
+	/** @returns {Promise<void>} */
 	function restore() {
 		log.logInfo('[Settings] Restoring settings');
 		// Saves a change still waiting when the page closes. Adding the same listener again does nothing.
@@ -383,7 +383,7 @@ export const settings = (() => {
 			save[name] = _settings[name].currentValue;
 		}
 		startSave(save, true);
-		window.location.reload(true);
+		window.location.reload();
 	}
 	function exportSettings() {
 		log.logOk('[Settings] Exporting settings');
@@ -417,7 +417,7 @@ export const settings = (() => {
 			log.logInfo(`[Settings] Settings read from file: ${reader.result}`);
 			let save;
 			try {
-				save = translateRestoredSettings(JSON.parse(reader.result));
+				save = translateRestoredSettings(JSON.parse(/** @type {string} */ (reader.result)));
 				if (!isObject(save)) {
 					throw 1;
 				}
@@ -443,7 +443,7 @@ export const settings = (() => {
 				save[name] = _settings[name].currentValue;
 			}
 			startSave(save, true);
-			window.location.reload(true);
+			window.location.reload();
 		}));
 		reader.readAsText(fromFileData);
 	}

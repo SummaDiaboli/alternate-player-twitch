@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { element, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
@@ -29,7 +28,7 @@ export function createAudioDevices() {
 				if (mediaDevice.kind === 'audiooutput') {
 					deviceCount++;
 					if (mediaDevice.deviceId && mediaDevice.label) {
-						actualDeviceCount += mediaDevice.deviceId !== defaultDevice && mediaDevice.deviceId !== COMMUNICATION_DEVICE;
+						actualDeviceCount += Number(mediaDevice.deviceId !== defaultDevice && mediaDevice.deviceId !== COMMUNICATION_DEVICE);
 						hasDefaultDevice = hasDefaultDevice || mediaDevice.deviceId === defaultDevice;
 						hasCurrentDevice = hasCurrentDevice || mediaDevice.deviceId === currentDeviceName;
 						hasSavedDevice = hasSavedDevice || mediaDevice.deviceId === savedDeviceName;

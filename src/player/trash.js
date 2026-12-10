@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { isMobileDevice, isObject, placeholder } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 

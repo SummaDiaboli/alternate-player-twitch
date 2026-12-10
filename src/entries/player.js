@@ -1,4 +1,3 @@
-// @ts-nocheck: enabled as this script is split into checked modules.
 // The player page: creates the player's modules, then starts playing the channel in the address.
 import { control, debug, events, listModule, notification, player, provide, splitModule, stats, themeModule, Twitch } from '../player/app.js';
 import { createAudioDevices } from '../player/audioDevices.js';

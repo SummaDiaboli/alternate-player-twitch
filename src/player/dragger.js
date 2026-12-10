@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, element, isNonEmptyString, leftButton, leftButtonPressed, passiveHandler, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { events, fullscreenMode } from './app.js';
@@ -91,8 +90,8 @@ export function createDragger() {
 			fullscreenMode.getElement().style.removeProperty('cursor');
 			fullscreenMode.getElement().classList.remove('drag-handle-intercept');
 			_params.draggedElement.classList.remove('drag-handle');
-			document.removeEventListener('pointermove', handlePointerMove, passiveHandler);
-			document.removeEventListener('pointerup', handlePointerUpAndCancel, passiveHandler);
+			document.removeEventListener('pointermove', handlePointerMove);
+			document.removeEventListener('pointerup', handlePointerUpAndCancel);
 			document.removeEventListener('pointercancel', handlePointerUpAndCancel);
 			events.removeHandler('focus-manager-state-changed', handleTabLeave);
 			_pointerId = NaN;

@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, isObject, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { debug, player, stats } from './app.js';

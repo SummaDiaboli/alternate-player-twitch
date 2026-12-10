@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, isObject } from '../shared/helpers.js';
 
 const workerSegmentFields = [

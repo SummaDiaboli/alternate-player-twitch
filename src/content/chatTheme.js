@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { chatThemeStorageKey } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 
@@ -11,11 +10,13 @@ export function createChatTheme() {
 		return document.documentElement && document.documentElement.classList.contains('tw-root--theme-dark') ? 'dark' : 'light';
 	}
 
+	let lastSavedTheme;
+
 	function saveThemeValue(themeValue) {
-		if (saveThemeValue.lastValue === themeValue) {
+		if (lastSavedTheme === themeValue) {
 			return;
 		}
-		saveThemeValue.lastValue = themeValue;
+		lastSavedTheme = themeValue;
 		document.cookie = `${cookieName}=${themeValue}; ${cookieAttributes}`;
 		chrome.storage.local.set({ [chatThemeStorageKey]: themeValue });
 		log.logOk(`[content.js] Twitch chat theme: ${themeValue}`);

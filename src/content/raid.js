@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { isNonEmptyString, leftButton, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 
@@ -42,7 +41,7 @@ export function createRaid(pageState) {
 			if (event.button !== leftButton) {
 				return;
 			}
-			const linkElement = event.target.closest('a[href^="http:"],a[href^="https:"],a[href]:not([href=""]):not([href^="#"]):not([href*=":"]):not([href$="/not-a-location"])');
+			const linkElement = /** @type {HTMLAnchorElement} */ (/** @type {Element} */ (event.target).closest('a[href^="http:"],a[href^="https:"],a[href]:not([href=""]):not([href^="#"]):not([href*=":"]):not([href$="/not-a-location"])'));
 			if (!linkElement) {
 				return;
 			}

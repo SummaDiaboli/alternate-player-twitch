@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 // The player's tab and its Twitch cookies, through the extension APIs.
 import { isObject, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
@@ -8,6 +7,7 @@ getCurrentTab.tabId = NaN;
 
 getCurrentTab.cookieStore = '';
 
+/** @returns {Promise<void>} */
 export function getCurrentTab() {
 	return new Promise(execute => {
 		chrome.tabs.getCurrent(wrapErrors(tab => {
@@ -41,6 +41,7 @@ export function getAllCookies(address) {
 	});
 }
 
+/** @returns {Promise<void>} */
 export function removeCookie(name, address) {
 	return new Promise(execute => {
 		chrome.cookies.remove({

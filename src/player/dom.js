@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 // Helpers for the player page's elements.
 import { assert, element, wrapErrors } from '../shared/helpers.js';
 import { getMessageText } from '../shared/messages.js';

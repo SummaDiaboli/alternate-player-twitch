@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { urlNoRedirect } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 

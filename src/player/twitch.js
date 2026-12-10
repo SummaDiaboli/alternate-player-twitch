@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, chatThemeStorageKey, createGqlRequestBody, getChatUrl, getPlayerUrl, isNonEmptyString, isObject, mergeGqlRequests, twitchClientId, urlNoRedirect, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
@@ -32,7 +31,7 @@ export function createTwitch() {
 	let _isSiteDarkTheme = false;
 	function isPlaybackPaused() {
 		const state = control.getState();
-		const mediaElement = document.getElementById('eye');
+		const mediaElement = /** @type {HTMLMediaElement} */ (document.getElementById('eye'));
 		return state === stoppedState || state === repeatState && !!mediaElement && mediaElement.paused;
 	}
 	function goToRaidChannel(channelCode) {
@@ -635,13 +634,13 @@ export function createTwitch() {
 				_isSiteDarkTheme = changes[chatThemeStorageKey].newValue === 'dark';
 			}
 		}));
-		return new Promise(resolve => chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => {
+		return /** @type {Promise<void>} */ (new Promise(resolve => chrome.storage.local.get(chatThemeStorageKey, wrapErrors(values => {
 			const themeValue = values[chatThemeStorageKey];
 			if (themeValue === 'dark' || themeValue === 'light') {
 				_isSiteDarkTheme = themeValue === 'dark';
 			}
 			resolve();
-		})));
+		}))));
 	}
 	function updateViewerAndChannelMetadata() {
 		assert(_channelId);
@@ -874,7 +873,7 @@ export function createTwitch() {
 			openAddressInNewTab(`https://clips.twitch.tv/create?${new URLSearchParams({
 				broadcastID: _streamId,
 				broadcasterLogin: _channelCode,
-				offsetSeconds: Math.ceil(positionNumber)
+				offsetSeconds: String(Math.ceil(positionNumber))
 			})}`);
 		}
 	}

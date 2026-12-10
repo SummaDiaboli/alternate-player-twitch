@@ -29,6 +29,11 @@ test('every first-party script is type checked by a tsconfig', () => {
 	assert.deepEqual(unchecked, []);
 });
 
+test('no first-party script turns type checking off', () => {
+	const unchecked = FIRST_PARTY_JS.filter(file => /@ts-nocheck/.test(readFileSync(file, 'utf8')));
+	assert.deepEqual(unchecked, []);
+});
+
 test('first-party scripts indent with tabs', () => {
 	const spaceIndented = FIRST_PARTY_JS.filter(file => /^ {2,}\S/m.test(readFileSync(file, 'utf8')));
 	assert.deepEqual(spaceIndented, []);

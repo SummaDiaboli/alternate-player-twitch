@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { assert, element, isNonEmptyString, leftButton, leftSide, maxVolume, middleButton, minVolume, rightSide, volumeDownKeyStep, volumeUpKeyStep, wrapErrors } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
@@ -104,16 +103,17 @@ export function createControls() {
 			notification.showButt();
 		}).catch(debug.exceptionCaught);
 	}
+	let isCopyingStreamUrl = false;
 	function copyStreamUrlToClipboard() {
-		if (copyStreamUrlToClipboard.isRunning) {
+		if (isCopyingStreamUrl) {
 			return;
 		}
-		copyStreamUrlToClipboard.isRunning = true;
+		isCopyingStreamUrl = true;
 		log.logOk('[Controls] Getting stream URL for copying');
 		Twitch.getAbsoluteOptionListUrl(null, true, false).then(resultText => {
 			log.logInfo('[Controls] Copying stream URL to clipboard');
 			return navigator.clipboard.writeText(resultText).then(() => {
-				copyStreamUrlToClipboard.isRunning = false;
+				isCopyingStreamUrl = false;
 				log.logInfo('[Controls] Clipboard copy completed');
 				control.stopWatchingStream();
 				notification.showHappiness();
@@ -121,7 +121,7 @@ export function createControls() {
 				throw `Error copying to clipboard: ${reasonValue}`;
 			});
 		}).catch(wrapErrors(reasonValue => {
-			copyStreamUrlToClipboard.isRunning = false;
+			isCopyingStreamUrl = false;
 			if (typeof reasonValue == 'string') {
 				log.logError(`[Controls] Error copying stream URL to clipboard: ${reasonValue}`);
 				notification.showButt();
@@ -300,7 +300,7 @@ export function createControls() {
 			break;
 
 		  case 'import-settings':
-			const elementRef = document.getElementById('settings-import-file-picker');
+			const elementRef = /** @type {HTMLInputElement} */ (document.getElementById('settings-import-file-picker'));
 			elementRef.value = '';
 			elementRef.click();
 			break;
@@ -582,9 +582,15 @@ export function createControls() {
 		assert(selectElement.value);
 		selectElement.addEventListener('change', handleLanguageChange);
 	}
+	function checkRadio(selector) {
+		/** @type {HTMLInputElement} */ (document.querySelector(selector)).checked = true;
+	}
+	function checkRadio(selector) {
+		/** @type {HTMLInputElement} */ (document.querySelector(selector)).checked = true;
+	}
 	function updateSettingsWindow() {
-		document.querySelector(`input[name="concurrent-loads"][value="${settings.get('concurrentLoadCount')}"]`).checked = true;
-		document.querySelector(`input[name="closed-chat-state-setting"][value="${settings.get('closedChatStateCode')}"]`).checked = true;
+		checkRadio(`input[name="concurrent-loads"][value="${settings.get('concurrentLoadCount')}"]`);
+		checkRadio(`input[name="closed-chat-state-setting"][value="${settings.get('closedChatStateCode')}"]`);
 		element('chat-url').selectedIndex = settings.get('isFullChat') ? 0 : settings.get('shouldDimChat') ? 2 : 1;
 		element('chat-extension').value = settings.get('preferredChatExtension');
 		element('scale-image').checked = settings.get('shouldScaleImage');
@@ -594,7 +600,7 @@ export function createControls() {
 		element('change-volume-with-wheel').value = settings.get('shouldChangeVolumeWithWheel') ? settings.get('wheelVolumeStep') : '';
 		const isAutoPosition = settings.get('isChatAutoPosition');
 		element('auto-chat-position').checked = isAutoPosition;
-		const sideElements = document.querySelectorAll('.chat-position input');
+		const sideElements = /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.chat-position input'));
 		if (isAutoPosition) {
 			const horizontalPosition = settings.get('chatHorizontalPosition');
 			const verticalPosition = settings.get('chatVerticalPosition');

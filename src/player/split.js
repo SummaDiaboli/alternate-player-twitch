@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { chatThemeStorageKey, element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, isObject, maxSplitChannels, parseChannelList, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
@@ -660,7 +659,7 @@ export function createSplit() {
 	}
 
 	function findTileAt(x, y) {
-		for (let node = document.elementFromPoint(x, y); node; node = node.parentNode) {
+		for (let node = /** @type {Node} */ (document.elementFromPoint(x, y)); node; node = node.parentNode) {
 			const tile = _tiles.find(candidate => candidate.element === node);
 			if (tile) {
 				return tile;
@@ -872,6 +871,8 @@ export function createSplit() {
 		return icon;
 	}
 	// Actions for the whole split view: [ action, icon, tooltip, handler ].
+	/** @type {[ string, string, string, () => void ][]} */
+	/** @type {[ string, string, string, () => void ][]} */
 	const toolbarActions = [
 		[ 'fullscreen', '#svg-fullscreen-false', 'A0511', () => {
 			if (_isFullscreen) {
@@ -1283,7 +1284,7 @@ export function createSplit() {
 			if (typeof applyVolume == 'function') {
 				applyVolume();
 			} else {
-				const mediaElement = document.getElementById('eye');
+				const mediaElement = /** @type {HTMLMediaElement} */ (document.getElementById('eye'));
 				if (mediaElement) {
 					mediaElement.muted = splitAudio.isMuted;
 				}
@@ -1300,7 +1301,7 @@ export function createSplit() {
 				fullscreenMode.setRemoteState(Boolean(event.data.enabled));
 			} else if (event.data.type === splitOpenSettingsMessage) {
 				// The button is hidden in split view; clicking it keeps the usual window handling.
-				const settingsButton = document.querySelector('[data-window-toggle="settings"]');
+				const settingsButton = /** @type {HTMLElement} */ (document.querySelector('[data-window-toggle="settings"]'));
 				if (settingsButton) {
 					settingsButton.click();
 				}

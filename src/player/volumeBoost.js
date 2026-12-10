@@ -1,4 +1,3 @@
-// @ts-nocheck: checked after the module split.
 import { maxVolume } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
