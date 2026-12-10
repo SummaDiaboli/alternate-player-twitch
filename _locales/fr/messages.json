@@ -1153,6 +1153,9 @@
 	"F1632": {
 		"message": "<strong>Une nouvelle version d’Alternate Player est disponible sur GitHub.</strong> Pour mettre à jour, récupérez les dernières modifications (git pull), puis rechargez l’extension sur la page chrome://extensions. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Voir les changements</a>"
 	},
+	"F1640": {
+		"message": "<ul><li>Signaler un problème ouvre maintenant un ticket sur GitHub avec les détails déjà remplis.<li>La fenêtre des statistiques affiche de nouveau la taille de l’image et le format vidéo sur tous les streams.<li>Le lecteur a été remis en ordre en coulisses. Si quelque chose fonctionne différemment, dites-le-nous.</ul>"
+	},
 	"F1633": {
 		"message": "<ul><li>Regardez jusqu’à quatre streams côte à côte. Affichez un stream en grand et les autres en petit, changez de disposition depuis la barre en bas et choisissez les streams que vous entendez.<li>Les pubs sont de nouveau masquées. Pendant une pub, vous continuez à regarder en qualité réduite, et le lecteur vous indique quand une pub ne peut pas être évitée et qu’il attend sa fin.<li>Moins d’interruptions quand un stream revient en pleine qualité après une pub.<li>Si un stream s’arrête à cause d’une erreur de lecture, le lecteur le relance pour vous.<li>Image plus nette sur les streams qui proposent une meilleure qualité.<li>Le chat peut afficher les emotes BetterTTV quand FrankerFaceZ n’est pas installé.<li>Le lecteur vous prévient quand une nouvelle version est disponible.</ul>"
 	},
