@@ -22,7 +22,6 @@
 		let _watchTrackingTimerId = 0;
 		let _isRaidHandled = false;
 		let _isSiteDarkTheme = false;
-		const chatThemeStorageKey = 'tw5ChatTheme';
 		function isPlaybackPaused() {
 			const state = control.getState();
 			const mediaElement = document.getElementById('eye');
@@ -141,7 +140,7 @@
 			}
 			const requestHeaders = {
 				'Accept-Language': 'en-US',
-				'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
+				'Client-ID': twitchClientId,
 				'Content-Type': 'text/plain; charset=UTF-8',
 				'X-Device-ID': deviceId
 			};
@@ -872,9 +871,6 @@
 				})}`);
 			}
 		}
-		function getAbsoluteSegmentListUrl(absoluteSegmentListUrl) {
-			return absoluteSegmentListUrl;
-		}
 		function sortVariantList(optionList) {
 			if (optionList.watchTrackingUrl) {
 				_viewTrackingUrl = optionList.watchTrackingUrl;
@@ -894,15 +890,13 @@
 			return optionList;
 		}
 		const handleChatMessage = wrapErrors((message, senderObject, replyCallback) => {
-			// console.log('[player.js] Message received:', message, 'Sender:', senderObject);
-			const isInsertRequest = message.requestText === 'ВставитьСторонниеРасширения' || message.requestText === 'InsertThirdPartyExtensions';
-			const isRaidRequest = message.requestText === 'Рейд' || message.requestText === 'Raid';
-			const isChatChannelRequest = message.requestText === 'ChatChannel';
+			const isInsertRequest = message.type === 'InsertThirdPartyExtensions';
+			const isRaidRequest = message.type === 'Raid';
+			const isChatChannelRequest = message.type === 'ChatChannel';
 			if (!isInsertRequest && !isRaidRequest && !isChatChannelRequest) {
 				return false;
 			}
 			if ((senderObject.tab ? senderObject.tab.id : chrome.tabs.TAB_ID_NONE) !== getCurrentTab.tabId) {
-				// console.log('[player.js] Tab ID mismatch, ignoring');
 				return false;
 			}
 			if (isRaidRequest || isChatChannelRequest) {
@@ -914,10 +908,6 @@
 				if (chrome.runtime.lastError) {
 					throw new Error(`Failed to get extension list: ${chrome.runtime.lastError.message}`);
 				}
-			//! Debug: log all extensions (enabled and disabled)
-				// console.log('[player.js] All extensions (enabled):', extensionsMap.filter(e => e.enabled).map(e => ({name: e.name, id: e.id})));
-				// console.log('[player.js] All extensions (disabled):', extensionsMap.filter(e => !e.enabled).map(e => ({name: e.name, id: e.id})));
-
 				//! Send to content script a list of known browser extensions that are currently installed and enabled in the browser.
 				//! These extensions will be loaded into <iframe>. See insertThirdPartyExtensions() in content.js.
 				//! Chrome itself cannot load installed extensions into another extension.
@@ -925,7 +915,6 @@
 							message.thirdPartyExtensions = '';
 				for (const extensionObject of extensionsMap) {
 					if (extensionObject.enabled) {
-						// console.log('[player.js] Checking extension:', extensionObject.name, extensionObject.id);
 						switch (extensionObject.id) {
 						  case /*! Chrome */ 'ajopnjidmegmdimjlfnijceegpefgped':
 						  case /*! Opera  */ 'deofbbdfofnmppcjbhjibgodpcdchjii':
@@ -972,7 +961,6 @@
 			getBackupOptionListUrls,
 			setBackupPlayerType,
 			useLoginForBackup,
-			getAbsoluteSegmentListUrl,
 			getChannelUrl,
 			checkUrlAvailability,
 			startCollectingStreamMetadata,

@@ -5,14 +5,14 @@
 // Chrome; it exists so JSDoc can describe the seams that cross scripts.
 
 /**
- * @typedef {'Raid' | 'ThisChannelIsAlreadyOpen' | 'InsertThirdPartyExtensions'} RuntimeMessageName
+ * @typedef {'Raid' | 'ChatChannel' | 'ThisChannelIsAlreadyOpen' | 'InsertThirdPartyExtensions'} RuntimeMessageName
  */
 
 /**
  * @typedef {object} RuntimeMessage
- * @property {RuntimeMessageName} [request]
- * @property {string} [requestText]
+ * @property {RuntimeMessageName} type
  * @property {string} [channelCode]
+ * @property {string} [channelName]
  */
 
 /**

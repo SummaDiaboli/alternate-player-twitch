@@ -3,16 +3,10 @@
 
 (function () {
 	const create = () => (() => {
-		let _sRequestFullscreen = 'requestFullscreen';
-		let _sExitFullscreen = 'exitFullscreen';
-		let _sFullscreenElement = 'fullscreenElement';
-		let _sFullscreenchange = 'fullscreenchange';
-		if (!document.exitFullscreen) {
-			_sRequestFullscreen = 'webkitRequestFullscreen';
-			_sExitFullscreen = 'webkitExitFullscreen';
-			_sFullscreenElement = 'webkitFullscreenElement';
-			_sFullscreenchange = 'webkitfullscreenchange';
-		}
+		const _sRequestFullscreen = 'requestFullscreen';
+		const _sExitFullscreen = 'exitFullscreen';
+		const _sFullscreenElement = 'fullscreenElement';
+		const _sFullscreenchange = 'fullscreenchange';
 		// In split view each stream is a player in an iframe: it asks the split view to go
 		// fullscreen, so the whole layout fills the screen, and follows the state it reports.
 		let _requestParentFullscreen = null;

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { read } from './harness.mjs';
+import { helperConstantsSource, read } from './harness.mjs';
 
 class ClassList {
 	constructor() { this.values = new Set(); }
@@ -65,6 +65,7 @@ function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extension://pl
 		}
 	});
 	context.window.window = context.window;
+	vm.runInContext(helperConstantsSource('chatThemeStorageKey'), context);
 	vm.runInContext(read('src/content/chatTheme.js'), context, { filename: 'src/content/chatTheme.js' });
 	vm.runInContext('TW5.content.chatTheme.create().start()', context);
 	return {

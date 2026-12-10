@@ -1,7 +1,5 @@
 'use strict';
 
-var ДЕЛАТЬ_ПЕРВЫЙ_КАДР_КЛЮЧЕВЫМ = получитьВерсиюДвижкаБраузера() < 50;
-
 var СОСТОЯНИЕ_СМЕНА_ВАРИАНТА = 9;
 
 function Проверить(пУсловие) {
@@ -10,91 +8,8 @@ function Проверить(пУсловие) {
 	}
 }
 
-function получитьВерсиюДвижкаБраузера() {
-	if (!получитьВерсиюДвижкаБраузера.hasOwnProperty('_чРезультат')) {
-		if (navigator.userAgentData) {
-			for (const {brand, version} of navigator.userAgentData.brands) {
-				if (brand === 'Chromium' || brand === 'Google Chrome') {
-					получитьВерсиюДвижкаБраузера._чРезультат = Number.parseInt(version, 10);
-					break;
-				}
-			}
-		}
-		if (!получитьВерсиюДвижкаБраузера._чРезультат) {
-			получитьВерсиюДвижкаБраузера._чРезультат = navigator.userAgent ? Number.parseInt(/Chrome\/(\d+)/.exec(navigator.userAgent)[1], 10) : 89;
-		}
-	}
-	return получитьВерсиюДвижкаБраузера._чРезультат;
-}
-
-function этоМобильноеУстройство() {
-	if (!этоМобильноеУстройство.hasOwnProperty('_лРезультат')) {
-		этоМобильноеУстройство._лРезультат = navigator.userAgentData ? navigator.userAgentData.mobile : navigator.userAgent.includes('Android');
-	}
-	return этоМобильноеУстройство._лРезультат;
-}
-
-if (получитьВерсиюДвижкаБраузера() < 58) {
-	Uint8Array.prototype.copyWithin = function(target, begin, end) {
-		target |= 0;
-		begin |= 0;
-		end |= 0;
-		var c = end - begin | 0;
-		if ((c | 0) > 70) {
-			this.set(new Uint8Array(this.buffer, begin, c), target);
-		} else {
-			while ((begin | 0) < (end | 0)) {
-				this[target] = this[begin];
-				target = target + 1 | 0;
-				begin = begin + 1 | 0;
-			}
-		}
-	};
-}
-
-if (получитьВерсиюДвижкаБраузера() >= 70) {
-	var СоздатьDataView = мбБуфер => new DataView(мбБуфер.buffer);
-} else {
-	СоздатьDataView = (мбБуфер => мбБуфер);
-	Uint8Array.prototype.getUint8 = function(у) {
-		у |= 0;
-		return this[у];
-	};
-	Uint8Array.prototype.getInt16 = function(у) {
-		у |= 0;
-		return this[у] << 24 >> 16 | this[у + 1 | 0];
-	};
-	Uint8Array.prototype.getUint16 = function(у) {
-		у |= 0;
-		return this[у] << 8 | this[у + 1 | 0];
-	};
-	Uint8Array.prototype.getInt32 = function(у) {
-		у |= 0;
-		return this[у] << 24 | this[у + 1 | 0] << 16 | this[у + 2 | 0] << 8 | this[у + 3 | 0];
-	};
-	Uint8Array.prototype.getUint32 = function(у) {
-		у |= 0;
-		return (this[у] << 24 | this[у + 1 | 0] << 16 | this[у + 2 | 0] << 8 | this[у + 3 | 0]) >>> 0;
-	};
-	Uint8Array.prototype.setInt8 = Uint8Array.prototype.setUint8 = function(у, чЗначение) {
-		у |= 0;
-		чЗначение |= 0;
-		this[у] = чЗначение;
-	};
-	Uint8Array.prototype.setInt16 = Uint8Array.prototype.setUint16 = function(у, чЗначение) {
-		у |= 0;
-		чЗначение |= 0;
-		this[у] = чЗначение >> 8;
-		this[у + 1 | 0] = чЗначение;
-	};
-	Uint8Array.prototype.setInt32 = Uint8Array.prototype.setUint32 = function(у, чЗначение) {
-		у |= 0;
-		чЗначение |= 0;
-		this[у] = чЗначение >> 24;
-		this[у + 1 | 0] = чЗначение >> 16;
-		this[у + 2 | 0] = чЗначение >> 8;
-		this[у + 3 | 0] = чЗначение;
-	};
+function СоздатьDataView(мбБуфер) {
+	return new DataView(мбБуфер.buffer);
 }
 
 Uint8Array.prototype.getUint64 = function(у) {
@@ -130,7 +45,7 @@ class Wasm {
 		return Math.ceil(кбРазмер) + (Wasm.РАЗМЕР_СТРАНИЦЫ - 1) & ~(Wasm.РАЗМЕР_СТРАНИЦЫ - 1);
 	}
 	Компилировать() {
-		return fetch('wasm.wasm').then(оОтвет => оОтвет.arrayBuffer()).then(буфКод => WebAssembly.compile ? WebAssembly.compile(буфКод) : new WebAssembly.Module(буфКод)).then(оМодуль => {
+		return fetch('wasm.wasm').then(оОтвет => оОтвет.arrayBuffer()).then(буфКод => WebAssembly.compile(буфКод)).then(оМодуль => {
 			this._оМодуль = оМодуль;
 		});
 	}
@@ -154,35 +69,9 @@ class Wasm {
 		this._оПамять = null;
 		this._оЭкземпляр = null;
 	}
-	static Доступен() {
-		return !!self.WebAssembly;
-	}
 }
 
 Wasm.РАЗМЕР_СТРАНИЦЫ = 65536;
-
-class Asmjs {
-	_РассчитатьРазмерКучи(кбРазмер) {
-		кбРазмер = Math.ceil(кбРазмер);
-		if (кбРазмер <= Wasm.РАЗМЕР_СТРАНИЦЫ) {
-			return Wasm.РАЗМЕР_СТРАНИЦЫ;
-		}
-		if (кбРазмер < 1 << 24) {
-			return 1 << 32 - Math.clz32(кбРазмер - 1);
-		}
-		return кбРазмер + 16777215 & 4278190080;
-	}
-	Компилировать() {
-		importScripts('asmjs.js');
-		return Promise.resolve();
-	}
-	ВыделитьПамять(кбРазмер) {
-		кбРазмер = this._РассчитатьРазмерКучи(кбРазмер);
-		var буфКуча = new ArrayBuffer(кбРазмер);
-		return [ буфКуча, AsmjsModule(self, null, буфКуча) ];
-	}
-	ОсвободитьПамять() {}
-}
 
 class ПотокБитов {
 	constructor(мбБуфер, уНачало, уКонец) {
@@ -526,7 +415,7 @@ var м_Журнал = (() => {
 	var _мцКуча = null;
 	var _dvКуча = null;
 	var _фНайтиПрефикс = null;
-	var _оАссемблер = Wasm.Доступен() ? new Wasm() : new Asmjs();
+	var _оАссемблер = new Wasm();
 	var _лРазрыв = true;
 	var _oPat = null;
 	var _oPmt = null;
@@ -593,11 +482,6 @@ var м_Журнал = (() => {
 	function ОтправитьРезультат(мбуфПередать) {
 		postMessage([ 1, _оИсходныйСегмент ], мбуфПередать);
 	}
-	// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
-	function ЗавершитьРаботуИПоказатьСообщение(сКодСообщения) {
-		postMessage([ 4, сКодСообщения ]);
-		throw void 0;
-	}
 	function ЗавершитьРаботуИОтправитьОтчет(пИсключение) {
 		var сПричинаЗавершенияРаботы = пИсключение instanceof Error ? `Поймано исключение в рабочем потоке: ${пИсключение.stack}` : `Поймано исключение в рабочем потоке: [typeof ${typeof пИсключение}] ${new Error(пИсключение).stack}`;
 		if (typeof _оИсходныйСегмент == 'object' && _оИсходныйСегмент !== null && typeof _оИсходныйСегмент.пДанные == 'object' && _оИсходныйСегмент.пДанные !== null && _оИсходныйСегмент.пДанные.byteLength) {
@@ -606,15 +490,6 @@ var м_Журнал = (() => {
 			postMessage([ 3, сПричинаЗавершенияРаботы, null ]);
 		}
 		_оИсходныйСегмент = null;
-	}
-	function ВыброситьВПомойку(мбБарахло) {
-		if (этоМобильноеУстройство() || получитьВерсиюДвижкаБраузера() >= 64) {
-			return;
-		}
-		if (мбБарахло && мбБарахло.buffer.byteLength) {
-			Проверить(_мбКуча === null || _мбКуча.buffer !== мбБарахло.buffer);
-			postMessage([ 5, мбБарахло.buffer ], [ мбБарахло.buffer ]);
-		}
 	}
 	var м_Память = (() => {
 		var МАКС_ДЛИТЕЛЬНОСТЬ_СЕГМЕНТА = 30;
@@ -1124,9 +999,6 @@ var м_Журнал = (() => {
 			var мбКопия = _abSequenceParameterSet.slice();
 			var о = RemoveEmulationPreventionBytesFromNalUnit(мбКопия, 0, мбКопия.length);
 			ParseSequenceParameterSet(мбКопия, о.уНачалоRBSP, о.уКонецRBSP);
-		} else if (ДЕЛАТЬ_ПЕРВЫЙ_КАДР_КЛЮЧЕВЫМ && уСемплПервогоКлючКадра !== _дорВидео.уНачалоСемплов) {
-			м_Журнал.Ой('Делаю первый видеосемпл ключевым');
-			_dvКуча.setUint32(_дорВидео.уНачалоСемплов + ФЛАГИ_ВИДЕОСЕМПЛА, ФЛАГИ_КЛЮЧЕВОГО_КАДРА);
 		}
 		return true;
 	}
@@ -1709,7 +1581,6 @@ var м_Журнал = (() => {
 		if (лСегментПреобразован) {
 			ОтправитьПреобразованныйСегмент(мбТранспортныйПоток);
 		} else {
-			ВыброситьВПомойку(мбТранспортныйПоток);
 			ОтправитьПреобразованныйСегмент(null);
 		}
 		_лРазрыв = !лСегментПреобразован;

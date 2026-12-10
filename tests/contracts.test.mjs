@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, LEGACY_MESSAGE_PROTOCOL, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
+import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
 import { loadCommon, read } from './harness.mjs';
 import { compactHtml, cssText } from './kit/markup.mjs';
 
@@ -256,11 +256,8 @@ test('log severity names resolve to exported log methods', () => {
 test('vendored scripts and workers resolve from their grouped folders', () => {
 	const workerSource = read('worker/worker.js');
 	assert.match(read(BACKGROUND_ENTRY_JS), /files: \[chatExtension === 'bttv' \? 'vendor\/betterttv\.js' : 'vendor\/avalon\.js'\]/);
-	assert.match(read('src/shared/helpers.js'), /scriptElement\.src = 'vendor\/pointerevent\.js'/);
 	assert.match(playerCode, /new Worker\('\/worker\/worker\.js'\)/);
-	assert.match(playerCode, /new Worker\('\/worker\/recycler\.js'\)/);
 	assert.match(workerSource, /fetch\('wasm\.wasm'\)/);
-	assert.match(workerSource, /importScripts\('asmjs\.js'\)/);
 });
 
 test('worker log severities map legacy wire values to English log methods', () => {
@@ -452,8 +449,8 @@ test('support modules expose their APIs through factories', () => {
 	const modules = {
 		debug: { variable: 'debug', exported: [
 			'exceptionCaught', 'finishAndSendFeedback', 'finishAndSendReport',
-			'finishAndShowMessage', 'saveConvertedSegment', 'saveSegmentList',
-			'saveStreamToken', 'saveTransportStream', 'saveVariantList'
+			'finishAndShowMessage', 'saveSegmentList',
+			'saveStreamToken', 'saveVariantList'
 		] },
 		events: { variable: 'events', exported: [ 'addHandler', 'removeHandler', 'sendEvent' ] },
 		focus: { variable: 'magicianModule', exported: [ 'getState' ] },
@@ -531,7 +528,7 @@ test('Twitch module exposes the integration API through a factory', () => {
 	assert.deepEqual(exported.sort(), [
 		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
 		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
-		'getAbsoluteSegmentListUrl', 'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
+		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
 		'isAdSegment', 'openChat', 'sendAdTrackingData', 'setBackupPlayerType', 'sortVariantList', 'useLoginForBackup',
 		'startCollectingStreamMetadata', 'startInternal'
 	].sort());
@@ -630,18 +627,20 @@ test('audio device permission is declared as optional and requested at runtime',
 	assert.match(playerCode, /chrome\.contentSettings\.microphone\.set\(/);
 });
 
-test('runtime message values agree between senders and listeners', () => {
-	assert.match(contentCode, new RegExp(`request: '${MESSAGE_PROTOCOL.insertThirdParty}'`));
-	assert.match(background, new RegExp(`message\\.request === '${MESSAGE_PROTOCOL.insertThirdParty}' \\|\\| message\\.request === '${LEGACY_MESSAGE_PROTOCOL.insertThirdParty}'`));
-	assert.match(contentCode, new RegExp(`requestText: '${MESSAGE_PROTOCOL.raid}'`));
-	assert.match(contentCode, new RegExp(`requestText: '${MESSAGE_PROTOCOL.chatChannel}'`));
-	assert.match(playerCode, new RegExp(`isRaidRequest = message\\.requestText === '${LEGACY_MESSAGE_PROTOCOL.raid}' \\|\\| message\\.requestText === '${MESSAGE_PROTOCOL.raid}'`));
-	assert.match(playerCode, new RegExp(`isChatChannelRequest = message\\.requestText === '${MESSAGE_PROTOCOL.chatChannel}'`));
-	assert.match(playerCode, new RegExp(`message\\.requestText === '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}' \\|\\| message\\.requestText === '${MESSAGE_PROTOCOL.alreadyOpen}'`));
-	assert.ok(playerCode.split(MESSAGE_PROTOCOL.alreadyOpen).length >= 2, 'already-open request is sent and handled');
+test('runtime messages name their type in one field, with English values only', () => {
+	const allCode = [ contentCode, background, playerCode ].join('\n');
+	const sentTypes = [...allCode.matchAll(/sendMessage\(\{\s*(\w+): '([^']+)'/g)];
+	assert.ok(sentTypes.length >= 4, 'messages are found');
+	for (const [ , field, value ] of sentTypes) {
+		assert.equal(field, 'type', `message ${value} names its type in "type"`);
+		assert.ok(Object.values(MESSAGE_PROTOCOL).includes(value), `${value} is a known message type`);
+	}
+	for (const value of Object.values(MESSAGE_PROTOCOL)) {
+		assert.ok(allCode.includes(`message.type === '${value}'`), `${value} is listened for`);
+	}
+	assert.doesNotMatch(allCode, /message\.request(?:Text)?\b/);
+	assert.doesNotMatch(allCode, /'(?:Рейд|ВставитьСторонниеРасширения|ЭтотКаналУжеОткрыт)'/);
 	assert.match(playerCode, /chrome\.runtime\.lastError[\s\S]*?response === true/);
-	assert.doesNotMatch(contentCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.raid}'`));
-	assert.doesNotMatch(playerCode, new RegExp(`requestText: '${LEGACY_MESSAGE_PROTOCOL.alreadyOpen}'`));
 });
 
 test('raid message listener stays registered while chat is closed', () => {

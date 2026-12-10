@@ -5,17 +5,17 @@ const isContentScript = !document.currentScript;
 
 const urlNoRedirect = 'twitch5=0';
 
+// Twitch's public web client ID, sent with every GQL request.
+const twitchClientId = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
+
+// chrome.storage key of the chat theme, shared by Twitch's chat pages, the player and split view.
+const chatThemeStorageKey = 'tw5ChatTheme';
+
 const leftButton = 0;
 
 const middleButton = 1;
 
-const RIGHT_BUTTON = 2;
-
 const leftButtonPressed = 1;
-
-const RIGHT_BUTTON_PRESSED = 2;
-
-const MIDDLE_BUTTON_PRESSED = 4;
 
 const passiveHandler = {
 	passive: true
@@ -65,19 +65,6 @@ const maxBufferStretch = 30;
 
 const bufferOverflow = maxBufferSize + maxBufferStretch;
 
-if (!NodeList.prototype[Symbol.iterator]) {
-	NodeList.prototype[Symbol.iterator] = Array.prototype[Symbol.iterator];
-}
-
-if (!HTMLCollection.prototype[Symbol.iterator]) {
-	HTMLCollection.prototype[Symbol.iterator] = Array.prototype[Symbol.iterator];
-}
-
-if (!isContentScript && !window.PointerEvent) {
-	const scriptElement = document.createElement('script');
-	scriptElement.src = 'vendor/pointerevent.js';
-	document.currentScript.parentNode.appendChild(scriptElement);
-}
 
 const placeholder = () => {};
 
@@ -122,23 +109,6 @@ function isNonEmptyString(value) {
 
 function clampStringLength(stringValue, maxLength) {
 	return stringValue.length <= maxLength ? stringValue : `${stringValue.slice(0, maxLength)}---8<---${stringValue.length - maxLength}`;
-}
-
-function getBrowserEngineVersion() {
-	if (!getBrowserEngineVersion._resultCode) {
-		if (navigator.userAgentData) {
-			for (const {brand, version} of navigator.userAgentData.brands) {
-				if (brand === 'Chromium' || brand === 'Google Chrome') {
-					getBrowserEngineVersion._resultCode = Number.parseInt(version, 10);
-					break;
-				}
-			}
-		}
-		if (!getBrowserEngineVersion._resultCode) {
-			getBrowserEngineVersion._resultCode = Number(/Chrome\/(\d+)/.exec(navigator.userAgent)[1]);
-		}
-	}
-	return getBrowserEngineVersion._resultCode;
 }
 
 function isMobileDevice() {
@@ -212,15 +182,15 @@ function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) {
 }
 
 TW5.helpers = {
-	isContentScript, urlNoRedirect, leftButton, middleButton, RIGHT_BUTTON,
-	leftButtonPressed, RIGHT_BUTTON_PRESSED, MIDDLE_BUTTON_PRESSED, passiveHandler,
+	isContentScript, urlNoRedirect, twitchClientId, chatThemeStorageKey, leftButton, middleButton,
+	leftButtonPressed, passiveHandler,
 	minSettingValue, maxSettingValue, autoTune, minVolume, maxVolume,
 	maxAmplifiedVolume, volumeUpKeyStep, volumeDownKeyStep, chatUnloaded,
 	chatHidden, chatPanel, topSide, rightSide, bottomSide, leftSide,
 	minRepeatDuration, maxRepeatDuration, minBufferSize, maxBufferSize,
 	minBufferStretch, maxBufferStretch, bufferOverflow, placeholder, assert,
 	wrapErrors, convertExceptionToString, type, thisNumber, isObject,
-	isNonEmptyString, clampStringLength, getBrowserEngineVersion, isMobileDevice,
+	isNonEmptyString, clampStringLength, isMobileDevice,
 	element, createGqlRequestBody, mergeGqlRequests, getPlayerUrl,
 	parseChannelList, getSplitPlayerUrl, getSplitChildUrl, isSplitChildSearch,
 	getChatUrl, maxSplitChannels

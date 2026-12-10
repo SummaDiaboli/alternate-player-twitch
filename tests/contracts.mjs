@@ -73,17 +73,6 @@ export const FIRST_PARTY_JS = [
 	])
 ];
 
-export const VENDOR_OR_GENERATED = [
-	'vendor/betterttv.js',
-	'vendor/avalon.js',
-	'vendor/pointerevent.js',
-	'worker/worker.js',
-	'worker/asmjs.js',
-	'worker/recycler.js',
-	'worker/wasm.wasm',
-	'_metadata'
-];
-
 export const LOCALES = ['en', 'ru', 'fr', 'es', 'de'];
 
 export const AUDIO_DEVICE_PERMISSION = 'contentSettings';
@@ -142,19 +131,13 @@ export const EXPECTED_SETTINGS_VERSION = 3;
 
 export const TEST_EVENT = 'tw5-raid';
 
-// Runtime message values are part of the cross-script protocol. Listeners keep
-// accepting the version-2 values so mixed extension versions interoperate.
+// Runtime message types, sent in the message's `type` field. Senders and listeners
+// always ship together in one extension version.
 export const MESSAGE_PROTOCOL = {
 	raid: 'Raid',
 	chatChannel: 'ChatChannel',
 	insertThirdParty: 'InsertThirdPartyExtensions',
 	alreadyOpen: 'ThisChannelIsAlreadyOpen'
-};
-
-export const LEGACY_MESSAGE_PROTOCOL = {
-	raid: 'Рейд',
-	insertThirdParty: 'ВставитьСторонниеРасширения',
-	alreadyOpen: 'ЭтотКаналУжеОткрыт'
 };
 
 // The generated worker still emits the version-2 log severity names. Player

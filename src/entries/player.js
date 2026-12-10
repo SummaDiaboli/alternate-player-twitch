@@ -57,32 +57,6 @@ function getVolume() {
 
 let globalExactTimeMs = NaN;
 
-if (!navigator.clipboard) {
-	navigator.clipboard = {};
-}
-
-if (!navigator.clipboard.writeText) {
-	navigator.clipboard.writeText = function(textString) {
-		assert(typeof textString == 'string');
-		return new Promise(wrapErrors((execute, reject) => {
-			const textElement = document.createElement('input');
-			textElement.type = 'text';
-			textElement.readOnly = true;
-			textElement.value = textString;
-			textElement.style.position = 'fixed';
-			textElement.style.left = '-100500px';
-			document.body.appendChild(textElement);
-			textElement.select();
-			const isSuccess = document.execCommand('copy');
-			textElement.remove();
-			if (isSuccess) {
-				execute();
-			} else {
-				reject();
-			}
-		}));
-	};
-}
 
 function round(numericValue, precision) {
 	assert(typeof numericValue == 'number' && Number.isInteger(precision) && precision >= 0 && precision <= 20);
@@ -117,23 +91,6 @@ function ResolveRelativeUrl(sRelativeUrl, sAbsoluteBaseUrl) {
 function setDocumentTitle(heading) {
 	history.replaceState(null, '');
 	document.title = heading;
-}
-
-function assertExtensionPermissions() {
-	return new Promise(execute => {
-		chrome.permissions.contains({
-			origins: chrome.runtime.getManifest().permissions.filter(permission => permission.includes(':'))
-		}, isAllowed => {
-			if (chrome.runtime.lastError) {
-				console.error('permissions.contains', chrome.runtime.lastError.message);
-				debug.finishAndShowMessage('J0221');
-			}
-			if (!isAllowed) {
-				debug.finishAndShowMessage('J0215');
-			}
-			execute();
-		});
-	});
 }
 
 getCurrentTab.tabId = NaN;
@@ -629,7 +586,7 @@ wrapErrors(() => {
 	function isChannelAlreadyOpen(channelName) {
 		assert(isNonEmptyString(channelName));
 		chrome.runtime.sendMessage({
-			requestText: 'ThisChannelIsAlreadyOpen',
+			type: 'ThisChannelIsAlreadyOpen',
 			channelName
 		}, response => {
 			if (chrome.runtime.lastError) {
@@ -640,7 +597,7 @@ wrapErrors(() => {
 			}
 		});
 		chrome.runtime.onMessage.addListener(wrapErrors((message, _, replyCallback) => {
-			if (message.requestText === 'ЭтотКаналУжеОткрыт' || message.requestText === 'ThisChannelIsAlreadyOpen') {
+			if (message.type === 'ThisChannelIsAlreadyOpen') {
 				log.logError(`[Launcher] Channel ${message.channelName} is open in another tab`);
 				if (message.channelName === channelName) {
 					replyCallback(true);
@@ -686,7 +643,7 @@ wrapErrors(() => {
 	if (!isSplitParent && !isSplitChild) {
 		isChannelAlreadyOpen(channelName);
 	}
-	Promise.all([ assertExtensionPermissions(), settings.restore(), getCurrentTab() ])
+	Promise.all([ settings.restore(), getCurrentTab() ])
 		.then(() => i18n.prepare(settings.get('interfaceLanguage')))
 		.then(() => {
 			if (isSplitParent || isSplitChild) {

@@ -119,8 +119,6 @@
 			}
 			_segmentListsString.push(segmentListString);
 		}
-		function saveTransportStream(segment) {}
-		function saveConvertedSegment(segment) {}
 		function compactList(listName) {
 			return clampStringLength(listName.replace(/^(?:https?:\/\/|#EXT-X-TWITCH-PREFETCH:).+$/gm, stringValue => clampStringLength(stringValue, 100)), maxReportStringLength);
 		}
@@ -272,9 +270,7 @@
 			finishAndSendFeedback,
 			saveStreamToken,
 			saveVariantList,
-			saveSegmentList,
-			saveTransportStream,
-			saveConvertedSegment
+			saveSegmentList
 		};
 	})();
 

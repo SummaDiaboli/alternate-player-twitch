@@ -38,7 +38,6 @@ function createNews(options = {}) {
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
 		isNonEmptyString: value => typeof value === 'string' && value !== '',
 		isMobileDevice: () => false,
-		getBrowserEngineVersion: () => 120,
 		wrapErrors: callback => (...args) => callback(...args),
 		wait: () => Promise.resolve(),
 		log: { logOk: text => calls.logs.push(text), logInfo: text => calls.logs.push(text), logError: text => calls.logs.push(text) },

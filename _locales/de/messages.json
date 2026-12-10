@@ -20,10 +20,6 @@
 		"message": "Unbenannt",
 		"description": "Broadcast title is not specified."
 	},
-	"J0104": {
-		"message": "Nicht angegeben",
-		"description": "Category title is not specified."
-	},
 	"J0106": {
 		"message": "Übertragung beenden und sofortige Wiederholung ansehen.\nDie LEERTASTE auf der Tastatur."
 	},
@@ -87,10 +83,6 @@
 	},
 	"J0133": {
 		"message": "settings.json der Erweiterung Alternate Player for Twitch.tv"
-	},
-	"J0136": {
-		"message": "Schließen Sie dieses Fenster, nachdem Sie die Einstellungen gespeichert haben.",
-		"description": "HTML"
 	},
 	"J0138": {
 		"message": "Inkognito",
@@ -162,28 +154,6 @@
 	},
 	"J0211": {
 		"message": "Dieser Kanal ist bereits in einem anderen Tab des Browsers geöffnet. Klicken Sie auf die Schaltfläche „Zurück“, um zur vorherigen Seite zurückzukehren."
-	},
-	"J0215": {
-		"message": "Die Erweiterung „$FULL_EXTENSION_NAME$“ benötigt Zugriff auf bestimmte Websites, um die Übertragung abzuspielen. Sie haben den Zugriff auf eine dieser Websites entfernt. Bitte setzen Sie die Website-Zugriffseinstellungen zurück. Wenn Sie nicht wissen, wie das geht, installieren Sie die Erweiterung neu.\n\nMöchten Sie nur den automatischen Start des Players deaktivieren? Lesen Sie die integrierte Hilfe im Player.",
-		"placeholders": {
-			"FULL_EXTENSION_NAME": {
-				"content": "Alternate Player for Twitch.tv"
-			}
-		}
-	},
-	"J0216": {
-		"message": "Eine Ihrer Browser-Einstellungen verhindert, dass die Erweiterung $FULL_EXTENSION_NAME$ funktioniert. Um das zu beheben, öffnen Sie den Tab mit der Adresse $ADDRESS$. Fügen Sie auf der Seite „$NAME$“ in das Suchfeld ein. Der aktuelle Status dieser Einstellung wird unten angezeigt. Doppelklicken Sie darauf, um den Wert auf „false“ zu ändern.\n\nAktivieren Sie stattdessen den vollständigen Cookie-Schutz (Total Cookie Protection).\n\nTechnische Details finden Sie unter https://bugzilla.mozilla.org/show_bug.cgi?id=1558467",
-		"placeholders": {
-			"FULL_EXTENSION_NAME": {
-				"content": "Alternate Player for Twitch.tv"
-			},
-			"ADDRESS": {
-				"content": "about:config"
-			},
-			"NAME": {
-				"content": "privacy.firstparty.isolate"
-			}
-		}
 	},
 	"J0217": {
 		"message": "Diese Übertragung ist in Ihrer Region nicht verfügbar. Klicken Sie auf die Schaltfläche „Zurück“, um zur vorherigen Seite zurückzukehren."
@@ -294,13 +264,6 @@
 	},
 	"A0529": {
 		"message": "Sie haben einen Fehler in der Erweiterung Alternate Player for Twitch.tv gefunden? Sie haben Ideen zur Verbesserung? Senden Sie Ihr Feedback an den Entwickler der Erweiterung."
-	},
-	"F0530": {
-		"message": "Bitte unterstützen",
-		"description": "Copy of F1000."
-	},
-	"A0531": {
-		"message": "Wenn Ihnen die Erweiterung Alternate Player for Twitch.tv gefällt, können Sie dem Entwickler mit einer Spende danken. Die Spende wirkt auch als große Motivation, die Entwicklung der Erweiterung fortzusetzen."
 	},
 	"A0532": {
 		"message": "Ziehen Sie, um die Chatgröße zu ändern.\nWeitere Chat-Optionen finden Sie in den Player-Einstellungen."
@@ -458,16 +421,6 @@
 		"message": "Durch Drücken des Mausrads wird der Ton stummschaltet. Durch Drehen des Mausrads (und manchmal durch vertikales Wischen) wird die Lautstärke um den angegebenen Prozentsatz geändert.\n\nNur stummschalten — Drücken des Rads verarbeiten, Drehen ignorieren.",
 		"description": "Copy of F0679."
 	},
-	"F0576": {
-		"message": "Nein"
-	},
-	"F0577": {
-		"message": "Ja"
-	},
-	"A0578": {
-		"message": "Der Player merkt sich die angegebene Anzahl von Sekunden der Übertragung. Sie können die Übertragung jederzeit pausieren, um sie erneut abzuspielen.\n\nJe länger die Dauer, desto höher der Speicherverbrauch.",
-		"description": "Variant for Edge. A0534 for Chrome and Firefox."
-	},
 	"F0579": {
 		"message": "Farbverlauf"
 	},
@@ -550,18 +503,6 @@
 	},
 	"A0613": {
 		"message": "Sie können die Animation der Player-Oberfläche auf einem langsamen Computer, z. B. einem Tablet, deaktivieren"
-	},
-	"F0614": {
-		"message": "Chat-Farbschema"
-	},
-	"A0615": {
-		"message": "Ermöglicht das Aktivieren des dunklen Modus im Chat. Diese Einstellung wirkt sich nur auf den in den Player eingebetteten Chat aus."
-	},
-	"F0616": {
-		"message": "Hell"
-	},
-	"F0617": {
-		"message": "Dunkel"
 	},
 	"A0618": {
 		"message": "Scrollen Sie nach unten, um mehr Inhalt zu sehen"
@@ -710,9 +651,6 @@
 	"A0667": {
 		"message": "Verschieben"
 	},
-	"F0668": {
-		"message": "<strong>Die Version der installierten Erweiterung Alternate Player for Twitch.tv ist veraltet.</strong> Wenn Sie diese Meldung schon einmal gesehen haben, funktioniert die automatische Aktualisierung der Erweiterung wahrscheinlich nicht."
-	},
 	"F0669": {
 		"message": "Werbung ausblenden"
 	},
@@ -768,14 +706,6 @@
 	},
 	"J0731": {
 		"message": "Diese Übertragung auf der Website Twitch.tv ansehen"
-	},
-	"F1000": {
-		"message": "<p>Die Browser-Erweiterung <cite>Alternate Player for Twitch.tv</cite> wurde vom unabhängigen Entwickler <cite>Alexander Choporov (CoolCmd)</cite> erstellt, und das kostet viel Freizeit. Die Erweiterung ist kostenlos. Wenn sie Ihnen gefällt, können Sie dem Entwickler mit einer Spende danken. Die Spende wirkt auch als große Motivation, die Entwicklung der Erweiterung fortzusetzen.</p><p>Um zu spenden, klicken Sie <a href='https://coolcmd.github.io/tw5/donate.html' target='_blank' rel='noopener noreferrer'>auf diesen Link</a>.</p>",
-		"description": "News item."
-	},
-	"J1003": {
-		"message": "Bitte unterstützen!",
-		"description": "News title."
 	},
 	"J1010": {
 		"message": "Änderungen in der neuen Version der Erweiterung",
@@ -835,14 +765,6 @@
 	},
 	"F1038": {
 		"message": "<p>Chrome 62 (und seine Klone) ist nicht vollständig mit Windows 10 kompatibel: Nach dem Minimieren des Fensters oder dem Wechseln des Tabs kann ein Videowiedergabefehler auftreten. In diesem Fall empfehle ich, die hardwarebeschleunigte Videodekodierung zu deaktivieren, bis Google das Problem behoben hat.</p>",
-		"description": "News item."
-	},
-	"J1039": {
-		"message": "Jetzt ist die Erweiterung mit zukünftigen Firefox-Versionen kompatibel",
-		"description": "News title."
-	},
-	"F1040": {
-		"message": "<p>Einige Nachteile dieses Wechsels:</p><ul><li>Die Adresse des Players hat sich geändert (prüfen Sie Ihre Lesezeichen). Die Adresse des Players ändert sich nach jeder Neuinstallation der Erweiterung.<li>Player-Einstellungen sind möglicherweise verloren gegangen.<li>Es kann neue Fehler geben.</ul>",
 		"description": "News item."
 	},
 	"J1041": {
@@ -1041,34 +963,6 @@
 		"message": "<p>Um Ihre gefolgten Kanäle im Blick zu behalten, schnell zwischen ihnen zu wechseln und neue Kanäle zu finden, empfehle ich die Browser-Erweiterung <a href='https://chrome.google.com/webstore/detail/nlmbdmpjmlijibeockamioakdpmhjnpk' target='_blank' rel='noopener noreferrer'><cite>Twitch Now</cite></a>.</p>",
 		"description": "Part of the help for Chrome."
 	},
-	"F1581": {
-		"message": "<p>Wenn Sie Probleme mit dem Chat haben, versuchen Sie Folgendes:</p><ul><li>Blockieren Sie in Ihren Browser-Einstellungen keine Cookies von Drittanbietern und keine Cookies von nicht besuchten Websites, oder fügen Sie die Adresse <b>https://twitch.tv</b> zu den Ausnahmen hinzu.<li>Gehen Sie auf die Website <a href='https://www.twitch.tv/' rel='noopener noreferrer'>Twitch.tv</a> und entfernen Sie deren Cookies (klicken Sie auf das Symbol in der Adressleiste).<li>Wählen Sie eine andere Chat-Version in den Player-Einstellungen.<li>Öffnen Sie den Tab mit der Adresse <b>about:config</b>, suchen Sie die Einstellung <b>privacy.firstparty.isolate</b> und stellen Sie sicher, dass ihr Wert <b>false</b> ist.<li>Den Chat können unter anderem stören: andere Browser-Erweiterungen, Werbeblocker, Firewalls, Antivirenprogramme. Um ein Problem zu diagnostizieren, versuchen Sie, alle genannten Punkte vorübergehend zu deaktivieren. Hier sind die <a href='https://coolcmd.github.io/img/tw5/privacy%20badger%20options.png' target='_blank' rel='noopener noreferrer'>Einstellungen der Erweiterung Privacy Badger</a>, die den Chat nicht beeinträchtigen.</ul>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1582": {
-		"message": "<p>Sie sollten JavaScript auf der Website Twitch.tv nicht blockieren, z. B. in der Erweiterung <cite>NoScript</cite>. Außerdem sollten Sie das Laden von HTML5-Videos nicht blockieren, z. B. in der Erweiterung <cite>Flashblock</cite>.</p>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1583": {
-		"message": "<p>Um Ihre gefolgten Kanäle im Blick zu behalten, schnell zwischen ihnen zu wechseln und neue Kanäle zu finden, empfehle ich die Browser-Erweiterung <a href='https://addons.mozilla.org/firefox/addon/twitch-now/' target='_blank' rel='noopener noreferrer'><cite>Twitch Now</cite></a>.</p>",
-		"description": "Part of the help for Firefox."
-	},
-	"F1584": {
-		"message": "<p>Um den <a href='https://support.mozilla.org/kb/about-picture-picture-firefox' target='_blank'>Bild-in-Bild-Modus</a> zu aktivieren, klicken Sie auf das entsprechende Symbol rechts in der Adressleiste des Browsers, oder halten Sie die Taste <kbd>Shift</kbd> gedrückt, klicken Sie mit der rechten Maustaste auf den Bildbereich und wählen Sie im Browser-Menü den entsprechenden Eintrag. Sie können auch <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd> auf der Tastatur in englischer Tastaturbelegung drücken. Sie können mehrere Bild-in-Bild-Fenster gleichzeitig öffnen. Pausieren ist in diesem Fenster noch nicht möglich.</p>",
-		"description": "Part of the help for Firefox. See also F1068."
-	},
-	"F1590": {
-		"message": "<p>Der eingebettete Chat wird von Twitch.tv entwickelt. Die Erweiterung fügt den Chat nur in ihren Player ein. Dieser Chat hat folgende Einschränkungen: keine Moderationseinstellungen, keine Raids, keine Bits; manchmal müssen Sie das Senden der ersten Nachricht bestätigen.</p>",
-		"description": "Part of the help for Edge."
-	},
-	"F1591": {
-		"message": "<p>Aufgrund von Browser-Einschränkungen funktionieren Browser-Erweiterungen, die den Chat verbessern, wie <cite>BetterTTV</cite> und <cite>FrankerFaceZ</cite>, nicht im Player.</p>",
-		"description": "Part of the help for Edge."
-	},
-	"F1592": {
-		"message": "<p>Um im Chat des Players Symbole für die Moderation inline anzuzeigen, aktivieren Sie die Option <a href='https://discuss.dev.twitch.tv/uploads/default/original/2X/f/f3049202b1456ee758ea81487a193ee540c84e7e.gif' target='_blank' rel='noopener noreferrer'>Mod Icons</a> in Ihren Chat-Einstellungen auf der Website Twitch.tv.</p>",
-		"description": "Part of the help for Edge."
-	},
 	"A1000": {
 		"message": "Breite des Quellvideos X Höhe des Quellvideos @ Durchschnittliche Bildrate des Quellvideos ± Maximale Abweichung von der durchschnittlichen Bildrate. Bildrate und Abweichung werden für jedes Segment separat berechnet.",
 		"description": "Tooltip shown in the statistics panel."
@@ -1183,9 +1077,6 @@
 	},
 	"A1611": {
 		"message": "Ziehen, um die Streams zu vergrößern oder zu verkleinern."
-	},
-	"F1604": {
-		"message": "Entfernen"
 	},
 	"F1605": {
 		"message": "Kanal hinzufügen"

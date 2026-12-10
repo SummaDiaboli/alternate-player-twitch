@@ -34,7 +34,6 @@
 			}
 			return splitKeyPattern.test(event.code) ? event.code : '';
 		}
-		const chatThemeStorageKey = 'tw5ChatTheme';
 		const splitDividerColumnId = 'split-divider-column';
 		const splitDividerRowId = 'split-divider-row';
 		const splitDividerChatId = 'split-chat-divider';

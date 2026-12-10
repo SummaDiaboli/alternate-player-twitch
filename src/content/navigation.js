@@ -61,7 +61,7 @@
 			globalRequest.responseType = 'json';
 			globalRequest.timeout = 15e3;
 			globalRequest.setRequestHeader('Accept-Language', 'en-US');
-			globalRequest.setRequestHeader('Client-ID', 'kimne78kx3ncx6brgo4mv6wki5h1ko');
+			globalRequest.setRequestHeader('Client-ID', twitchClientId);
 			globalRequest.setRequestHeader('Content-Type', 'text/plain; charset=UTF-8');
 			if (sendRequest._deviceIdString === void 0) {
 				sendRequest._deviceIdString = document.cookie.match(/(?:^|;[ \t]?)unique_id=([^;]+)/);
@@ -131,9 +131,6 @@
 		function handlePopState(event) {
 			if (globalParsedAddress) {
 				log.logOk(`[content.js] popstate event occurred ${location.href}`);
-				if (getBrowserEngineVersion() < 67) {
-					document.title = 'Twitch';
-				}
 				onPageUrlChanged('POPSTATE');
 				if (document.documentElement.hasAttribute('data-tw5-redirect')) {
 					log.logOk('[content.js] Suppressing popstate event');
@@ -430,37 +427,8 @@
 			setInterval(checkUrlChange, 200);
 		}
 
-		// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
-		function waitForHomeLoad() {
-			return new Promise(execute => {
-				if (document.readyState !== 'loading') {
-					execute();
-				} else {
-					document.addEventListener('DOMContentLoaded', function handleHomeLoad() {
-						document.removeEventListener('DOMContentLoaded', handleHomeLoad);
-						execute();
-					});
-				}
-			});
-		}
-
-		// eslint-disable-next-line no-unused-vars -- unused, removed with the dead code cleanup
-		function waitForPageLoad() {
-			return new Promise(execute => {
-				if (document.readyState === 'complete') {
-					execute();
-				} else {
-					window.addEventListener('load', function handlePageLoad() {
-						window.removeEventListener('load', handlePageLoad);
-						execute();
-					});
-				}
-			});
-		}
-
 		function start() {
-			const eventName = window.PointerEvent ? 'pointerdown' : 'mousedown';
-			window.addEventListener(eventName, handlePointerDownAndClick, true);
+			window.addEventListener('pointerdown', handlePointerDownAndClick, true);
 			window.addEventListener('click', handlePointerDownAndClick, true);
 			window.addEventListener('popstate', handlePopState);
 			settings.restore().then(() => {

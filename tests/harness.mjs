@@ -156,3 +156,15 @@ export function loadCommon({ locale = 'en', storage = {} } = {}) {
 
 	return { ...api, calls, storageData, sessionData, messages, context };
 }
+
+// The source of top-level constants from helpers.js, for sandboxes that can't load the whole file.
+export function helperConstantsSource(...names) {
+	const source = read('src/shared/helpers.js');
+	return names.map(name => {
+		const match = new RegExp(`^const ${name} = .*;$`, 'm').exec(source);
+		if (!match) {
+			throw new Error(`helpers.js has no constant ${name}`);
+		}
+		return match[0];
+	}).join('\n');
+}

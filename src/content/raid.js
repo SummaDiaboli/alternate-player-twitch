@@ -7,7 +7,7 @@
 
 		function insertThirdPartyExtensions() {
 			chrome.runtime.sendMessage({
-				request: 'InsertThirdPartyExtensions'
+				type: 'InsertThirdPartyExtensions'
 			}, response => {
 				if (chrome.runtime.lastError) {
 					console.error(`[content.js] Failed to send request for third-party extensions: ${chrome.runtime.lastError.message}`);
@@ -69,7 +69,7 @@
 				return;
 			}
 			chrome.runtime.sendMessage({
-				requestText: 'ChatChannel',
+				type: 'ChatChannel',
 				channelCode
 			});
 		}
@@ -93,7 +93,7 @@
 				}
 				log.logOk(`[content.js] Chat moved to channel ${previousChannelCode}, notifying about raid`);
 				chrome.runtime.sendMessage({
-					requestText: 'Raid',
+					type: 'Raid',
 					channelCode: previousChannelCode
 				});
 			};
@@ -108,7 +108,7 @@
 		}
 
 		function start() {
-			insertIntoPage(allowChat);
+			allowChat();
 			if (window.top !== window) {
 				insertThirdPartyExtensions();
 				setChatStyle();
