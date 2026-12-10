@@ -190,8 +190,8 @@ export function createVariants() {
 				return false;
 			}
 			assert(!(this.optionList.streamId !== optionList.streamId && this.optionList.sessionId === optionList.sessionId));
-			if (this.segmentList.nTargetDuration !== segmentList.nTargetDuration) {
-				log.logError(`[List] In list ${+this._isAdFree}, target duration changed ${this.segmentList.nTargetDuration} ==> ${segmentList.nTargetDuration}`);
+			if (this.segmentList.targetDuration !== segmentList.targetDuration) {
+				log.logError(`[List] In list ${+this._isAdFree}, target duration changed ${this.segmentList.targetDuration} ==> ${segmentList.targetDuration}`);
 			}
 			if (this.selectedOption !== null) {
 				const difference = segmentList.sequenceNumber - this.segmentList.sequenceNumber;
@@ -695,7 +695,7 @@ export function createVariants() {
 			averageSegmentDurationMs = listDurationMs / segmentCount;
 			log.logInfo(`[List] SegmentDurations=${log.fixed(minSegmentDuration, 2)}<${log.fixed(averageSegmentDurationMs, 2)}<${log.fixed(maxSegmentDuration, 2)} ListDuration=${log.fixed(listDurationMs, 1)} NotToLoad=${segmentList.segments.length - segmentCount}`);
 		} else {
-			averageSegmentDurationMs = minSegmentDuration = maxSegmentDuration = Math.max(segmentList.nTargetDuration / 3, 1);
+			averageSegmentDurationMs = minSegmentDuration = maxSegmentDuration = Math.max(segmentList.targetDuration / 3, 1);
 			log.logError(`[List] Estimated segment duration ${log.fixed(averageSegmentDurationMs, 1)}`);
 		}
 		return isShortenedInterval ? averageSegmentDurationMs / 2 * 1e3 : averageSegmentDurationMs * 1e3 - 16;

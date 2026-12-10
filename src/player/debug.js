@@ -165,9 +165,9 @@ export function createDebug() {
 	}
 	function detectGpu() {
 		try {
-			const oContext = document.createElement('canvas').getContext('webgl');
-			const oExtension = oContext.getExtension('WEBGL_debug_renderer_info');
-			return `${oContext.getParameter(oExtension.UNMASKED_VENDOR_WEBGL)} | ${oContext.getParameter(oExtension.UNMASKED_RENDERER_WEBGL)}`;
+			const gl = document.createElement('canvas').getContext('webgl');
+			const rendererInfo = gl.getExtension('WEBGL_debug_renderer_info');
+			return `${gl.getParameter(rendererInfo.UNMASKED_VENDOR_WEBGL)} | ${gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)}`;
 		} catch (_) {}
 	}
 	function getConnectionParams() {

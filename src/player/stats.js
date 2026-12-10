@@ -25,7 +25,7 @@ export function createStats() {
 	const HIGHLIGHT_VIDEO_LOSS_ABSOLUTE = 300;
 	const highlightBufferExhaustion = 5;
 	let _timer = 0;
-	let _nTargetDuration = 0;
+	let _targetDuration = 0;
 	let _minVideoSampleDurationMs = -Infinity;
 	let _maxVideoSampleDurationMs = +Infinity;
 	let _updateInterval = null;
@@ -288,7 +288,7 @@ export function createStats() {
 		updateValue('stats-overflowed', _bufferOverflowCount = 0, false).nextElementSibling.nextElementSibling.textContent = (_skippedInBufferCount = 0).toFixed(1);
 	}
 	function getTargetDuration() {
-		return _nTargetDuration;
+		return _targetDuration;
 	}
 	function getFrameDurationSeconds() {
 		return {
@@ -314,14 +314,14 @@ export function createStats() {
 		};
 	}
 	function segmentListParsed(list) {
-		_nTargetDuration = list.nTargetDuration;
+		_targetDuration = list.targetDuration;
 		if (isWindowOpen()) {
 			if (list.segments.length !== 0) {
 				element('stats-server').textContent = new URL(list.segments[list.segments.length - 1].address).host;
 			}
 			const listDurationMs = list.segments.reduce((sum, {duration}) => sum + duration, 0);
 			element('stats-list').textContent = `${list.segments.length} × ${(listDurationMs / list.segments.length).toFixed(1)} = ${listDurationMs.toFixed(1)} − ${list.adSegmentCount}`;
-			element('stats-target-duration').textContent = list.nTargetDuration;
+			element('stats-target-duration').textContent = list.targetDuration;
 		}
 	}
 	function segmentsQueued(segmentsAddedCount, secondsAddedCount) {

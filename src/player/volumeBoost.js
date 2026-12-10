@@ -5,27 +5,27 @@ import { splitAudio } from './split.js';
 import { getVolume } from './utils.js';
 
 export function createVolumeBoost() {
-	let _oMediaElement = null;
-	let _oAudioContext = null;
+	let _mediaElement = null;
+	let _audioContext = null;
 	let _boostObject = null;
 	function resume() {
-		if (_oAudioContext && _oAudioContext.state === 'suspended') {
-			_oAudioContext.resume().catch(reasonValue => log.logError(`[VolumeBoost] Failed to resume audio: ${reasonValue}`));
+		if (_audioContext && _audioContext.state === 'suspended') {
+			_audioContext.resume().catch(reasonValue => log.logError(`[VolumeBoost] Failed to resume audio: ${reasonValue}`));
 		}
 	}
 	function create() {
-		if (_oAudioContext) {
+		if (_audioContext) {
 			return true;
 		}
 		try {
 			const context = new AudioContext();
-			const source = context.createMediaElementSource(_oMediaElement);
+			const source = context.createMediaElementSource(_mediaElement);
 			const amplifier = context.createGain();
 			source.connect(amplifier);
 			amplifier.connect(context.destination);
-			_oAudioContext = context;
+			_audioContext = context;
 			_boostObject = amplifier;
-			selectDevice(_oMediaElement.sinkId);
+			selectDevice(_mediaElement.sinkId);
 			log.logInfo('[VolumeBoost] Audio boost enabled');
 			return true;
 		} catch (exception) {
@@ -34,7 +34,7 @@ export function createVolumeBoost() {
 		}
 	}
 	function apply(mediaElement) {
-		_oMediaElement = mediaElement;
+		_mediaElement = mediaElement;
 		const volume = getVolume();
 		const isMuted = splitAudio.isChild ? splitAudio.isMuted : settings.get('isMuted');
 		const shouldAmplify = settings.get('volumeBoostEnabled') && volume > maxVolume;
@@ -53,10 +53,10 @@ export function createVolumeBoost() {
 		mediaElement.muted = isMuted;
 	}
 	function selectDevice(idString) {
-		if (!_oAudioContext || typeof idString !== 'string' || typeof _oAudioContext.setSinkId !== 'function') {
+		if (!_audioContext || typeof idString !== 'string' || typeof _audioContext.setSinkId !== 'function') {
 			return;
 		}
-		_oAudioContext.setSinkId(idString).catch(reasonValue => log.logError(`[VolumeBoost] Failed to select device: ${reasonValue}`));
+		_audioContext.setSinkId(idString).catch(reasonValue => log.logError(`[VolumeBoost] Failed to select device: ${reasonValue}`));
 	}
 	function startInternal() {
 		for (const eventName of [ 'pointerdown', 'keydown' ]) {

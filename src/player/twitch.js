@@ -619,12 +619,12 @@ export function createTwitch() {
 			if (!result.data) {
 				throw 'No metadata in server response';
 			}
-			const oUser = result.data.user;
-			if (!oUser) {
+			const user = result.data.user;
+			if (!user) {
 				debug.finishAndShowMessage('J0203');
 			}
-			assert(oUser.id === _channelId);
-			const { channel, subscriptionCount } = readChannelMetadata(oUser, _channelCode);
+			assert(user.id === _channelId);
+			const { channel, subscriptionCount } = readChannelMetadata(user, _channelCode);
 			events.sendEvent('twitch-channel-metadata-received', channel);
 			events.sendEvent('twitch-viewer-metadata-received', {
 				name: _viewerName,
@@ -678,37 +678,37 @@ export function createTwitch() {
 				all: _streamId === ''
 			}, false, false, true, 'stream metadata');
 		}).then(result => {
-			const oUser = chain(result.data, 'user');
-			const channelCode = chain(oUser, 'login');
+			const user = chain(result.data, 'user');
+			const channelCode = chain(user, 'login');
 			if (channelCode !== _channelCode && isNonEmptyString(channelCode)) {
 				log.logError(`[Twitch] New channel code ${channelCode}`);
 				location.replace(`?channel=${encodeURIComponent(channelCode)}`);
 				return;
 			}
 			const metadata = {
-				viewerCount: chain(oUser, 'stream', 'viewersCount')
+				viewerCount: chain(user, 'stream', 'viewersCount')
 			};
-			const streamId = chain(oUser, 'stream', 'id');
+			const streamId = chain(user, 'stream', 'id');
 			if (_streamId === '' && isNonEmptyString(streamId)) {
 				log.logOk(`[Twitch] Stream ID ${streamId}`);
 				_streamId = streamId;
 				startWatchingView();
-				const recordId = chain(oUser, 'stream', 'archiveVideo', 'id');
+				const recordId = chain(user, 'stream', 'archiveVideo', 'id');
 				_recordUrl = isNonEmptyString(recordId) ? getRecordingUrl(recordId) : '';
-				const streamType = chain(oUser, 'stream', 'type');
+				const streamType = chain(user, 'stream', 'type');
 				metadata.streamType = streamType === 'live' ? 'live' : streamType === 'rerun' ? 'replay' : null;
 			}
 			if (_streamId === '' || _streamId === streamId) {
-				const streamTitle = chain(oUser, 'broadcastSettings', 'title');
+				const streamTitle = chain(user, 'broadcastSettings', 'title');
 				if (typeof streamTitle == 'string') {
 					metadata.streamTitle = streamTitle.trim() || getMessageText('J0103');
 				}
-				metadata.gameTitle = chain(oUser, 'broadcastSettings', 'game', 'displayName');
-				const gameAddress = chain(oUser, 'broadcastSettings', 'game', 'slug');
+				metadata.gameTitle = chain(user, 'broadcastSettings', 'game', 'displayName');
+				const gameAddress = chain(user, 'broadcastSettings', 'game', 'slug');
 				if (gameAddress) {
 					metadata.gameAddress = getCategoryUrl(gameAddress);
 				}
-				metadata.streamDuration = performance.now() + globalExactTimeMs - Date.parse(chain(oUser, 'stream', 'createdAt'));
+				metadata.streamDuration = performance.now() + globalExactTimeMs - Date.parse(chain(user, 'stream', 'createdAt'));
 			}
 			events.sendEvent('twitch-stream-metadata-received', metadata);
 			updateStreamMetadata(promiseCancellation, streamMetadataUpdateInterval);

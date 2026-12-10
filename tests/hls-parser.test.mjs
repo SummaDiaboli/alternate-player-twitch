@@ -79,7 +79,7 @@ const segmentList = [
 test('a segment list gives its segments, ads, gaps and initialization segment', async () => {
 	const { parser } = await loadParser();
 	const list = parser.parseList(false, 'https://cdn.test/live/index.m3u8', segmentList);
-	assert.equal(list.nTargetDuration, 5);
+	assert.equal(list.targetDuration, 5);
 	assert.equal(list.sequenceNumber, 100);
 	assert.equal(list.isEndOfList, false);
 	assert.equal(list.isFMP4, true);

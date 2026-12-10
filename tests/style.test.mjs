@@ -55,3 +55,11 @@ test('first-party code has no Russian names or messages', () => {
 		}
 	}
 });
+
+test('names have no Hungarian type prefixes (oObject, nNumber)', () => {
+	for (const file of FIRST_PARTY_JS) {
+		// The worker's stats fields (data.nAudioObjectType) are renamed with the worker.
+		const source = readFileSync(file, 'utf8').replace(/\bdata\.n[A-Z]\w*/g, '');
+		assert.doesNotMatch(source, /\b_?[on][A-Z][a-z]\w*/, file);
+	}
+});
