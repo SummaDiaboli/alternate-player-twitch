@@ -381,7 +381,7 @@ export function createPlayback() {
 			}
 		}
 		if (!canPlay && !_mediaElement.paused) {
-			bufferExhausted2(remainingInRegionMs, unwatchedCount, willBeAddedCount);
+			handleBufferExhausted(remainingInRegionMs, unwatchedCount, willBeAddedCount);
 		}
 		if ((canPlay || checkSourceId === assertSegmentAdded) && (seekToTime !== currentTime || _needsSeek)) {
 			if (seekToTime === currentTime) {
@@ -428,7 +428,7 @@ export function createPlayback() {
 		}
 		_mediaElement.pause();
 	}
-	function bufferExhausted2(lastRangeRemaining, unwatchedCount, willBeAddedCount) {
+	function handleBufferExhausted(lastRangeRemaining, unwatchedCount, willBeAddedCount) {
 		assert(_mediaSource.readyState !== 'ended');
 		assert(lastRangeRemaining < minBufferSize);
 		const isEarly = unwatchedCount > 1;

@@ -359,11 +359,11 @@ export const settings = (() => {
 		assert(_deferredSaveTimer !== 0);
 		_deferredSaveTimer = 0;
 		assert(isObject(_deferredSave));
-		save2(_deferredSave, _isDeletionDeferred, _deferredLegacyKeys);
+		writeSettings(_deferredSave, _isDeletionDeferred, _deferredLegacyKeys);
 		_deferredSave = null;
 		_deferredLegacyKeys = [];
 	}
-	function save2(save, shouldRemoveRest, legacyKeys = []) {
+	function writeSettings(save, shouldRemoveRest, legacyKeys = []) {
 		if (shouldRemoveRest) {
 			chrome.storage.local.clear().catch(handleSaveError);
 			log.logInfo('[Settings] All settings removed from storage');
@@ -449,7 +449,7 @@ export const settings = (() => {
 		}));
 		reader.readAsText(fromFileData);
 	}
-	function get2(name) {
+	function readSetting(name) {
 		name = normalizeSettingName(name);
 		assert(typeof name == 'string');
 		assert(_settings.hasOwnProperty(name));
@@ -469,9 +469,9 @@ export const settings = (() => {
 	function get(name) {
 		name = normalizeSettingName(name);
 		if (name === 'maxBufferSizeSetting') {
-			return Math.max(get2('playbackStartMs'), get2('bufferSize'));
+			return Math.max(readSetting('playbackStartMs'), readSetting('bufferSize'));
 		}
-		return get2(name);
+		return readSetting(name);
 	}
 	/** @param {SettingName} name */
 	function set(name, value, shouldNotSave = false) {

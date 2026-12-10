@@ -155,12 +155,12 @@ export function createControls() {
 		autoHide.show();
 	}
 	function updateVolume() {
-		const maxVolume2 = getMaxVolume();
+		const currentMaxVolume = getMaxVolume();
 		const volume = getVolume();
 		const volumeElement = element('volume');
-		volumeElement.max = maxVolume2;
+		volumeElement.max = currentMaxVolume;
 		volumeElement.value = volume;
-		volumeElement.style.setProperty('--width', `${(volume - minVolume) / (maxVolume2 - minVolume) * 100}%`);
+		volumeElement.style.setProperty('--width', `${(volume - minVolume) / (currentMaxVolume - minVolume) * 100}%`);
 		updateButton('toggle-mute', isCurrentlyMuted());
 	}
 	function updateTrackCount(hasVideo, hasAudio) {
@@ -214,7 +214,7 @@ export function createControls() {
 			break;
 
 		  case 'toggle-fullscreen':
-			fullscreenMode.toggle2();
+			fullscreenMode.toggle();
 			break;
 
 		  case 'concurrent-loads':

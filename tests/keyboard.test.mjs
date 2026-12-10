@@ -11,7 +11,7 @@ async function loadKeyboard() {
 	context.getSelection = () => ({ removeAllRanges: record('removeAllRanges') });
 	context.windowModule = { close: record('windowModule.close'), toggle: record('windowModule.toggle') };
 	context.autoHide = { hide: record('autoHide.hide'), show: record('autoHide.show') };
-	context.fullscreenMode = { toggle2: record('fullscreenMode.toggle2') };
+	context.fullscreenMode = { toggle: record('fullscreenMode.toggle') };
 	context.pictureInPictureModule = { toggle: record('pictureInPictureModule.toggle') };
 	context.chat = { togglePanelState: record('chat.togglePanelState') };
 	context.getVolume = () => 50;
@@ -49,7 +49,7 @@ test('F and Enter toggle fullscreen, Shift+Enter picture-in-picture, a held key 
 	press(13);
 	press(13, { repeat: true });
 	press(13, { shiftKey: true });
-	assert.deepEqual(names(calls), [ 'fullscreenMode.toggle2', 'fullscreenMode.toggle2', 'pictureInPictureModule.toggle' ]);
+	assert.deepEqual(names(calls), [ 'fullscreenMode.toggle', 'fullscreenMode.toggle', 'pictureInPictureModule.toggle' ]);
 });
 
 test('Space pauses or plays, C opens the chat, M mutes, arrows change the volume', async () => {

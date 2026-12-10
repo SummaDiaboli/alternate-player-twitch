@@ -63,3 +63,12 @@ test('names have no Hungarian type prefixes (oObject, nNumber)', () => {
 		assert.doesNotMatch(source, /\b_?[on][A-Z][a-z]\w*/, file);
 	}
 });
+
+test('names do not end in a 2 to tell them apart from another name', () => {
+	// Stored settings keys, HTTP/2, the numbered clip IDs of an ad, and MessageChannel's second port.
+	const allowed = new Set([ 'volume2', 'replayDuration2', 'isHTTP2', 'clipId2', 'port2' ]);
+	for (const file of FIRST_PARTY_JS) {
+		const found = [ ...readFileSync(file, 'utf8').matchAll(/(?<!#)\b[A-Za-z_$][\w$]*[a-z_]2\b/g) ].map(match => match[0]).filter(name => !allowed.has(name));
+		assert.deepEqual([ ...new Set(found) ], [], file);
+	}
+});

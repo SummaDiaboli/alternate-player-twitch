@@ -63,13 +63,13 @@ test('a long message is shortened so the link stays under the length GitHub acce
 test('debug data leaves out stream tokens and hides addresses and signatures', () => {
 	const text = githubReport.formatDebugData({
 		terminationReason: 'boom',
-		streamToken2: 'DeviceId=abc\n{"user_ip":"203.0.113.9"}',
+		streamToken: 'DeviceId=abc\n{"user_ip":"203.0.113.9"}',
 		adFreeStreamToken: 'secret',
 		logReport: 'GET https://usher.ttvnw.net/api/channel/hls/x.m3u8?sig=abcdef&token=%7B%22user_ip%22%7D&p=123 from 198.51.100.4'
 	});
 	assert.match(text, /^```json\n[\s\S]*\n```$/);
 	assert.match(text, /"terminationReason": "boom"/);
-	assert.doesNotMatch(text, /streamToken2|adFreeStreamToken|DeviceId|secret/);
+	assert.doesNotMatch(text, /streamToken|adFreeStreamToken|DeviceId|secret/);
 	assert.doesNotMatch(text, /203\.0\.113\.9|198\.51\.100\.4|abcdef|%7B%22user_ip/);
 	assert.match(text, /sig=…&token=…/);
 });

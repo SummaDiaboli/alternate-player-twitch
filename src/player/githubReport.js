@@ -9,7 +9,7 @@ const maxIssueUrlLength = 7500;
 const maxDebugDataLength = 60000;
 const ellipsis = '…';
 // Report fields that hold Twitch's playback tokens, which carry the viewer's IP address.
-const privateFields = [ 'streamToken2', 'adFreeStreamToken' ];
+const privateFields = [ 'streamToken', 'adFreeStreamToken' ];
 
 /**
  * @param {string} text

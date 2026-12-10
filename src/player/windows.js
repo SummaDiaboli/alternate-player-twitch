@@ -6,7 +6,7 @@ export function createWindows() {
 	function getOpenState() {
 		return document.body.getAttribute('data-window-opened') || '';
 	}
-	function openWindow2(windowId) {
+	function showWindow(windowId) {
 		const windowElement = element(windowId);
 		assert(windowElement.classList.contains('window'));
 		windowElement.classList.add('window-open', 'window-animation');
@@ -29,7 +29,7 @@ export function createWindows() {
 		if (openWindowId) {
 			closePlayerWindow(openWindowId);
 		}
-		openWindow2(windowId);
+		showWindow(windowId);
 		return true;
 	}
 	function close(isAnimated = true) {

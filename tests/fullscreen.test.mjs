@@ -43,10 +43,10 @@ async function createFullscreen() {
 
 test('a standalone player fullscreens its own player and chat', async () => {
 	const { fullscreen, requests } = await createFullscreen();
-	fullscreen.toggle2();
+	fullscreen.toggle();
 	assert.deepEqual(requests, [ 'request' ]);
-	assert.equal(fullscreen.isEnabled2(), true);
-	fullscreen.toggle2();
+	assert.equal(fullscreen.isFullscreen(), true);
+	fullscreen.toggle();
 	assert.deepEqual(requests, [ 'request', 'exit' ]);
 });
 
@@ -54,13 +54,13 @@ test('a split stream asks the split view to go fullscreen instead of fullscreeni
 	const { fullscreen, requests } = await createFullscreen();
 	const asked = [];
 	fullscreen.delegateToParent(shouldEnable => asked.push(shouldEnable));
-	fullscreen.toggle2();
+	fullscreen.toggle();
 	assert.deepEqual(asked, [ true ]);
 	assert.deepEqual(requests, [], 'the stream itself is not fullscreened');
-	assert.equal(fullscreen.isEnabled2(), false, 'nothing changes until the split view reports it');
+	assert.equal(fullscreen.isFullscreen(), false, 'nothing changes until the split view reports it');
 	fullscreen.setRemoteState(true);
-	assert.equal(fullscreen.isEnabled2(), true);
-	fullscreen.toggle2();
+	assert.equal(fullscreen.isFullscreen(), true);
+	fullscreen.toggle();
 	assert.deepEqual(asked, [ true, false ]);
 	assert.equal(fullscreen.disable(), true);
 	assert.deepEqual(asked, [ true, false, false ]);

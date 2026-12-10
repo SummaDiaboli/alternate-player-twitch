@@ -322,7 +322,7 @@ export function createTwitch() {
 			}
 		});
 	}
-	function createAdEvent(eventName2, segmentList, quarterNumber) {
+	function createAdEvent(eventName, segmentList, quarterNumber) {
 		const details = {
 			stitched: true,
 			player_mute: true,
@@ -330,7 +330,7 @@ export function createTwitch() {
 			visible: true,
 			roll_type: segmentList.adType.toLowerCase()
 		};
-		switch (eventName2) {
+		switch (eventName) {
 		  case 'video_ad_quartile_complete':
 			details.quartile = quarterNumber;
 
@@ -360,7 +360,7 @@ export function createTwitch() {
 				}
 			}`, {
 			input: {
-				eventName: eventName2,
+				eventName,
 				eventPayload: JSON.stringify(details),
 				radToken: segmentList.adToken
 			}
@@ -806,8 +806,8 @@ export function createTwitch() {
 		if (optionList.watchTrackingUrl) {
 			_viewTrackingUrl = optionList.watchTrackingUrl;
 		}
-		optionList.options.sort((variant1Obj, variant2) => {
-			switch (variant1Obj.identifier) {
+		optionList.options.sort((variantA, variantB) => {
+			switch (variantA.identifier) {
 			  case 'chunked':
 				return -1;
 
@@ -815,7 +815,7 @@ export function createTwitch() {
 				return 1;
 
 			  default:
-				return variant2.bitrateKbps - variant1Obj.bitrateKbps;
+				return variantB.bitrateKbps - variantA.bitrateKbps;
 			}
 		});
 		return optionList;

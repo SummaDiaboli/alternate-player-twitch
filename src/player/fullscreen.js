@@ -12,29 +12,29 @@ export function createFullscreen() {
 	// fullscreen, so the whole layout fills the screen, and follows the state it reports.
 	let _requestParentFullscreen = null;
 	let _isParentFullscreen = false;
-	const handleModeChange2 = wrapErrors(() => {
+	const handleModeChange = wrapErrors(() => {
 		events.sendEvent('fullscreen-mode-changed', update());
 	});
 	const handleDoubleClick = wrapErrors(event => {
 		if (event.button === leftButton) {
 			event.preventDefault();
-			toggle2();
+			toggle();
 		}
 	});
 	function getElement() {
 		return element('player-and-chat');
 	}
-	function isEnabled2() {
+	function isFullscreen() {
 		return _requestParentFullscreen ? _isParentFullscreen : !!document[_sFullscreenElement];
 	}
 	function update() {
-		const isEnabled = isEnabled2();
+		const isEnabled = isFullscreen();
 		log.logOk(`[Fullscreen] Mode enabled: ${isEnabled}`);
 		updateButton('toggle-fullscreen', isEnabled);
 		return isEnabled;
 	}
 	function enable() {
-		if (isEnabled2()) {
+		if (isFullscreen()) {
 			return false;
 		}
 		log.logInfo('[Fullscreen] Enabling mode');
@@ -52,7 +52,7 @@ export function createFullscreen() {
 		return true;
 	}
 	function disable() {
-		if (!isEnabled2()) {
+		if (!isFullscreen()) {
 			return false;
 		}
 		log.logInfo('[Fullscreen] Disabling mode');
@@ -64,7 +64,7 @@ export function createFullscreen() {
 		document[_sExitFullscreen]();
 		return true;
 	}
-	function toggle2() {
+	function toggle() {
 		enable() || disable();
 	}
 	function delegateToParent(requestFullscreen) {
@@ -72,16 +72,16 @@ export function createFullscreen() {
 	}
 	function setRemoteState(isEnabled) {
 		_isParentFullscreen = isEnabled;
-		handleModeChange2();
+		handleModeChange();
 	}
-	document.addEventListener(_sFullscreenchange, handleModeChange2);
+	document.addEventListener(_sFullscreenchange, handleModeChange);
 	element('eye').addEventListener('dblclick', handleDoubleClick);
 	update();
 	return {
-		isEnabled2,
+		isFullscreen,
 		enable,
 		disable,
-		toggle2,
+		toggle,
 		getElement,
 		delegateToParent,
 		setRemoteState

@@ -87,16 +87,16 @@ export function loadFmp4Init(address, isFreshCopyNeeded = false) {
 	}
 	const cancellation = new cancelPromise();
 	globalFmp4InitLoads.set(address, cancellation);
-	loader.load(cancellation, 'GET', address, 15e3, null, null, 'initialization segment', false, 0).then(wrapErrors(buffer2 => {
+	loader.load(cancellation, 'GET', address, 15e3, null, null, 'initialization segment', false, 0).then(wrapErrors(initBuffer => {
 		if (globalFmp4InitLoads.get(address) !== cancellation) {
 			return;
 		}
 		globalFmp4InitLoads.delete(address);
-		globalFmp4InitBuffers.set(address, buffer2);
+		globalFmp4InitBuffers.set(address, initBuffer);
 		while (globalFmp4InitBuffers.size > FMP4_INIT_CACHE_SIZE) {
 			globalFmp4InitBuffers.delete(globalFmp4InitBuffers.keys().next().value);
 		}
-		log.logOk(`[fMP4] Loaded initialization segment ${buffer2.byteLength} bytes …${address.slice(-60)}`);
+		log.logOk(`[fMP4] Loaded initialization segment ${initBuffer.byteLength} bytes …${address.slice(-60)}`);
 		converterModule.convertNextSegment();
 	})).catch(wrapErrors(reasonValue => {
 		if (globalFmp4InitLoads.get(address) === cancellation) {

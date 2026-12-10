@@ -8,13 +8,13 @@ import { log } from '../shared/log.js';
 import { globalIsWorkFinished, setErrorReporter, setWorkFinished } from '../shared/state.js';
 
 const debug = {
-	finishAndShowMessage: finishWork2,
-	exceptionCaught: finishWork2
+	finishAndShowMessage: finishWork,
+	exceptionCaught: finishWork
 };
 
 setErrorReporter(debug);
 
-function finishWork2(errorOrMessageCode) {
+function finishWork(errorOrMessageCode) {
 	if (!globalIsWorkFinished) {
 		console.error(errorOrMessageCode);
 		try {

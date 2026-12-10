@@ -404,7 +404,7 @@ export function createStats() {
 		element('stats-audio-bitrate').textContent = '';
 	}
 	function convertedSegmentReceived(segment) {
-		const isWindowOpen2 = isWindowOpen();
+		const isStatsWindowOpen = isWindowOpen();
 		const data = segment.dataValue;
 		if (data.hasOwnProperty('mediaSegmentData')) {
 			if (segment.isGap) {
@@ -443,7 +443,7 @@ export function createStats() {
 					log.logError(`[Stats] Frame duration deviation exceeded in segment ${segment.number}` + ` AvgFrameDuration=${log.fixed(data.avgVideoSampleDuration, 0)}ms` + ` AbsoluteDeviation=${log.fixed(absoluteDeviation, 0)}ms` + ` RelativeDeviation=${log.fixed(relativeDeviation, 2)}`);
 					data.hasVideoLoss = true;
 				}
-				if (isWindowOpen2) {
+				if (isStatsWindowOpen) {
 					let deviationText = `@${(1e3 / data.avgVideoSampleDuration).toFixed(1)}`;
 					if (data.maxVideoSampleDurationMs - data.minVideoSampleDuration > 2) {
 						deviationText += ` −${(100 - data.avgVideoSampleDuration / data.maxVideoSampleDurationMs * 100).toFixed()}%` + ` +${(data.avgVideoSampleDuration / data.minVideoSampleDuration * 100 - 100).toFixed()}%`;
@@ -451,11 +451,11 @@ export function createStats() {
 					updateValue('stats-frame-rate', deviationText, relativeDeviation <= HIGHLIGHT_FRAME_RATE);
 				}
 			}
-			if (Number.isFinite(data.audioBitrate) && isWindowOpen2) {
+			if (Number.isFinite(data.audioBitrate) && isStatsWindowOpen) {
 				element('stats-audio-bitrate').textContent = `${data.audioBitrate.toFixed()} ${getMessageText('J0143')}`;
 			}
 		}
-		if (thisNumber(data.conversionTime) && isWindowOpen2) {
+		if (thisNumber(data.conversionTime) && isStatsWindowOpen) {
 			element('stats-converted-in').textContent = data.conversionTime.toFixed();
 		}
 		if (data.isRejected) {
@@ -463,13 +463,13 @@ export function createStats() {
 		}
 		if (data.hasVideoLoss) {
 			++_videoLossCount;
-			if (isWindowOpen2) {
+			if (isStatsWindowOpen) {
 				updateValue('stats-video-loss', _videoLossCount, true);
 			}
 		}
 		if (data.hasAudioLoss) {
 			++_audioLossCount;
-			if (isWindowOpen2) {
+			if (isStatsWindowOpen) {
 				updateValue('stats-audio-loss', _audioLossCount, true);
 			}
 		}

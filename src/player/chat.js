@@ -103,7 +103,7 @@ export function createChat() {
 		}
 	}
 	function togglePanelState() {
-		const isFullscreen = fullscreenMode.isEnabled2();
+		const isFullscreen = fullscreenMode.isFullscreen();
 		switch (settings.get('chatState')) {
 		  case chatUnloaded:
 		  case chatHidden:
@@ -153,7 +153,7 @@ export function createChat() {
 		applyPanelPosition();
 	}
 	function handlePanelDrag(params) {
-		if (params.isCancelled2) {
+		if (params.isCancelled) {
 			return;
 		}
 		const position = getPanelPosition();

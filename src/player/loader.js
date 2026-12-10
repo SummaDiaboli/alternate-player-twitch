@@ -76,10 +76,10 @@ export function createLoader() {
 				request._promiseCancellation = promiseCancellation;
 				promiseCancellation.replaceHandler(getPromiseCancelHandler(request));
 			}
-			sendRequest2(request, false);
+			sendRequest(request, false);
 		});
 	}
-	function sendRequest2(request, isRetry) {
+	function sendRequest(request, isRetry) {
 		if (request._attemptsLeft === 0) {
 			return false;
 		}
@@ -120,7 +120,7 @@ export function createLoader() {
 	});
 	const handleError = wrapErrors(({target: request, type: eventType}) => {
 		log.logError(`[Loader] Failed to load ${request._name}. Event ${eventType} occurred` + ` readyState=${request.readyState}` + (request._shouldLog && typeof request._dataType == 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``));
-		if (eventType === 'abort' || !sendRequest2(request, true)) {
+		if (eventType === 'abort' || !sendRequest(request, true)) {
 			if (request.responseType === 'arraybuffer') {
 				stats.segmentLoaded(NaN, NaN, NaN, request._responseWaitTimeout);
 			}
@@ -162,7 +162,7 @@ export function createLoader() {
 			}
 		} else {
 			log.logError(`[Loader] Failed to load ${request._name}. ${responseCode + code} ${request.statusText}` + (request._shouldLog && typeof request._dataType == 'number' ? ` ResponseWait=${request._responseWaitTimeout}ms` : ``) + (isNonEmptyString(request.response) ? `\n${request.response}` : request.response === null ? ' response=null' : request.responseType === 'arraybuffer' ? ` Size=${request.response.byteLength}bytes` : ` Size=${request.response.length}chars`));
-			if (code >= 400 && code <= 499 || request.response === null || !sendRequest2(request, true)) {
+			if (code >= 400 && code <= 499 || request.response === null || !sendRequest(request, true)) {
 				if (request.responseType === 'arraybuffer') {
 					stats.segmentLoaded(NaN, NaN, NaN, request._responseWaitTimeout);
 				}

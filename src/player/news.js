@@ -31,18 +31,18 @@ export function createNews() {
 			const versionName = news[0];
 			if (versionName.startsWith('2000')) {
 				if (versionName === helpVersionToAdd || versionName === forTablet && isMobileDevice()) {
-					addNews2(addToElement, news, 0);
+					addNewsItem(addToElement, news, 0);
 				}
 			} else {
 				const versionNumber = convertVersionToMilliseconds(versionName);
 				if (versionNumber > versionsOlderToAddCount) {
-					addNews2(addToElement, news, versionNumber);
+					addNewsItem(addToElement, news, versionNumber);
 				}
 			}
 		}
 		windowModule.setupScrollIndicator(addToElement);
 	}
-	function addNews2(addToElement, news, newsDate) {
+	function addNewsItem(addToElement, news, newsDate) {
 		if (addToElement.firstElementChild) {
 			addToElement.appendChild(document.createElement('hr'));
 		}
@@ -81,8 +81,8 @@ export function createNews() {
 			settings.set('previousVersionName', extensionVersion);
 		} else if (event.target.href === 'translate:') {
 			let textString = '';
-			for (let textElement2 = event.target.parentElement; textElement2 && textElement2.nodeName !== 'HR'; textElement2 = textElement2.nextElementSibling) {
-				textString += `${textElement2.textContent}\n\n`;
+			for (let textElement = event.target.parentElement; textElement && textElement.nodeName !== 'HR'; textElement = textElement.nextElementSibling) {
+				textString += `${textElement.textContent}\n\n`;
 			}
 			event.target.href = `https://translate.google.com/?op=translate&sl=${getMessageText('M0010')}&text=${encodeURIComponent(textString)}`;
 		}

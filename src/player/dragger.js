@@ -14,7 +14,7 @@ export function createDragger() {
 		this.pressedElement = pressedElement;
 		this.draggedElement = draggedElement;
 		this.step = 1;
-		this.isCancelled2 = false;
+		this.isCancelled = false;
 		this.hasXChanged = false;
 		this.hasYChanged = false;
 		this.deltaX = 0;
@@ -78,7 +78,7 @@ export function createDragger() {
 	function cancelDrag(nodeId) {
 		assert(nodeId === void 0 || isNonEmptyString(nodeId));
 		if (!Number.isNaN(_pointerId) && (nodeId === void 0 || nodeId === _params.draggedElement.id)) {
-			_params.isCancelled2 = true;
+			_params.isCancelled = true;
 			endDrag('operation cancelled');
 		}
 	}

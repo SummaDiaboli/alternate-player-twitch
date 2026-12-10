@@ -54,7 +54,7 @@ export function createKeyboardHandler({ getState, saveAndApplyVolume, configureR
 		  case 13:
 		  case 13 + ALT_KEY:
 			if (isPressed1) {
-				fullscreenMode.toggle2();
+				fullscreenMode.toggle();
 			}
 			break;
 

@@ -55,7 +55,7 @@ const playerModules = {
 	trash: { name: 'trashModule', create: true, api: [ 'burn', 'discard' ] },
 	windows: { name: 'windowModule', api: [ 'close', 'open', 'setupScrollIndicator', 'toggle' ] },
 	menu: { name: 'menu', api: [ 'setItemAvailability' ] },
-	fullscreen: { name: 'fullscreenMode', api: [ 'delegateToParent', 'disable', 'enable', 'getElement', 'isEnabled2', 'setRemoteState', 'toggle2' ] },
+	fullscreen: { name: 'fullscreenMode', api: [ 'delegateToParent', 'disable', 'enable', 'getElement', 'isFullscreen', 'setRemoteState', 'toggle' ] },
 	pictureInPicture: { name: 'pictureInPictureModule', api: [ 'disableControl', 'startInternal', 'toggle' ] },
 	dragger: { name: 'draggerModule', api: [ 'cancelDrag' ] },
 	autoHide: { name: 'autoHide', api: [ 'hide', 'show', 'start' ] },
