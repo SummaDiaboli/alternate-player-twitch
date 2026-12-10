@@ -5,7 +5,7 @@ import { settings } from '../shared/settings.js';
 import { setRaidPausePending } from '../shared/state.js';
 import { control, debug, events, globalExactTimeMs, loader, notification, player, splitModule } from './app.js';
 import { getAllCookies, getCurrentTabId, removeCookie } from './browser.js';
-import { metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
+import { ACCESS_DENIED, metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify, subscriptionUnavailable } from './constants.js';
 import { openAddressInNewTab } from './dom.js';
 import { cancelPromise, chain, wait } from './utils.js';
 import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
@@ -121,7 +121,7 @@ export function createTwitch() {
 					frame.remove();
 					gqlTokenFrame = null;
 					getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
-					reject('ОТКАЗАНО_В_ДОСТУПЕ');
+					reject(ACCESS_DENIED);
 				}), WAIT_FOR_TOKEN);
 				getGqlToken.onGqlTokenChanged = (() => {
 					if (generation === getGqlToken._generation && _gqlToken !== '') {
@@ -180,7 +180,7 @@ export function createTwitch() {
 					clearGqlToken();
 				}
 				if (!shouldSendGqlToken) {
-					throw 'ОТКАЗАНО_В_ДОСТУПЕ';
+					throw ACCESS_DENIED;
 				}
 				if (requestHeaders['Client-Integrity'] !== _gqlToken && _gqlToken !== '') {
 					requestHeaders['Client-Integrity'] = _gqlToken;
@@ -209,7 +209,7 @@ export function createTwitch() {
 						if (requestHeaders['Client-Integrity'] === _gqlToken && _gqlToken !== '') {
 							clearGqlToken();
 						}
-						throw 'ОТКАЗАНО_В_ДОСТУПЕ';
+						throw ACCESS_DENIED;
 					}
 					log.logError(result.errors.some(({message}) => message === 'service timeout') ? '[Twitch] GQL server busy' : '[Twitch] Unknown errors in GQL response');
 				}

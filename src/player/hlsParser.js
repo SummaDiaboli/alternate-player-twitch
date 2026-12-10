@@ -6,6 +6,9 @@ import { getMessageText } from '../shared/messages.js';
 import { Twitch, debug, setGlobalExactTimeMs } from './app.js';
 import { ResolveRelativeUrl } from './utils.js';
 
+// A line the parser refuses; the whole list then fails to parse.
+const LINE_REJECTED = 'Line rejected';
+
 export function parseList(isOptionList, absoluteListUrl, parsedList) {
 	const MAX_SUPPORTED_HLS_VERSION = 7;
 	if (parsedList.includes('shelblock.proxy')) {
@@ -49,7 +52,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 					options.push(newOption);
 					newOption = null;
 				} else {
-					reject2(newSegment !== null);
+					rejectLine(newSegment !== null);
 					newSegment.address = ResolveRelativeUrl(address, absoluteListUrl);
 					newSegment.initAddress = initialization ? initialization.address : '';
 					newSegment.isGap = isGap;
@@ -259,7 +262,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 				assert(false);
 			}
 		} catch (exception) {
-			if (exception instanceof Error && exception.message === 'БРАКОВАТЬ') {
+			if (exception instanceof Error && exception.message === LINE_REJECTED) {
 				throw `List line parsing error:\n${convertExceptionToString(exception)}\n${address}`;
 			}
 		}
@@ -312,9 +315,9 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 		return segmentList;
 	}
 }
-function reject2(conditionValue) {
+function rejectLine(conditionValue) {
 	if (!conditionValue) {
-		throw new Error('БРАКОВАТЬ');
+		throw new Error(LINE_REJECTED);
 	}
 }
 export function parseAttributeList(sourceText) {

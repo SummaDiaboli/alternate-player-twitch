@@ -45,3 +45,7 @@ export const subscriptionDoNotNotify = 2;
 export const subscriptionNotify = 3;
 
 export const responseCode = 'Server returned code ';
+// Thrown (as strings, like the player's other expected failures) when Twitch refuses the viewer
+// access, and when a stream's segment list has ended.
+export const ACCESS_DENIED = 'Access denied';
+export const LIST_ENDED = 'Segment list ended';

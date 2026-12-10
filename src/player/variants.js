@@ -2,7 +2,7 @@ import { assert, clampStringLength, thisNumber, wrapErrors } from '../shared/hel
 import { log } from '../shared/log.js';
 import { settings } from '../shared/settings.js';
 import { Twitch, control, debug, events, loader, notification, stats } from './app.js';
-import { SEGMENT_LIST_LOAD_TIMEOUT, VARIANT_LIST_LOAD_TIMEOUT, processingAwaitingLoad, processingLoaded, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
+import { ACCESS_DENIED, LIST_ENDED, SEGMENT_LIST_LOAD_TIMEOUT, VARIANT_LIST_LOAD_TIMEOUT, processingAwaitingLoad, processingLoaded, stoppedState, streamEndState, streamStartState, variantChangeState } from './constants.js';
 import { parseList, thisListEndsWithAd } from './hlsParser.js';
 import { globalQueue, loadFmp4Init, segmentItem } from './segmentQueue.js';
 import { cancelPromise, wait } from './utils.js';
@@ -129,7 +129,7 @@ export function createVariants() {
 						stats.segmentsQueued(0, 0);
 					}
 					if (segmentList.isEndOfList) {
-						throw 'КОНЕЦ_СПИСКА';
+						throw LIST_ENDED;
 					}
 					updateIntervalMs = adPlaylistUpdateInterval;
 				} else {
@@ -236,17 +236,17 @@ export function createVariants() {
 				isShortenedInterval = enqueueSegments(this.optionList, this.segmentList, this.selectedOption) || isShortenedInterval;
 			}
 			if (this.segmentList.isEndOfList) {
-				throw 'КОНЕЦ_СПИСКА';
+				throw LIST_ENDED;
 			}
 			setAdState(isListEndingWithAd);
 			return isListEndingWithAd ? adPlaylistUpdateInterval : getSegmentListUpdateInterval(this.segmentList, isShortenedInterval);
 		}
 		_listNotUpdated(promiseCancellation, reasonText) {
-			if (reasonText === 'ОТКАЗАНО_В_ДОСТУПЕ') {
+			if (reasonText === ACCESS_DENIED) {
 				control.stopWatchingStream();
 				notification.showButt();
 			} else {
-				log[reasonText === 'КОНЕЦ_СПИСКА' ? 'logOk' : 'logError'](`[List] Stream ended. ${reasonText}`);
+				log[reasonText === LIST_ENDED ? 'logOk' : 'logError'](`[List] Stream ended. ${reasonText}`);
 				endStream();
 				this._update(promiseCancellation, getVariantListUpdateInterval());
 			}
@@ -494,7 +494,7 @@ export function createVariants() {
 			}
 			isShortenedInterval = enqueueSegments(this.optionList, this.segmentList, this.selectedOption) || isShortenedInterval;
 			if (this.segmentList.isEndOfList) {
-				throw 'КОНЕЦ_СПИСКА';
+				throw LIST_ENDED;
 			}
 			return getSegmentListUpdateInterval(this.segmentList, isShortenedInterval);
 		}

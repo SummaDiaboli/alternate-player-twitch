@@ -43,3 +43,15 @@ test('Chrome\'s generated rule index is not tracked', () => {
 	const tracked = execFileSync('git', ['ls-files', '_metadata'], { encoding: 'utf8' }).trim();
 	assert.equal(tracked, '');
 });
+
+// Russian names left by the original author. Stored settings keys (their migration), language names and the
+// worker's fields (renamed with the worker) stay.
+const CYRILLIC_ALLOWED = new Set([ 'src/shared/settings.js', 'src/shared/i18n.js', 'src/player/stats.js', 'src/player/workerAdapter.js' ]);
+
+test('first-party code has no Russian names or messages', () => {
+	for (const file of FIRST_PARTY_JS) {
+		if (!CYRILLIC_ALLOWED.has(file)) {
+			assert.doesNotMatch(readFileSync(file, 'utf8'), /[Ѐ-ӿ]/, file);
+		}
+	}
+});

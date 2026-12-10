@@ -120,3 +120,8 @@ test('attribute lists and segment durations are parsed', async () => {
 	assert.deepEqual(plain(parser.parseEXTINF('2.002,live')), { duration: 2.002, segmentName: 'live' });
 	assert.deepEqual(plain(parser.parseEXTINF('4')), { duration: 4, segmentName: '' });
 });
+
+test('a segment address without its #EXTINF line is a parsing error', async () => {
+	const { parser } = await loadParser();
+	assert.throws(() => parser.parseList(false, 'https://cdn.test/index.m3u8', '#EXTM3U\n#EXT-X-TARGETDURATION:2\na.ts'), /^List line parsing error:[\s\S]*a\.ts$/);
+});
