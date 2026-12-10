@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { AUDIO_DEVICE_PERMISSION, BACKGROUND_ENTRY_JS, CONTENT_ENTRY_JS, CONTENT_RUNTIME_JS, GQLTOKEN_ENTRY_JS, INTERFACE_LANGUAGE_KEYS, INTERFACE_LANGUAGE_SETTING, LEGACY_WORKER_LOG_PROTOCOL, LOCALES, MESSAGE_PROTOCOL, PLAYER_ENTRY_JS, PLAYER_RUNTIME_JS, SHARED_RUNTIME_JS, TEST_EVENT, WORKER_DATA_FIELDS, WORKER_LOG_PROTOCOL, WORKER_SEGMENT_FIELDS } from './contracts.mjs';
 import { loadCommon, read } from './harness.mjs';
+import { loadModule } from './kit/modules.mjs';
 import { compactHtml, cssText } from './kit/markup.mjs';
 
 const html = compactHtml('player.html') + '\n' + compactHtml('report.html');
@@ -25,8 +26,11 @@ function htmlIds(source) {
 }
 
 test('shared scripts load before their consumers', () => {
-	const playerScripts = [...compactHtml('player.html').matchAll(/<script src=([^\s>]+)/g)].map(match => match[1]);
-	assert.deepEqual(playerScripts, [...PLAYER_RUNTIME_JS, PLAYER_ENTRY_JS]);
+	const playerScripts = [...compactHtml('player.html').matchAll(/<script ([^>]+)>/g)].map(match => match[1]);
+	assert.deepEqual(playerScripts, [
+		...SHARED_RUNTIME_JS.map(file => `src=${file} defer`),
+		`type=module src=${PLAYER_ENTRY_JS}`
+	]);
 
 	const contentEntry = manifest.content_scripts.find(entry => entry.js.includes(CONTENT_ENTRY_JS));
 	assert.ok(contentEntry, 'content script entry not found');
@@ -289,15 +293,13 @@ test('worker segment fields are translated at the player boundary', () => {
 	assert.match(playerCode, /fromWorkerSegment\(dataModule\[1\]\)/);
 	assert.match(playerCode, /fromWorkerData\(workerSegment\.dataValue\)/);
 	assert.doesNotMatch(playerCode, /hasOwnProperty\('мбМедиасегмент'\)/);
-	assert.match(playerCode, /TW5\.player\.workerAdapter/);
+	assert.match(read('src/player/converter.js'), /^import \{ [^}]*toWorkerSegment[^}]* \} from '\.\/workerAdapter\.js';$/m);
 	assert.doesNotMatch(player, /const workerSegmentFields/);
 });
 
-test('worker adapter translates segment and result fields at runtime', () => {
+test('worker adapter translates segment and result fields at runtime', async () => {
 	const { context } = loadCommon();
-	vm.runInContext(workerAdapter, context, { filename: 'src/player/workerAdapter.js' });
-	const api = vm.runInContext('TW5.player.workerAdapter', context);
-	assert.ok(api, 'worker adapter is not exposed on TW5.player');
+	const api = await loadModule(context, 'src/player/workerAdapter.js');
 	const buffer = new ArrayBuffer(8);
 	const outbound = api.toWorkerSegment({ dataValue: buffer, isGap: true, number: 7, duration: 2 });
 	assert.equal(outbound.пДанные, buffer);
@@ -338,67 +340,105 @@ test('worker adapter translates segment and result fields at runtime', () => {
 	assert.equal(api.fromWorkerData(9), 9);
 });
 
-test('playback module exposes the player API through a factory', () => {
-	const playback = read('src/player/playback.js');
-	const { context } = loadCommon();
-	vm.runInContext(playback, context, { filename: 'src/player/playback.js' });
-	const api = vm.runInContext('TW5.player.playback.create()', context);
-	assert.deepEqual(Object.keys(api).sort(), [
+// Each player module's factory, the name the entry gives its instance, and the API it returns.
+// `create: true` means the test builds an instance; the others have side effects at creation, so their
+// returned names are read from the source.
+const playerModules = {
+	playback: { name: 'player', create: true, api: [
 		'addNextSegment', 'applyVolume', 'getBufferFill', 'getDroppedFrameCount',
 		'getStreamPlaybackPosition', 'reload', 'seekReplayBack', 'seekReplayForward',
 		'setReplaySpeed', 'showState', 'start', 'stop', 'togglePause'
-	].sort());
-	assert.match(player, /const player = TW5\.player\.playback\.create\(\)/);
-});
-
-test('variants module exposes the stream list API through a factory', () => {
-	const variants = read('src/player/variants.js');
-	const { context } = loadCommon();
-	vm.runInContext('var stoppedState = 7;', context);
-	vm.runInContext(variants, context, { filename: 'src/player/variants.js' });
-	const api = vm.runInContext('TW5.player.variants.create()', context);
-	assert.deepEqual(Object.keys(api).sort(), [ 'setStreamVariant', 'start', 'stop' ]);
-	assert.match(player, /const listModule = TW5\.player\.variants\.create\(\)/);
-});
-
-test('controls module exposes the player UI API through a factory', () => {
-	const controls = read('src/player/controls.js');
-	const { context } = loadCommon();
-	vm.runInContext(controls, context, { filename: 'src/player/controls.js' });
-	assert.equal(typeof vm.runInContext('TW5.player.controls.create', context), 'function');
-	const apiBlock = controls.slice(controls.lastIndexOf('\t\treturn {'));
-	const exported = [...apiBlock.matchAll(/^\t\t\t([A-Za-z][A-Za-z0-9]*),?$/gm)].map(match => match[1]);
-	assert.deepEqual(exported.sort(), [
+	] },
+	variants: { name: 'listModule', create: true, api: [ 'setStreamVariant', 'start', 'stop' ] },
+	controls: { name: 'control', api: [
 		'getReplaySpeed', 'getState', 'setState', 'start',
 		'stopWatchingStream', 'updateTrackCount', 'updateVolume'
-	].sort());
-	assert.match(player, /const control = TW5\.player\.controls\.create\(\)/);
-});
-
-test('chat module exposes the chat panel API through a factory', () => {
-	const chat = read('src/player/chat.js');
-	const { context } = loadCommon();
-	vm.runInContext(chat, context, { filename: 'src/player/chat.js' });
-	const api = vm.runInContext('TW5.player.chat.create()', context);
-	assert.deepEqual(Object.keys(api).sort(), [
+	] },
+	chat: { name: 'chat', create: true, api: [
 		'applyPanelPosition', 'applyUrl', 'restore',
 		'saveAndApplyClosedPanelState', 'togglePanelState', 'togglePanelPosition'
-	].sort());
-	assert.match(player, /const chat = TW5\.player\.chat\.create\(\)/);
+	] },
+	split: { name: 'splitModule', create: true, alsoExports: [ 'splitAudio' ], api: [
+		'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
+	] },
+	stats: { name: 'stats', create: true, globals: 'var events = { addHandler() {} };', api: [
+		'clearHistory', 'closeWindow', 'convertedSegmentReceived', 'getFrameDurationSeconds',
+		'getReportData', 'getTargetDuration', 'isWindowOpen', 'openWindow',
+		'originalSegmentReceived', 'playerBufferExhausted', 'segmentListParsed',
+		'segmentLoaded', 'segmentRejected', 'segmentsNotLoaded', 'segmentsQueued',
+		'segmentsSkipped', 'someDataDownloaded', 'start', 'updateBufferFullness', 'updateValue'
+	] },
+	theme: { name: 'themeModule', create: true, api: [ 'start' ] },
+	news: { name: 'newsModule', create: true, api: [ 'openHelp', 'openNews', 'start' ] },
+	debug: { name: 'debug', api: [
+		'exceptionCaught', 'finishAndSendFeedback', 'finishAndSendReport',
+		'finishAndShowMessage', 'saveSegmentList', 'saveStreamToken', 'saveVariantList'
+	] },
+	events: { name: 'events', api: [ 'addHandler', 'removeHandler', 'sendEvent' ] },
+	focus: { name: 'magicianModule', api: [ 'getState' ] },
+	pulse: { name: 'pulseModule', api: [ 'getReportData' ] },
+	trash: { name: 'trashModule', create: true, api: [ 'burn', 'discard' ] },
+	windows: { name: 'windowModule', api: [ 'close', 'open', 'setupScrollIndicator', 'toggle' ] },
+	menu: { name: 'menu', api: [ 'setItemAvailability' ] },
+	fullscreen: { name: 'fullscreenMode', api: [ 'delegateToParent', 'disable', 'enable', 'getElement', 'isEnabled2', 'setRemoteState', 'toggle2' ] },
+	pictureInPicture: { name: 'pictureInPictureModule', api: [ 'disableControl', 'startInternal', 'toggle' ] },
+	dragger: { name: 'draggerModule', api: [ 'cancelDrag' ] },
+	autoHide: { name: 'autoHide', api: [ 'hide', 'show', 'start' ] },
+	mediaQuery: { name: 'mediaQuery', api: [ 'refreshFast', 'updateSlowly' ] },
+	notification: { name: 'notification', api: [ 'show', 'showButt', 'showHappiness' ] },
+	scale: { name: 'scale', api: [ 'getEnd', 'getStart', 'setStartAndEnd', 'setWatched' ] },
+	audioDevices: { name: 'audioDeviceModule', api: [ 'startInternal' ] },
+	volumeBoost: { name: 'volumeBoostModule', api: [ 'apply', 'resume', 'selectDevice', 'startInternal' ] },
+	converter: { name: 'converterModule', api: [ 'convertNextSegment', 'stop' ] },
+	loader: { name: 'loader', api: [ 'load', 'loadJson', 'loadText', 'loadNextSegment' ] },
+	twitch: { name: 'Twitch', api: [
+		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
+		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
+		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
+		'isAdSegment', 'openChat', 'sendAdTrackingData', 'setBackupPlayerType', 'sortVariantList', 'useLoginForBackup',
+		'startCollectingStreamMetadata', 'startInternal'
+	] }
+};
+
+for (const [ file, { name, create, globals, alsoExports = [], api } ] of Object.entries(playerModules)) {
+	test(`the ${file} module exports a factory that the entry provides as ${name}`, async () => {
+		const factory = `create${file[0].toUpperCase()}${file.slice(1)}`;
+		const { context } = loadCommon();
+		if (globals) {
+			vm.runInContext(globals, context);
+		}
+		const exports = await loadModule(context, `src/player/${file}.js`);
+		assert.deepEqual(Object.keys(exports).sort(), [ factory, ...alsoExports ].sort());
+		let actual;
+		if (create) {
+			const instance = exports[factory]();
+			// An instance of a class shows its methods on the prototype.
+			const prototype = Object.getPrototypeOf(instance);
+			actual = Object.getPrototypeOf(prototype) === null
+				? Object.keys(instance)
+				: Object.getOwnPropertyNames(prototype).filter(key => key !== 'constructor');
+		} else {
+			const source = read(`src/player/${file}.js`);
+			const apiBlock = source.slice(source.lastIndexOf('\n\treturn {'));
+			actual = [...apiBlock.matchAll(/^\t\t([A-Za-z][A-Za-z0-9]*)(?::[^,\n]*)?,?$/gm)].map(match => match[1]);
+		}
+		assert.deepEqual(actual.sort(), [...api].sort());
+		assert.match(player, new RegExp(`^import \\{ ${factory} \\} from '\\.\\./player/${file}\\.js';$`, 'm'));
+		assert.match(player, new RegExp(`^provide\\(\\{ ${name}: ${factory}\\(\\) \\}\\);$`, 'm'));
+	});
+}
+
+test('the entry creates every module once, debug first so errors during startup are reported', () => {
+	const order = [...player.matchAll(/^provide\(\{ (\w+): create\w+\(\) \}\);$/gm)].map(match => match[1]);
+	assert.equal(order[0], 'debug');
+	assert.deepEqual([...order].sort(), Object.values(playerModules).map(entry => entry.name).sort());
 });
 
-test('split module exposes the split-view API through a factory', () => {
-	const split = read('src/player/split.js');
-	const { context } = loadCommon();
-	vm.runInContext(split, context, { filename: 'src/player/split.js' });
-	const api = vm.runInContext('TW5.player.split.create()', context);
-	assert.deepEqual(Object.keys(api).sort(), [
-		'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
-	].sort());
-	assert.match(player, /const splitModule = TW5\.player\.split\.create\(\)/);
-	assert.match(player, /TW5\.player\.splitState = splitModule/);
+test('split view state is shared through the split module', () => {
+	assert.doesNotMatch(playerCode, /TW5\.player/, 'modules share state through imports, not TW5.player');
+	assert.match(read('src/player/split.js'), /^export const splitAudio = \{/m);
 	assert.match(read('src/player/controls.js'), /function isCurrentlyMuted\(\)[\s\S]*?splitAudio\.isChild \? splitAudio\.isMuted : settings\.get\('isMuted'\)/);
-	assert.match(read('src/player/controls.js'), /TW5\.player\.splitAudio\.isMuted = isMuted;[\s\S]*?splitState\.requestMute\(isMuted\)/);
+	assert.match(read('src/player/controls.js'), /splitAudio\.isMuted = isMuted;[\s\S]*?splitModule\.requestMute\(isMuted\)/);
 	assert.doesNotMatch(css, /\.split-child[^{}]*#toggle-mute/);
 	assert.match(player, /splitModule\.startChild\(\(\) => \{[\s\S]*?control\.updateVolume\(\);/);
 	assert.match(player, /i18n\.prepare\(settings\.get\('interfaceLanguage'\)\)[\s\S]*?splitModule\.startChild/);
@@ -407,132 +447,10 @@ test('split module exposes the split-view API through a factory', () => {
 	assert.match(compactHtml('player.html'), /<use xlink:href=#svg-split \/>/);
 	assert.match(read('src/player/mediaQuery.js'), /playerHeightPx <= 0[\s\S]*?split-mode[\s\S]*?return;/);
 	assert.match(background, /\$\{name\} injection skipped:/);
-});
-
-test('stats module exposes the statistics API through a factory', () => {
-	const stats = read('src/player/stats.js');
-	const { context } = loadCommon();
-	vm.runInContext('var events = { addHandler() {} };', context);
-	vm.runInContext(stats, context, { filename: 'src/player/stats.js' });
-	const api = vm.runInContext('TW5.player.stats.create()', context);
-	assert.deepEqual(Object.keys(api).sort(), [
-		'clearHistory', 'closeWindow', 'convertedSegmentReceived', 'getFrameDurationSeconds',
-		'getReportData', 'getTargetDuration', 'isWindowOpen', 'openWindow',
-		'originalSegmentReceived', 'playerBufferExhausted', 'segmentListParsed',
-		'segmentLoaded', 'segmentRejected', 'segmentsNotLoaded', 'segmentsQueued',
-		'segmentsSkipped', 'someDataDownloaded', 'start', 'updateBufferFullness', 'updateValue'
-	].sort());
-	assert.match(player, /const stats = TW5\.player\.stats\.create\(\)/);
-});
-
-test('theme module exposes the appearance API through a factory', () => {
-	const theme = read('src/player/theme.js');
-	const { context } = loadCommon();
-	vm.runInContext(theme, context, { filename: 'src/player/theme.js' });
-	const api = vm.runInContext('TW5.player.theme.create()', context);
-	assert.deepEqual(Object.keys(api), [ 'start' ]);
-	assert.match(player, /const themeModule = TW5\.player\.theme\.create\(\)/);
-});
-
-test('news module exposes the help API through a factory', () => {
-	const news = read('src/player/news.js');
-	const { context } = loadCommon();
-	vm.runInContext(news, context, { filename: 'src/player/news.js' });
-	const api = vm.runInContext('TW5.player.news.create()', context);
-	assert.deepEqual(Object.keys(api).sort(), [ 'openHelp', 'openNews', 'start' ]);
-	assert.match(player, /const newsModule = TW5\.player\.news\.create\(\)/);
-	assert.doesNotMatch(news, /^\s*const alwaysShow/m);
-	assert.doesNotMatch(news, /versionName === alwaysShow/);
-});
-
-test('support modules expose their APIs through factories', () => {
-	const modules = {
-		debug: { variable: 'debug', exported: [
-			'exceptionCaught', 'finishAndSendFeedback', 'finishAndSendReport',
-			'finishAndShowMessage', 'saveSegmentList',
-			'saveStreamToken', 'saveVariantList'
-		] },
-		events: { variable: 'events', exported: [ 'addHandler', 'removeHandler', 'sendEvent' ] },
-		focus: { variable: 'magicianModule', exported: [ 'getState' ] },
-		pulse: { variable: 'pulseModule', exported: [ 'getReportData' ] }
-	};
-	for (const [name, { variable, exported }] of Object.entries(modules)) {
-		const source = read(`src/player/${name}.js`);
-		const { context } = loadCommon();
-		vm.runInContext(source, context, { filename: `src/player/${name}.js` });
-		assert.equal(typeof vm.runInContext(`TW5.player.${name}.create`, context), 'function');
-		const apiBlock = source.slice(source.lastIndexOf('\t\treturn {'));
-		const actual = [...apiBlock.matchAll(/^\t\t\t([A-Za-z][A-Za-z0-9]*),?$/gm)].map(match => match[1]);
-		assert.deepEqual(actual.sort(), exported.sort(), `${name} API mismatch`);
-		assert.match(player, new RegExp(`const ${variable} = TW5\\.player\\.${name}\\.create\\(\\)`));
-	}
-	const trash = read('src/player/trash.js');
-	const { context } = loadCommon();
-	vm.runInContext(trash, context, { filename: 'src/player/trash.js' });
-	assert.equal(typeof vm.runInContext('TW5.player.trash.create', context), 'function');
-	assert.match(trash, /discard: placeholder/);
-	assert.match(trash, /new dumpsterInMessageChannel\(\)/);
-	assert.match(player, /const trashModule = TW5\.player\.trash\.create\(\)/);
-});
-
-test('UI modules expose their APIs through factories', () => {
-	const modules = {
-		windows: { variable: 'windowModule', exported: [ 'close', 'open', 'setupScrollIndicator', 'toggle' ] },
-		menu: { variable: 'menu', exported: [ 'setItemAvailability' ] },
-		fullscreen: { variable: 'fullscreenMode', exported: [ 'delegateToParent', 'disable', 'enable', 'getElement', 'isEnabled2', 'setRemoteState', 'toggle2' ] },
-		pictureInPicture: { variable: 'pictureInPictureModule', exported: [ 'disableControl', 'startInternal', 'toggle' ] },
-		dragger: { variable: 'draggerModule', exported: [ 'cancelDrag' ] },
-		autoHide: { variable: 'autoHide', exported: [ 'hide', 'show', 'start' ] },
-		mediaQuery: { variable: 'mediaQuery', exported: [ 'refreshFast', 'updateSlowly' ] },
-		notification: { variable: 'notification', exported: [ 'show', 'showButt', 'showHappiness' ] },
-		scale: { variable: 'scale', exported: [ 'getEnd', 'getStart', 'setStartAndEnd', 'setWatched' ] }
-	};
-	for (const [name, { variable, exported }] of Object.entries(modules)) {
-		const source = read(`src/player/${name}.js`);
-		const { context } = loadCommon();
-		vm.runInContext(source, context, { filename: `src/player/${name}.js` });
-		assert.equal(typeof vm.runInContext(`TW5.player.${name}.create`, context), 'function');
-		const apiBlock = source.slice(source.lastIndexOf('\t\treturn {'));
-		const actual = [...apiBlock.matchAll(/^\t\t\t([A-Za-z][A-Za-z0-9]*),?$/gm)].map(match => match[1]);
-		assert.deepEqual(actual.sort(), exported.sort(), `${name} API mismatch`);
-		assert.match(player, new RegExp(`const ${variable} = TW5\\.player\\.${name}\\.create\\(\\)`));
-	}
-});
-
-test('media modules expose their APIs through factories', () => {
-	const modules = {
-		audioDevices: { variable: 'audioDeviceModule', exported: [ 'startInternal' ] },
-		volumeBoost: { variable: 'volumeBoostModule', exported: [ 'apply', 'resume', 'selectDevice', 'startInternal' ] },
-		converter: { variable: 'converterModule', exported: [ 'convertNextSegment', 'stop' ] },
-		loader: { variable: 'loader', exported: [ 'load', 'loadJson', 'loadText', 'loadNextSegment' ] }
-	};
-	for (const [name, { variable, exported }] of Object.entries(modules)) {
-		const source = read(`src/player/${name}.js`);
-		const { context } = loadCommon();
-		vm.runInContext(source, context, { filename: `src/player/${name}.js` });
-		assert.equal(typeof vm.runInContext(`TW5.player.${name}.create`, context), 'function');
-		const apiBlock = source.slice(source.lastIndexOf('\t\treturn {'));
-		const actual = [...apiBlock.matchAll(/^\t\t\t([A-Za-z][A-Za-z0-9]*),?$/gm)].map(match => match[1]);
-		assert.deepEqual(actual.sort(), exported.sort(), `${name} API mismatch`);
-		assert.match(player, new RegExp(`const ${variable} = TW5\\.player\\.${name}\\.create\\(\\)`));
-	}
-});
-
-test('Twitch module exposes the integration API through a factory', () => {
-	const twitch = read('src/player/twitch.js');
-	const { context } = loadCommon();
-	vm.runInContext(twitch, context, { filename: 'src/player/twitch.js' });
-	assert.equal(typeof vm.runInContext('TW5.player.twitch.create', context), 'function');
-	const apiBlock = twitch.slice(twitch.lastIndexOf('\t\treturn {'));
-	const exported = [...apiBlock.matchAll(/^\t\t\t([A-Za-z][A-Za-z0-9]*),?$/gm)].map(match => match[1]);
-	assert.deepEqual(exported.sort(), [
-		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
-		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
-		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
-		'isAdSegment', 'openChat', 'sendAdTrackingData', 'setBackupPlayerType', 'sortVariantList', 'useLoginForBackup',
-		'startCollectingStreamMetadata', 'startInternal'
-	].sort());
-	assert.match(player, /const Twitch = TW5\.player\.twitch\.create\(\)/);
+	assert.doesNotMatch(read('src/player/news.js'), /^\s*const alwaysShow/m);
+	assert.doesNotMatch(read('src/player/news.js'), /versionName === alwaysShow/);
+	assert.match(read('src/player/trash.js'), /discard: placeholder/);
+	assert.match(read('src/player/trash.js'), /new dumpsterInMessageChannel\(\)/);
 });
 
 test('ad-time backup playlist races player types instead of stopping on ads (#20)', () => {
@@ -555,7 +473,7 @@ test('fMP4 init segment and codecs travel with each queued segment (#20)', () =>
 	assert.doesNotMatch(variants, /globalFmp4(Codecs|Initialization|HasVideo|HasAudio)\s*=/);
 	assert.match(converter, /getFmp4Init\(fmp4\.initAddress\)/);
 	assert.match(converter, /dataValue\.codecString = fmp4\.codecString;/);
-	assert.match(player, /this\.fmp4 = null;/);
+	assert.match(read('src/player/segmentQueue.js'), /this\.fmp4 = null;/);
 });
 
 test('content button is available on every top-frame page', () => {
@@ -663,7 +581,7 @@ test('split raids are handled once by the parent and scoped to the selected tile
 	const twitchSource = read('src/player/twitch.js');
 	assert.match(split, /function handleRaid\(channel\)/);
 	assert.match(split, /const tile = _tiles\[_selectedIndex\]/);
-	assert.match(twitchSource, /splitState\.isChild\(\)[\s\S]*?return;[\s\S]*?splitState\.handleRaid\(channelCode\)/);
+	assert.match(twitchSource, /splitModule\.isChild\(\)[\s\S]*?return;[\s\S]*?splitModule\.handleRaid\(channelCode\)/);
 	assert.match(twitchSource, /if \(isRaidRequest \|\| isChatChannelRequest\) \{\s*goToRaidChannel\(message\.channelCode\);/);
 });
 
@@ -723,18 +641,14 @@ function runSaveAndApplyVolume({ isChild, isMuted, args }) {
 	const end = source.indexOf('function updateVolume()', start);
 	assert.ok(start > 0 && end > start);
 	const calls = { set: {}, requests: [], applied: 0, updated: 0 };
-	const TW5 = {
-		player: {
-			splitState: { isChild: () => isChild, requestMute: value => calls.requests.push(value) },
-			splitAudio: { isChild, isMuted }
-		}
-	};
-	const run = new Function('TW5', 'document', 'settings', 'player', 'updateVolume', 'autoHide', 'assert', 'limit', 'getMaxVolume', 'minVolume', 'args',
+	const splitModule = { isChild: () => isChild, requestMute: value => calls.requests.push(value) };
+	const splitAudio = { isChild, isMuted };
+	const run = new Function('splitModule', 'splitAudio', 'document', 'settings', 'player', 'updateVolume', 'autoHide', 'assert', 'limit', 'getMaxVolume', 'minVolume', 'args',
 		`${source.slice(start, end)}; saveAndApplyVolume(...args);`);
-	run(TW5, { body: { classList: { contains: () => false } } }, { set: (name, value) => { calls.set[name] = value; } },
+	run(splitModule, splitAudio, { body: { classList: { contains: () => false } } }, { set: (name, value) => { calls.set[name] = value; } },
 		{ applyVolume: () => ++calls.applied }, () => ++calls.updated, { show() {} }, assert,
 		(value, low, high) => Math.min(Math.max(value, low), high), () => 100, 0, args);
-	return { calls, splitAudio: TW5.player.splitAudio };
+	return { calls, splitAudio };
 }
 
 test('a split stream unmutes itself and tells the split view when its volume is changed', () => {
@@ -764,7 +678,7 @@ function loadReloadAfterMediaError(logLines) {
 	const source = read('src/player/playback.js');
 	const start = source.indexOf('function reloadAfterMediaError(');
 	assert.ok(start > 0, 'playback.js has reloadAfterMediaError');
-	const end = source.indexOf('\n\t\t}', start) + 4;
+	const end = source.indexOf('\n\t}', start) + 3;
 	const constants = source.match(/const mediaError\w+ = [^;]+;/g).join('\n');
 	return new Function('log', `${constants}\n${source.slice(start, end)}\nreturn reloadAfterMediaError;`)({ getReportData: () => logLines });
 }
@@ -810,26 +724,20 @@ test('the ad badge says when no ad-free stream was found', () => {
 	}
 });
 
-// Runs the player's own loadFmp4Init, taken from src/entries/player.js, with a fake loader.
-function createInitLoader() {
-	const source = read('src/entries/player.js');
-	const start = source.indexOf('function loadFmp4Init(');
-	const end = source.indexOf('\nfunction clearFmp4Inits', start);
-	assert.ok(start > 0 && end > start);
+// Runs the player's own fMP4 initialization cache with a fake loader.
+async function createInitLoader() {
 	const requests = [];
 	const pending = [];
-	class cancelPromise { cancel() { this.isCancelled = true; } }
-	cancelPromise.reason = new Error('cancelled');
-	const loader = { load: (cancellation, method, address) => new Promise(resolve => { requests.push(address); pending.push(resolve); }) };
-	const buffers = new Map();
-	const run = new Function('globalFmp4InitBuffers', 'globalFmp4InitLoads', 'FMP4_INIT_CACHE_SIZE', 'cancelPromise', 'loader', 'wrapErrors', 'log', 'converterModule', 'clampStringLength',
-		`${source.slice(start, end)}\nreturn loadFmp4Init;`);
-	const loadFmp4Init = run(buffers, new Map(), 4, cancelPromise, loader, callback => callback, { logOk() {}, logInfo() {} }, { convertNextSegment() {} }, text => text);
+	const { context } = loadCommon();
+	context.loader = { load: (cancellation, method, address) => new Promise(resolve => { requests.push(address); pending.push(resolve); }) };
+	context.converterModule = { convertNextSegment() {} };
+	const { loadFmp4Init, getFmp4Init } = await loadModule(context, 'src/player/segmentQueue.js');
+	const buffers = { get: address => getFmp4Init(address), has: address => getFmp4Init(address) !== null };
 	return { loadFmp4Init, requests, buffers, finish: async bytes => { pending.shift()({ byteLength: bytes }); await new Promise(setImmediate); } };
 }
 
 test('a fresh initialization segment replaces the saved copy, an ordinary request reuses it', async () => {
-	const init = createInitLoader();
+	const init = await createInitLoader();
 	init.loadFmp4Init('https://cdn.test/init.mp4');
 	await init.finish(100);
 	assert.equal(init.buffers.get('https://cdn.test/init.mp4').byteLength, 100);

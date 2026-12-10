@@ -255,7 +255,7 @@ const settings = (() => {
 				try {
 					if (chrome.runtime.lastError) {
 						console.error('storage.local.get', chrome.runtime.lastError.message);
-						debug.finishAndShowMessage('J0221');
+						errorReporter.finishAndShowMessage('J0221');
 					}
 					log.logInfo(`[Settings] Settings read from storage: ${log.O(restoredSettings)}`);
 					const legacyKeys = Object.keys(restoredSettings).filter(name => normalizeSettingName(name) !== name);
@@ -359,7 +359,7 @@ const settings = (() => {
 	function assertSaveResult() {
 		if (chrome.runtime.lastError) {
 			console.error('storage.local.set', chrome.runtime.lastError.message);
-			debug.finishAndShowMessage('J0221');
+			errorReporter.finishAndShowMessage('J0221');
 		}
 	}
 	function reset() {

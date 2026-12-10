@@ -16,12 +16,16 @@ test('text files have no byte order mark', () => {
 
 test('every first-party script is type checked by a tsconfig', () => {
 	const checked = new Set();
+	const patterns = [];
 	for (const config of [ 'tsconfig.player.json', 'tsconfig.content.json', 'tsconfig.background.json' ]) {
-		for (const file of JSON.parse(readFileSync(config, 'utf8')).files) {
+		const { files = [], include = [] } = JSON.parse(readFileSync(config, 'utf8'));
+		for (const file of files) {
 			checked.add(file);
 		}
+		// include holds paths with * for any file name in one folder.
+		patterns.push(...include.map(glob => new RegExp(`^${glob.replace(/[.]/g, '\\.').replace(/\*/g, '[^/]*')}$`)));
 	}
-	const unchecked = FIRST_PARTY_JS.filter(file => !checked.has(file));
+	const unchecked = FIRST_PARTY_JS.filter(file => !checked.has(file) && !patterns.some(pattern => pattern.test(file)));
 	assert.deepEqual(unchecked, []);
 });
 

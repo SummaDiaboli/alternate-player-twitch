@@ -6,6 +6,22 @@ stateRoot.TW5 = stateRoot.TW5 || {};
 
 let globalIsWorkFinished = false;
 
+// Where shared code reports errors: the player's debug module, or the content script's handler.
+/** @type {{ exceptionCaught: (exception: unknown) => void, finishAndShowMessage: (messageCode: string) => void }} */
+let errorReporter = {
+	exceptionCaught(exception) {
+		throw exception;
+	},
+	finishAndShowMessage(messageCode) {
+		throw new Error(messageCode);
+	}
+};
+
+/** @param {typeof errorReporter} reporter */
+function setErrorReporter(reporter) {
+	errorReporter = reporter;
+}
+
 const raidPausePendingKey = 'tw5-raid-pause-pending';
 
 function setRaidPausePending(isPaused) {

@@ -20,6 +20,7 @@ function runContentEntry(page) {
 		performance: { now: () => 0 },
 		log: { logOk() {} },
 		wrapErrors: callback => callback,
+		setErrorReporter() {},
 		globalIsWorkFinished: false
 	});
 	vm.runInContext(read('src/entries/content.js'), context, { filename: 'src/entries/content.js' });

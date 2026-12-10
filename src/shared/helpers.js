@@ -82,7 +82,7 @@ function wrapErrors(callbackFunction) {
 		try {
 			return callbackFunction.apply(this, arguments);
 		} catch (exception) {
-			debug.exceptionCaught(exception);
+			errorReporter.exceptionCaught(exception);
 		}
 	};
 }

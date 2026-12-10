@@ -31,6 +31,9 @@ function makeChrome(messages, storageData, calls) {
 		},
 		runtime: {
 			lastError: void 0,
+			getManifest() {
+				return readJson('manifest.json');
+			},
 			getURL(resource) {
 				return 'chrome-extension://test/' + resource;
 			}

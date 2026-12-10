@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { read } from './harness.mjs';
+import { loadModule } from './kit/modules.mjs';
 import { compactHtml, cssText } from './kit/markup.mjs';
 
 class ClassList {
@@ -127,7 +128,7 @@ class FakeOption {
 	}
 }
 
-function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) {
+async function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) {
 	const registry = new Map();
 	const makeElement = (tagName, id) => {
 		const element = new FakeElement(tagName);
@@ -277,7 +278,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 		console,
 		setTimeout(callback, delay) { timers.push({ id: ++timerCount, callback, delay }); return timerCount; },
 		clearTimeout(id) { timers = timers.filter(timer => timer.id !== id); },
-		TW5: { player: {}, messages: { getMessageText: options.getMessageText || (key => key) } },
+		TW5: { messages: { getMessageText: options.getMessageText || (key => key) } },
 		window: windowObject,
 		document: documentObject,
 		location: locationObject,
@@ -304,7 +305,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 			}
 		},
 		chrome: {
-			runtime: { getURL: resource => `chrome-extension://test/${resource}` },
+			runtime: { getURL: resource => `chrome-extension://test/${resource}`, getManifest: () => ({ version: '1' }) },
 			storage: {
 				// Like Chrome: the callback runs later, not during the call.
 				local: {
@@ -319,8 +320,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 	});
 	context.globalThis = context;
 	vm.runInContext(read('src/shared/helpers.js'), context, { filename: 'src/shared/helpers.js' });
-	vm.runInContext(read('src/player/split.js'), context, { filename: 'src/player/split.js' });
-	const split = vm.runInContext('TW5.player.split.create()', context);
+	const split = (await loadModule(context, 'src/player/split.js')).createSplit();
 	const grid = registry.get('split-grid');
 	const chatTabs = () => registry.get('split-chat-tabs').children;
 	const selectedChat = () => chatTabs().filter(tab => tab.getAttribute('aria-selected') === 'true').map(tab => tab.textContent).join();
@@ -406,7 +406,7 @@ function createSplitHarness(search = '?channel=alpha,beta,gamma', options = {}) 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 test('split chat uses the saved Twitch dark theme, also after switching streams', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	const harness = await createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
 	harness.settingsValues.isFullChat = true;
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	await flush();
@@ -416,7 +416,7 @@ test('split chat uses the saved Twitch dark theme, also after switching streams'
 });
 
 test('split chat waits for the theme instead of loading light first', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	const harness = await createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
 	harness.settingsValues.isFullChat = true;
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	assert.equal(harness.chatFrameSrc(), '', 'no chat before the theme is known');
@@ -425,7 +425,7 @@ test('split chat waits for the theme instead of loading light first', async () =
 });
 
 test('a theme change does not reload the split chat, and the next chat uses it', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	const harness = await createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
 	harness.settingsValues.isFullChat = true;
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	await flush();
@@ -443,7 +443,7 @@ test('a theme change does not reload the split chat, and the next chat uses it',
 });
 
 test('split chat is light when no theme was saved', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.settingsValues.isFullChat = true;
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	await flush();
@@ -451,8 +451,8 @@ test('split chat is light when no theme was saved', async () => {
 	assert.doesNotMatch(harness.chatFrameSrc(), /darkpopout/);
 });
 
-test('split parent renders three streams with an empty cell and default audio', () => {
-	const harness = createSplitHarness();
+test('split parent renders three streams with an empty cell and default audio', async () => {
+	const harness = await createSplitHarness();
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(harness.tiles().length, 3);
 	assert.equal(harness.emptyTiles().length, 1);
@@ -471,8 +471,8 @@ test('split parent renders three streams with an empty cell and default audio', 
 	assert.equal(harness.audioMessagesFor(harness.tiles()[2]).at(-1).message.muted, true);
 });
 
-test('split children select their tile and request per-tile mute changes', () => {
-	const harness = createSplitHarness();
+test('split children select their tile and request per-tile mute changes', async () => {
+	const harness = await createSplitHarness();
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -490,8 +490,8 @@ test('split children select their tile and request per-tile mute changes', () =>
 	assert.equal(harness.audioMessagesFor(harness.tiles()[1]).at(-1).message.muted, false, 'toggle uses tile state');
 });
 
-test('split raids replace only the selected tile', () => {
-	const harness = createSplitHarness();
+test('split raids replace only the selected tile', async () => {
+	const harness = await createSplitHarness();
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select' });
 	harness.split.handleRaid('alpha');
@@ -505,8 +505,8 @@ test('split raids replace only the selected tile', () => {
 	assert.ok(harness.currentUrl().endsWith('alpha,delta,gamma'));
 });
 
-test('split tiles can be added and removed live', () => {
-	const harness = createSplitHarness();
+test('split tiles can be added and removed live', async () => {
+	const harness = await createSplitHarness();
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	harness.openAddDialog();
 	harness.confirmAdd('delta');
@@ -530,8 +530,8 @@ test('split tiles can be added and removed live', () => {
 	assert.ok(harness.locationObject.replaced[0].includes('player.html?channel=beta'));
 });
 
-test('split button opens the inline dialog and joins channels in single mode', () => {
-	const harness = createSplitHarness('?channel=alpha');
+test('split button opens the inline dialog and joins channels in single mode', async () => {
+	const harness = await createSplitHarness('?channel=alpha');
 	harness.split.start();
 	assert.ok(harness.registry.get('split-dialog').hidden);
 	harness.registry.get('toggle-split').fire('click');
@@ -543,8 +543,8 @@ test('split button opens the inline dialog and joins channels in single mode', (
 	assert.equal(harness.locationObject.href, 'chrome-extension://test/player.html?channel=alpha,beta,gamma');
 });
 
-test('split dividers resize panes and chat, persist sizes, and reset', () => {
-	const harness = createSplitHarness();
+test('split dividers resize panes and chat, persist sizes, and reset', async () => {
+	const harness = await createSplitHarness();
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	const columnDivider = harness.grid.children.find(child => child.id === 'split-divider-column');
 	const rowDivider = harness.grid.children.find(child => child.id === 'split-divider-row');
@@ -591,8 +591,8 @@ test('split dividers resize panes and chat, persist sizes, and reset', () => {
 	assert.equal(harness.grid.style.getPropertyValue('--split-column'), '52%');
 });
 
-test('split row divider is only available for three or four streams', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('split row divider is only available for three or four streams', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const rowDivider = harness.grid.children.find(child => child.id === 'split-divider-row');
 	assert.ok(rowDivider);
@@ -602,8 +602,8 @@ test('split row divider is only available for three or four streams', () => {
 	assert.equal(rowDivider.hidden, false);
 });
 
-test('split dividers tolerate a missing optional tooltip message', () => {
-	const harness = createSplitHarness('?channel=alpha,beta', {
+test('split dividers tolerate a missing optional tooltip message', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta', {
 		getMessageText(key) {
 			if (key === 'A1611') {
 				throw new Error(`No text found for ${key}`);
@@ -634,15 +634,15 @@ function divContent(htmlText, id) {
 	assert.fail(`#${id} is not closed`);
 }
 
-test('the add-stream dialog is inside the fullscreen element, so it shows in fullscreen', () => {
+test('the add-stream dialog is inside the fullscreen element, so it shows in fullscreen', async () => {
 	const playerHtml = compactHtml('player.html');
 	assert.match(read('src/player/fullscreen.js'), /return element\('player-and-chat'\);/);
 	assert.match(divContent(playerHtml, 'player-and-chat'), /<div id=split-dialog[\s>]/);
 	assert.equal(playerHtml.match(/id=split-dialog[\s>]/g).length, 1);
 });
 
-test('a split stream sends its fullscreen requests to the split view', () => {
-	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+test('a split stream sends its fullscreen requests to the split view', async () => {
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1');
 	harness.split.startChild(() => {});
 	assert.equal(typeof harness.fullscreenObject.delegate, 'function', 'fullscreen is handed to the split view');
 	harness.fullscreenObject.delegate(true);
@@ -652,8 +652,8 @@ test('a split stream sends its fullscreen requests to the split view', () => {
 	assert.ok(requests.every(entry => entry.origin === 'chrome-extension://test'));
 });
 
-test('a split stream follows the fullscreen state the split view reports', () => {
-	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+test('a split stream follows the fullscreen state the split view reports', async () => {
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1');
 	harness.split.startChild(() => {});
 	harness.sendParentMessage({ type: 'tw5-split-fullscreen-state', enabled: true });
 	harness.sendParentMessage({ type: 'tw5-split-fullscreen-state', enabled: false });
@@ -662,8 +662,8 @@ test('a split stream follows the fullscreen state the split view reports', () =>
 	assert.deepEqual(harness.fullscreenObject.remoteStates, [ true, false ], 'other origins are ignored');
 });
 
-test('the split view goes fullscreen when a stream asks, and tells every stream', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('the split view goes fullscreen when a stream asks, and tells every stream', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-fullscreen', enabled: true });
 	assert.deepEqual(harness.fullscreenCalls, [ 'enable' ]);
@@ -677,8 +677,8 @@ test('the split view goes fullscreen when a stream asks, and tells every stream'
 	assert.equal(harness.messagesFor(harness.tiles()[0], 'tw5-split-fullscreen-state').at(-1).enabled, false);
 });
 
-test('a reloaded split stream gets the current fullscreen state', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('a reloaded split stream gets the current fullscreen state', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	harness.events.sendEvent('fullscreen-mode-changed', true);
 	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-ready' });
@@ -686,7 +686,7 @@ test('a reloaded split stream gets the current fullscreen state', () => {
 });
 
 test('the split chat can be hidden from its header and stays hidden in settings', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	const harness = await createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	await flush();
 	const chatSrc = harness.chatFrameSrc();
@@ -698,7 +698,7 @@ test('the split chat can be hidden from its header and stays hidden in settings'
 });
 
 test('each stream has a button that shows the hidden chat with that stream selected', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { settingsValues: { splitChatHidden: true } });
+	const harness = await createSplitHarness('?channel=alpha,beta', { settingsValues: { splitChatHidden: true } });
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	await flush();
 	assert.ok(harness.body.classList.contains('split-chat-hidden'), 'restored from the setting');
@@ -711,7 +711,7 @@ test('each stream has a button that shows the hidden chat with that stream selec
 	assert.equal(harness.selectedChat(), 'beta');
 });
 
-test('the show-chat buttons only appear while the split chat is hidden', () => {
+test('the show-chat buttons only appear while the split chat is hidden', async () => {
 	const css = cssText('player.css');
 	assert.match(css, /\.split-tile-chat\{[^}]*display:none/);
 	assert.match(css, /\.split-chat-hidden \.split-tile-chat\{[^}]*display:flex/);
@@ -719,8 +719,8 @@ test('the show-chat buttons only appear while the split chat is hidden', () => {
 	assert.match(compactHtml('player.html'), /<button id=split-chat-hide [^>]*data-i18n=\^A\d{4}>/);
 });
 
-test('the close button sits on the stream itself, not in the header that hides', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('the close button sits on the stream itself, not in the header that hides', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		const removeButton = harness.removeButtonOf(tile);
@@ -734,8 +734,8 @@ test('the close button sits on the stream itself, not in the header that hides',
 	assert.match(css, /\.split-tile:hover \.split-tile-remove[^{]*\{opacity:1\}/);
 });
 
-test('closing a stream does not select it first', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('closing a stream does not select it first', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	let isPropagationStopped = false;
 	harness.removeButtonOf(harness.tiles()[2]).fire('click', { stopPropagation() { isPropagationStopped = true; } });
@@ -744,8 +744,8 @@ test('closing a stream does not select it first', () => {
 	assert.equal(harness.selectedChat(), 'alpha', 'the selected stream did not change');
 });
 
-test('the stream name explains that clicking a stream shows its chat', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('the stream name explains that clicking a stream shows its chat', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const nameElement = harness.tiles()[0].children
 		.find(child => child.classList.contains('split-tile-header'))
@@ -753,14 +753,14 @@ test('the stream name explains that clicking a stream shows its chat', () => {
 	assert.equal(nameElement.title, 'A1616');
 });
 
-test('split header buttons keep a white icon on hover, readable on the selection colour', () => {
+test('split header buttons keep a white icon on hover, readable on the selection colour', async () => {
 	const css = cssText('player.css');
 	// Beats `.clickable:not(:disabled):not(select):hover`, which tints the icon with the selection colour.
 	assert.match(css, /#split-chat-header \.split-header-button:hover\{[^}]*color:#fff!important/);
 	assert.match(css, /\.split-header-button:hover\{background:rgb\(var\(--selection-color,145,71,255\)\)!important\}/);
 });
 
-test('the empty cell fills its space with a centred plus and no dashed border', () => {
+test('the empty cell fills its space with a centred plus and no dashed border', async () => {
 	const rule = /\.split-empty\{([^}]*)\}/.exec(cssText('player.css'));
 	assert.ok(rule, '.split-empty rule exists');
 	// The global button rule sets a fixed height, which put the plus at the top of the cell.
@@ -772,15 +772,15 @@ test('the empty cell fills its space with a centred plus and no dashed border', 
 
 const mainTiles = harness => harness.tiles().filter(tile => tile.classList.contains('tile-main'));
 
-test('focus layout is restored from the setting with the selected stream as the main one', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('focus layout is restored from the setting with the selected stream as the main one', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.ok(harness.grid.classList.contains('split-layout-focus'));
 	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'alpha' ]);
 });
 
-test('the toolbar switches between grid and focus without moving or reloading streams', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('the toolbar switches between grid and focus without moving or reloading streams', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	const order = harness.grid.children.slice();
 	const sources = harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src);
@@ -809,7 +809,7 @@ test('the toolbar switches between grid and focus without moving or reloading st
 	assert.deepEqual(harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src), sources);
 });
 
-test('focus layout CSS places the main stream large and the others in a strip', () => {
+test('focus layout CSS places the main stream large and the others in a strip', async () => {
 	const css = cssText('player.css');
 	assert.match(css, /#split-grid\.split-layout-focus \.tile-main\{[^}]*grid-(row|column):1\/-1/);
 	assert.match(css, /#split-grid\.split-layout-focus \.split-empty,#split-grid\.split-layout-focus \.split-divider-column,#split-grid\.split-layout-focus \.split-divider-row\{display:none\}/);
@@ -818,8 +818,8 @@ test('focus layout CSS places the main stream large and the others in a strip', 
 
 const isMuted = (harness, tile) => harness.audioMessagesFor(tile).at(-1).message.muted;
 
-test('in focus, clicking a small stream makes it the main one, with its audio, without reloading or muting the old one', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('in focus, clicking a small stream makes it the main one, with its audio, without reloading or muting the old one', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -834,8 +834,8 @@ test('in focus, clicking a small stream makes it the main one, with its audio, w
 	assert.deepEqual(harness.tiles().map(tile => tile.children.find(child => child.tagName === 'IFRAME').src), sources);
 });
 
-test('switching to focus unmutes the selected stream and keeps the others', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('switching to focus unmutes the selected stream and keeps the others', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -846,8 +846,8 @@ test('switching to focus unmutes the selected stream and keeps the others', () =
 	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ false, false, true ]);
 });
 
-test('a small stream can still be unmuted on its own in focus', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('a small stream can still be unmuted on its own in focus', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -857,8 +857,8 @@ test('a small stream can still be unmuted on its own in focus', () => {
 	assert.deepEqual(mainTiles(harness).map(tile => tile.dataset.channel), [ 'alpha' ], 'unmuting does not change the main stream');
 });
 
-test('closing the main stream in focus makes another the main one, with its audio', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('closing the main stream in focus makes another the main one, with its audio', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -869,8 +869,8 @@ test('closing the main stream in focus makes another the main one, with its audi
 	assert.equal(isMuted(harness, main), false);
 });
 
-test('a stream says when a click was on its controls', () => {
-	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+test('a stream says when a click was on its controls', async () => {
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1');
 	harness.split.startChild(() => {});
 	const selects = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-select').map(entry => entry.message.fromControls);
 	harness.documentObject.fire('pointerdown', { target: { closest: selector => selector === '.panel' ? {} : null } });
@@ -878,8 +878,8 @@ test('a stream says when a click was on its controls', () => {
 	assert.deepEqual(selects(), [ true, false ]);
 });
 
-test('the focus that follows a click on a stream is not reported again', () => {
-	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+test('the focus that follows a click on a stream is not reported again', async () => {
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1');
 	harness.split.startChild(() => {});
 	const selects = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-select').map(entry => entry.message.fromControls);
 	harness.documentObject.fire('pointerdown', { target: { closest: selector => selector === '.panel' ? {} : null } });
@@ -890,8 +890,8 @@ test('the focus that follows a click on a stream is not reported again', () => {
 	assert.deepEqual(selects(), [ true, false ], 'focus from the keyboard still selects');
 });
 
-test('in focus, using a small stream\'s controls does not make it the main one', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('in focus, using a small stream\'s controls does not make it the main one', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -902,15 +902,15 @@ test('in focus, using a small stream\'s controls does not make it the main one',
 	assert.deepEqual(harness.tiles().map(tile => isMuted(harness, tile)), [ false, true, false ], 'both keep their sound');
 });
 
-test('in grid, using a stream\'s controls still shows its chat', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('in grid, using a stream\'s controls still shows its chat', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	harness.sendChildMessage(harness.tiles()[1], { type: 'tw5-split-select', fromControls: true });
 	assert.equal(harness.selectedChat(), 'beta');
 });
 
-test('in focus, streams playing together keep their sound when the main one changes', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('in focus, streams playing together keep their sound when the main one changes', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -923,8 +923,8 @@ test('in focus, streams playing together keep their sound when the main one chan
 
 const stripSide = harness => harness.grid.classList.contains('split-strip-side') ? 'side' : harness.grid.classList.contains('split-strip-bottom') ? 'bottom' : '';
 
-test('auto puts the small streams beside on wide windows and below on tall ones', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('auto puts the small streams beside on wide windows and below on tall ones', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.grid.rect = { ...harness.grid.rect, width: 1600, height: 800 };
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(stripSide(harness), 'side');
@@ -933,8 +933,8 @@ test('auto puts the small streams beside on wide windows and below on tall ones'
 	assert.equal(stripSide(harness), 'bottom');
 });
 
-test('the toolbar position choices show only in focus and pick auto, side or bottom', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('the toolbar position choices show only in focus and pick auto, side or bottom', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.grid.rect = { ...harness.grid.rect, width: 1600, height: 800 };
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(harness.toolbarGroup('strip').hidden, true, 'hidden in the grid layout');
@@ -956,8 +956,8 @@ test('the toolbar position choices show only in focus and pick auto, side or bot
 	assert.equal(stripSide(harness), 'side');
 });
 
-test('the layout toolbar sits on the split area, not in the chat header', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('the layout toolbar sits on the split area, not in the chat header', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.ok(harness.toolbar(), 'toolbar inside the split area');
 	assert.equal(harness.toolbar().getAttribute('role'), 'toolbar');
@@ -968,20 +968,20 @@ test('the layout toolbar sits on the split area, not in the chat header', () => 
 	assert.doesNotMatch(css, /#split-toolbar\{[^}]*top:/);
 });
 
-test('focus layout CSS has a bottom strip', () => {
+test('focus layout CSS has a bottom strip', async () => {
 	const css = cssText('player.css');
 	assert.match(css, /#split-grid\.split-layout-focus\.split-strip-bottom \.tile-main\{grid-column:1\/-1;grid-row:1\}/);
 	assert.match(css, /#split-grid\.split-layout-focus\.split-strip-bottom \.split-tile:not\(\.tile-main\)\{grid-column:auto;grid-row:2\}/);
 	assert.match(read('src/shared/settings.js'), /splitStripPosition: setting\.createEnum\('auto', \[ 'auto', 'side', 'bottom' \]\)/);
 });
 
-test('auto also follows the split area when the chat is hidden or resized', () => {
+test('auto also follows the split area when the chat is hidden or resized', async () => {
 	const observed = [];
 	class ResizeObserver {
 		constructor(callback) { this.callback = callback; }
 		observe(target) { observed.push({ target, callback: this.callback }); }
 	}
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' }, ResizeObserver });
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' }, ResizeObserver });
 	harness.grid.rect = { ...harness.grid.rect, width: 1100, height: 800 };
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(stripSide(harness), 'bottom');
@@ -1000,8 +1000,8 @@ const dragStrip = (harness, delta) => {
 	harness.events.sendEvent('drag-handle-dragging-split-divider-strip', { step: 3 });
 };
 
-test('the strip divider resizes a side strip and remembers it', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'side' } });
+test('the strip divider resizes a side strip and remembers it', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'side' } });
 	harness.grid.rect = { ...harness.grid.rect, width: 1600, height: 800 };
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.ok(stripDivider(harness), 'divider in the split area');
@@ -1014,8 +1014,8 @@ test('the strip divider resizes a side strip and remembers it', () => {
 	assert.equal(harness.settingsValues.splitStripRatio, .45, 'limited so the main stream stays the largest');
 });
 
-test('the strip divider resizes a bottom strip', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'bottom' } });
+test('the strip divider resizes a bottom strip', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'bottom' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(stripDivider(harness).getAttribute('aria-orientation'), 'horizontal');
 	dragStrip(harness, { deltaY: 80 });
@@ -1024,8 +1024,8 @@ test('the strip divider resizes a bottom strip', () => {
 	assert.equal(harness.settingsValues.splitStripRatio, .1);
 });
 
-test('the strip size is restored, reset by double-click and Home, and changed with arrow keys', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'side', splitStripRatio: .3 } });
+test('the strip size is restored, reset by double-click and Home, and changed with arrow keys', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus', splitStripPosition: 'side', splitStripRatio: .3 } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	assert.equal(stripSize(harness), '30%');
 	const keydown = key => stripDivider(harness).fire('keydown', { key, preventDefault() {}, stopPropagation() {} });
@@ -1041,7 +1041,7 @@ test('the strip size is restored, reset by double-click and Home, and changed wi
 	assert.equal(harness.settingsValues.splitStripRatio, .24);
 });
 
-test('the strip divider only shows in focus, on the edge of the strip', () => {
+test('the strip divider only shows in focus, on the edge of the strip', async () => {
 	const css = cssText('player.css');
 	assert.match(css, /\.split-divider-strip\{display:none/);
 	assert.match(css, /#split-grid\.split-layout-focus \.split-divider-strip\{display:block\}/);
@@ -1054,8 +1054,8 @@ const isToolbarShown = harness => !harness.toolbar().classList.contains('split-t
 
 const controls = (harness, tile, visible) => harness.sendChildMessage(tile, { type: 'tw5-split-controls', visible });
 
-test('the toolbar shows exactly while a stream shows its controls', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('the toolbar shows exactly while a stream shows its controls', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const [ alpha, beta ] = harness.tiles();
 	assert.equal(isToolbarShown(harness), false, 'nothing shown yet');
@@ -1070,16 +1070,16 @@ test('the toolbar shows exactly while a stream shows its controls', () => {
 	assert.match(cssText('player.css'), /#split-toolbar\.split-toolbar-idle\{opacity:0;pointer-events:none\}/);
 });
 
-test('closing a stream whose controls show does not leave the toolbar up', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('closing a stream whose controls show does not leave the toolbar up', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	controls(harness, harness.tiles()[2], true);
 	harness.clickRemove(harness.tiles()[2]);
 	assert.equal(isToolbarShown(harness), false);
 });
 
-test('moving over the split area outside the streams shows the toolbar for the auto-hide delay', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('moving over the split area outside the streams shows the toolbar for the auto-hide delay', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	harness.grid.fire('pointermove', {});
 	assert.equal(isToolbarShown(harness), true);
@@ -1087,8 +1087,8 @@ test('moving over the split area outside the streams shows the toolbar for the a
 	assert.equal(isToolbarShown(harness), false);
 });
 
-test('the toolbar stays while the mouse or keyboard focus is on it', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('the toolbar stays while the mouse or keyboard focus is on it', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const [ alpha ] = harness.tiles();
 	controls(harness, alpha, true);
@@ -1103,13 +1103,13 @@ test('the toolbar stays while the mouse or keyboard focus is on it', () => {
 	assert.equal(isToolbarShown(harness), false);
 });
 
-test('a stream reports when its controls show and hide', () => {
+test('a stream reports when its controls show and hide', async () => {
 	let observer = null;
 	class MutationObserver {
 		constructor(callback) { this.callback = callback; }
 		observe(target, options) { observer = { target, options, callback: this.callback }; }
 	}
-	const harness = createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
 	harness.split.startChild(() => {});
 	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-controls').map(entry => entry.message.visible);
 	assert.equal(observer.target, harness.body);
@@ -1125,8 +1125,8 @@ test('a stream reports when its controls show and hide', () => {
 	assert.equal(harness.parentPosted.at(-1).origin, 'chrome-extension://test');
 });
 
-test('the toolbar fullscreen button covers the whole split view', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('the toolbar fullscreen button covers the whole split view', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const button = harness.toolbarAction('fullscreen');
 	assert.ok(button, 'fullscreen button on the toolbar');
@@ -1142,14 +1142,14 @@ test('the toolbar fullscreen button covers the whole split view', () => {
 	assert.deepEqual(harness.fullscreenCalls, [ 'enable', 'disable' ]);
 });
 
-test('streams in split view do not show their own fullscreen button', () => {
+test('streams in split view do not show their own fullscreen button', async () => {
 	assert.match(cssText('player.css'), /\.split-child #toggle-fullscreen\{display:none\}/);
 });
 
 const openSettingsMessages = (harness, tile) => harness.frameOf(tile).contentWindow.posted.filter(entry => entry.message.type === 'tw5-split-open-settings');
 
-test('the toolbar settings button opens the settings of the selected stream', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('the toolbar settings button opens the settings of the selected stream', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	const button = harness.toolbarAction('settings');
 	assert.ok(button, 'settings button on the toolbar');
@@ -1166,8 +1166,8 @@ test('the toolbar settings button opens the settings of the selected stream', ()
 	assert.equal(openSettingsMessages(harness, alpha).length, 1);
 });
 
-test('a stream opens its settings when the split view asks', () => {
-	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+test('a stream opens its settings when the split view asks', async () => {
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1');
 	harness.split.startChild(() => {});
 	harness.sendParentMessage({ type: 'tw5-split-open-settings' });
 	assert.equal(harness.settingsToggle.clicks, 1);
@@ -1175,7 +1175,7 @@ test('a stream opens its settings when the split view asks', () => {
 });
 
 test('the split chat follows a chat setting changed in a stream', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
+	const harness = await createSplitHarness('?channel=alpha,beta', { storedValues: { tw5ChatTheme: 'dark' } });
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	await new Promise(setImmediate);
 	assert.doesNotMatch(harness.chatFrameSrc(), /popout/);
@@ -1185,15 +1185,15 @@ test('the split chat follows a chat setting changed in a stream', async () => {
 	assert.equal(harness.locationObject.reloads, 0);
 });
 
-test('the split view reloads when the language is changed in a stream', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('the split view reloads when the language is changed in a stream', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	harness.events.sendEvent('settings-synced', [ 'interfaceLanguage' ]);
 	assert.equal(harness.locationObject.reloads, 1);
 });
 
-test('the toolbar settings button uses the player settings icon', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('the toolbar settings button uses the player settings icon', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const icon = harness.toolbarAction('settings').children.find(child => child.tagName.toLowerCase() === 'svg');
 	const use = icon.children.find(child => child.tagName.toLowerCase() === 'use');
@@ -1202,13 +1202,13 @@ test('the toolbar settings button uses the player settings icon', () => {
 	assert.match(compactHtml('player.html'), /<symbol id=svg-settings /);
 });
 
-test('a stream reports when one of its windows opens and closes', () => {
+test('a stream reports when one of its windows opens and closes', async () => {
 	let observer = null;
 	class MutationObserver {
 		constructor(callback) { this.callback = callback; }
 		observe(target, options) { observer = { target, options, callback: this.callback }; }
 	}
-	const harness = createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
 	harness.split.startChild(() => {});
 	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-window').map(entry => entry.message.open);
 	assert.deepEqual(reports(), [ false ]);
@@ -1221,8 +1221,8 @@ test('a stream reports when one of its windows opens and closes', () => {
 	assert.deepEqual(reports(), [ false, true, false ]);
 });
 
-test('a stream with an open window is lifted above the toolbar', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('a stream with an open window is lifted above the toolbar', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const [ alpha, beta ] = harness.tiles();
 	harness.sendChildMessage(beta, { type: 'tw5-split-window', open: true });
@@ -1235,8 +1235,8 @@ test('a stream with an open window is lifted above the toolbar', () => {
 	assert.match(css, /#split-grid \.split-tile\.tile-window-open\{z-index:5\}/);
 });
 
-test('the toolbar fullscreen button uses the player icons and shows how to exit', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('the toolbar fullscreen button uses the player icons and shows how to exit', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const iconUse = () => harness.toolbarAction('fullscreen').children
 		.find(child => child.tagName.toLowerCase() === 'svg').children
@@ -1248,8 +1248,8 @@ test('the toolbar fullscreen button uses the player icons and shows how to exit'
 	assert.equal(iconUse().getAttribute('href'), '#svg-fullscreen-false');
 });
 
-test('every stream has a speaker button that shows and toggles its sound', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('every stream has a speaker button that shows and toggles its sound', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	for (const tile of harness.tiles()) {
 		harness.fireFrameLoad(tile);
@@ -1283,8 +1283,8 @@ test('every stream has a speaker button that shows and toggles its sound', () =>
 
 const toolbarTip = harness => harness.toolbar().children.find(child => child.id === 'split-toolbar-tip');
 
-test('the first split view shows a tip about the toolbar until it is dismissed', () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { settingsValues: { splitToolbarTipShown: false } });
+test('the first split view shows a tip about the toolbar until it is dismissed', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta', { settingsValues: { splitToolbarTipShown: false } });
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const tip = toolbarTip(harness);
 	assert.ok(tip, 'tip shown');
@@ -1300,13 +1300,13 @@ test('the first split view shows a tip about the toolbar until it is dismissed',
 	assert.equal(isToolbarShown(harness), false);
 });
 
-test('using the toolbar also dismisses the tip, and it does not come back', () => {
-	const harness = createSplitHarness('?channel=alpha,beta', { settingsValues: { splitToolbarTipShown: false } });
+test('using the toolbar also dismisses the tip, and it does not come back', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta', { settingsValues: { splitToolbarTipShown: false } });
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	harness.toolbarButton('focus').fire('click');
 	assert.equal(toolbarTip(harness), undefined);
 	assert.equal(harness.settingsValues.splitToolbarTipShown, true);
-	const again = createSplitHarness('?channel=alpha,beta');
+	const again = await createSplitHarness('?channel=alpha,beta');
 	again.split.startParent([ 'alpha', 'beta' ]);
 	assert.equal(toolbarTip(again), undefined);
 	assert.match(read('src/shared/settings.js'), /splitToolbarTipShown: setting\.create\(false\)/);
@@ -1314,7 +1314,7 @@ test('using the toolbar also dismisses the tip, and it does not come back', () =
 });
 
 test('the split chat has a tab for each stream', async () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	await new Promise(setImmediate);
 	const tabs = harness.chatTabs();
@@ -1340,8 +1340,8 @@ const dragName = (harness, tile, target, distance = 200) => {
 	return name;
 };
 
-test('dragging a stream name onto another stream swaps them without reloading', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('dragging a stream name onto another stream swaps them without reloading', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	const [ alpha, beta, gamma ] = harness.tiles();
 	const order = harness.grid.children.slice();
@@ -1363,8 +1363,8 @@ test('dragging a stream name onto another stream swaps them without reloading', 
 	assert.deepEqual(harness.tiles().map(tile => harness.frameOf(tile).src), sources);
 });
 
-test('the click that ends a drag does not select the stream, a plain click still does', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
+test('the click that ends a drag does not select the stream, a plain click still does', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma', { settingsValues: { splitLayout: 'focus' } });
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	const [ , beta, gamma ] = harness.tiles();
 	dragName(harness, beta, harness.frameOf(gamma)).fire('pointerup', {});
@@ -1378,8 +1378,8 @@ test('the click that ends a drag does not select the stream, a plain click still
 	assert.equal(harness.selectedChat(), 'beta');
 });
 
-test('dropping a stream on itself or outside the streams changes nothing', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('dropping a stream on itself or outside the streams changes nothing', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const [ alpha, beta ] = harness.tiles();
 	dragName(harness, alpha, harness.frameOf(alpha)).fire('pointerup', {});
@@ -1392,8 +1392,8 @@ test('dropping a stream on itself or outside the streams changes nothing', () =>
 
 const keyEvent = (code, extra = {}) => ({ code, target: { tagName: 'DIV' }, preventDefault() { this.prevented = true; }, ...extra });
 
-test('number keys pick a stream and G switches the layout', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('number keys pick a stream and G switches the layout', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	const event = keyEvent('Digit2');
 	harness.documentObject.fire('keydown', event);
@@ -1409,8 +1409,8 @@ test('number keys pick a stream and G switches the layout', () => {
 	assert.equal(harness.settingsValues.splitLayout, 'grid');
 });
 
-test('split keys are ignored with modifiers or while typing', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('split keys are ignored with modifiers or while typing', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	harness.documentObject.fire('keydown', keyEvent('Digit2', { ctrlKey: true }));
 	harness.documentObject.fire('keydown', keyEvent('Digit2', { altKey: true }));
@@ -1420,8 +1420,8 @@ test('split keys are ignored with modifiers or while typing', () => {
 	assert.equal(harness.settingsValues.splitLayout, 'grid');
 });
 
-test('keys pressed in a stream reach the split view', () => {
-	const harness = createSplitHarness('?channel=alpha,beta,gamma');
+test('keys pressed in a stream reach the split view', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta,gamma');
 	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
 	harness.sendChildMessage(harness.tiles()[0], { type: 'tw5-split-key', code: 'Digit3' });
 	assert.equal(harness.selectedChat(), 'gamma');
@@ -1429,8 +1429,8 @@ test('keys pressed in a stream reach the split view', () => {
 	assert.equal(harness.settingsValues.splitLayout, 'focus');
 });
 
-test('a stream forwards only the split keys', () => {
-	const harness = createSplitHarness('?channel=alpha&splitChild=1');
+test('a stream forwards only the split keys', async () => {
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1');
 	harness.split.startChild(() => {});
 	const forwarded = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-key').map(entry => entry.message.code);
 	harness.documentObject.fire('keydown', keyEvent('Digit2'));
@@ -1442,7 +1442,7 @@ test('a stream forwards only the split keys', () => {
 	assert.equal(harness.parentPosted.at(-1).origin, 'chrome-extension://test');
 });
 
-test('the layout tooltips mention the G key in every language', () => {
+test('the layout tooltips mention the G key in every language', async () => {
 	for (const locale of [ 'en', 'ru', 'de', 'fr', 'es' ]) {
 		const messages = JSON.parse(read(`_locales/${locale}/messages.json`));
 		const settingsKeyHint = messages.A0510.message.split('\n').at(-1);
@@ -1454,13 +1454,13 @@ test('the layout tooltips mention the G key in every language', () => {
 	}
 });
 
-test('a stream reports when it is offline or has ended, and when it plays again', () => {
+test('a stream reports when it is offline or has ended, and when it plays again', async () => {
 	let observer = null;
 	class MutationObserver {
 		constructor(callback) { this.callback = callback; }
 		observe(target, options) { observer = { target, options, callback: this.callback }; }
 	}
-	const harness = createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
+	const harness = await createSplitHarness('?channel=alpha&splitChild=1', { MutationObserver });
 	harness.split.startChild(() => {});
 	const reports = () => harness.parentPosted.filter(entry => entry.message.type === 'tw5-split-state').map(entry => entry.message.ended);
 	assert.deepEqual(reports(), [ false ]);
@@ -1473,8 +1473,8 @@ test('a stream reports when it is offline or has ended, and when it plays again'
 	assert.deepEqual(reports(), [ false, true, false ], 'playing again');
 });
 
-test('an offline stream is labelled and says it will play when the channel is live', () => {
-	const harness = createSplitHarness('?channel=alpha,beta');
+test('an offline stream is labelled and says it will play when the channel is live', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta');
 	harness.split.startParent([ 'alpha', 'beta' ]);
 	const [ alpha, beta ] = harness.tiles();
 	const label = beta.children.find(child => child.classList.contains('split-tile-offline'));

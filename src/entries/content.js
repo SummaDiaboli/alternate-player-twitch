@@ -24,6 +24,8 @@ const debug = {
 	exceptionCaught: finishWork2
 };
 
+setErrorReporter(debug);
+
 function finishWork2(errorOrMessageCode) {
 	if (!globalIsWorkFinished) {
 		console.error(errorOrMessageCode);
