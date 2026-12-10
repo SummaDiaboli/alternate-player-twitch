@@ -12,6 +12,7 @@
     "src/shared/*.d.ts",
     "src/player/*.js",
     "src/player/split/*.js",
+    "src/player/controls/*.js",
     "src/entries/player.js"
   ]
 }
