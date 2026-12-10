@@ -9,7 +9,7 @@ import { compactHtml, cssText } from './kit/markup.mjs';
 test('ad-time backup playlist races player types instead of stopping on ads (#20)', () => {
 	const twitch = read('src/player/twitch.js');
 	const variants = read('src/player/variants.js');
-	const types = /const BACKUP_PLAYER_TYPES = \[([^\]]*)\]/.exec(twitch);
+	const types = /const BACKUP_PLAYER_TYPES = \[([^\]]*)\]/.exec(read('src/player/twitch/backupTypes.js'));
 	assert.ok(types, 'BACKUP_PLAYER_TYPES is defined');
 	assert.deepEqual([...types[1].matchAll(/'([^']+)'/g)].map(match => match[1]),
 		['autoplay', 'picture-by-picture', 'popout', 'frontpage']);
