@@ -81,12 +81,12 @@ export function createConverter() {
 		playback.addNextSegment();
 	}
 	const handleConversionEnd = wrapErrors(event => {
-		const dataModule = event.data;
-		assert(Array.isArray(dataModule));
-		switch (dataModule[0]) {
+		const message = event.data;
+		assert(Array.isArray(message));
+		switch (message[0]) {
 		  case 1:
-			assert(dataModule.length === 2 && isObject(dataModule[1]));
-			const workerSegment = fromWorkerSegment(dataModule[1]);
+			assert(message.length === 2 && isObject(message[1]));
+			const workerSegment = fromWorkerSegment(message[1]);
 			const dataValue = fromWorkerData(workerSegment.dataValue);
 			const segment = new segmentItem(processingTransformed, dataValue, workerSegment.duration, workerSegment.isGap, workerSegment.number);
 			log.logInfo(`[Conversion] Segment received ${segment.number} ConvertedIn=${log.fixed(segment.dataValue.conversionTime, 0)}ms`);
@@ -110,18 +110,18 @@ export function createConverter() {
 			return;
 
 		  case 2:
-			const importance = dataModule[1], recordsString = dataModule[2];
-			assert(dataModule.length === 3 && Array.isArray(importance) && Array.isArray(recordsString) && importance.length === recordsString.length);
-			for (let yMarker = 0; yMarker < importance.length; ++yMarker) {
-				const severityName = getWorkerLogSeverityName(importance[yMarker]);
-				assert(typeof recordsString[yMarker] == 'string');
-				log[severityName](recordsString[yMarker]);
+			const importance = message[1], recordsString = message[2];
+			assert(message.length === 3 && Array.isArray(importance) && Array.isArray(recordsString) && importance.length === recordsString.length);
+			for (let index = 0; index < importance.length; ++index) {
+				const severityName = getWorkerLogSeverityName(importance[index]);
+				assert(typeof recordsString[index] == 'string');
+				log[severityName](recordsString[index]);
 			}
 			return;
 
 		  case 3:
-			assert(dataModule.length === 3 && typeof dataModule[1] == 'string' && typeof dataModule[2] == 'object');
-			debug.finishAndSendReport(dataModule[1], dataModule[2]);
+			assert(message.length === 3 && typeof message[1] == 'string' && typeof message[2] == 'object');
+			debug.finishAndSendReport(message[1], message[2]);
 			return;
 
 		  default:

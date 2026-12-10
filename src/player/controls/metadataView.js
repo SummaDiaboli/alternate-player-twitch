@@ -49,14 +49,14 @@ export function showChannelMetadata(metadata) {
 		showLinksArray(metadata.commandsMap, 'channel-commands');
 	}
 }
-function showLinksArray(linksModule, insert) {
+function showLinksArray(links, insert) {
 	const insertElement = element(insert);
-	if (linksModule.length === 0) {
+	if (links.length === 0) {
 		showElement(insertElement.parentNode, false);
 	} else {
 		const fragment = document.createDocumentFragment();
-		for (let linkObject, yMarker = 0; linkObject = linksModule[yMarker]; ++yMarker) {
-			if (yMarker !== 0) {
+		for (let linkObject, index = 0; linkObject = links[index]; ++index) {
+			if (index !== 0) {
 				fragment.appendChild(document.createTextNode(', '));
 			}
 			assert(isNonEmptyString(linkObject.address) && isNonEmptyString(linkObject.name));

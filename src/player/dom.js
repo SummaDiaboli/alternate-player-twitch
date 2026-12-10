@@ -60,15 +60,15 @@ export function updateButton(button, state) {
 	const stateNumber = Number(state);
 	const stateElements = buttonElement.getElementsByTagName('use');
 	assert(stateNumber >= 0 && stateNumber < stateElements.length);
-	for (let yMarker = 0; yMarker < stateElements.length; ++yMarker) {
-		if (yMarker === stateNumber) {
-			const hintText = stateElements[yMarker].getAttributeNS('http://www.w3.org/1999/xlink', 'title');
+	for (let index = 0; index < stateElements.length; ++index) {
+		if (index === stateNumber) {
+			const hintText = stateElements[index].getAttributeNS('http://www.w3.org/1999/xlink', 'title');
 			if (hintText) {
 				buttonElement.title = getMessageText(hintText);
 			}
-			stateElements[yMarker].removeAttribute('display');
+			stateElements[index].removeAttribute('display');
 		} else {
-			stateElements[yMarker].setAttribute('display', 'none');
+			stateElements[index].setAttribute('display', 'none');
 		}
 	}
 	return buttonElement;

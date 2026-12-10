@@ -34,7 +34,7 @@ export function createDebug() {
 			elementRef.removeAttribute('style');
 			elementRef.removeAttribute('hidden');
 		}
-		return new Promise(execute => {
+		return new Promise(resolve => {
 			const elementRef = document.createElement('iframe');
 			elementRef.src = 'report.html';
 			elementRef.style.position = 'fixed';
@@ -46,7 +46,7 @@ export function createDebug() {
 			elementRef.style.border = '0';
 			elementRef.addEventListener('load', () => {
 				i18n.TranslateDocument(elementRef.contentDocument);
-				execute(elementRef.contentDocument);
+				resolve(elementRef.contentDocument);
 			});
 			document.body.appendChild(elementRef);
 		});
@@ -55,7 +55,7 @@ export function createDebug() {
 		if (shouldSetupBackground) {
 			document.documentElement.classList.add(formId);
 		}
-		for (let toggleElementVisibility, showOrHideElements = document.forms, yMarker = 0; toggleElementVisibility = showOrHideElements[yMarker]; ++yMarker) {
+		for (let toggleElementVisibility, showOrHideElements = document.forms, index = 0; toggleElementVisibility = showOrHideElements[index]; ++index) {
 			if (toggleElementVisibility.id === formId) {
 				showElement(toggleElementVisibility, true);
 				const focusElement = toggleElementVisibility.querySelector('[autofocus]');

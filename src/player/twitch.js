@@ -102,7 +102,7 @@ export function createTwitch() {
 		const WAIT_FOR_TOKEN = 3e4;
 		if (getGqlToken._promise === null) {
 			const generation = ++getGqlToken._generation;
-			getGqlToken._promise = new Promise((execute, reject) => {
+			getGqlToken._promise = new Promise((resolve, reject) => {
 				log.logOk('[Twitch] Inserting frame to request GQL token');
 				const frame = document.createElement('iframe');
 				frame.src = 'https://www.twitch.tv/popout/?tw5gqltoken=1';
@@ -129,7 +129,7 @@ export function createTwitch() {
 						frame.remove();
 						gqlTokenFrame = null;
 						getGqlToken._promise = getGqlToken.onGqlTokenChanged = null;
-						execute(_gqlToken);
+						resolve(_gqlToken);
 					}
 				});
 			});

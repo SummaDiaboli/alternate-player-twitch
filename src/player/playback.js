@@ -468,7 +468,7 @@ export function createPlayback() {
 			return Promise.resolve(segment);
 		}
 		const removeBefore = _mediaElement.currentTime - replayDurationMs;
-		return new Promise((execute, reject) => {
+		return new Promise((resolve, reject) => {
 			showState('logInfo', `Removing watched video Watched=${log.fixed(watchedCount, 3)}s RemoveBefore=${log.fixed(removeBefore, 3)}s`);
 			_sourceBuffer.addEventListener('updateend', removed);
 			let elapsedTimeMs = -performance.now();
@@ -482,7 +482,7 @@ export function createPlayback() {
 						_sourceBuffer.removeEventListener('updateend', removed);
 						const {watchedCount} = getBufferFill(_sourceBuffer.buffered);
 						showState(elapsedTimeMs > 100 || watchedCount < minBufferSize ? 'logError' : 'logInfo', `Watched video removed in ${log.fixed(elapsedTimeMs, 0)}ms Watched=${log.fixed(watchedCount, 0)}s`);
-						execute(segment);
+						resolve(segment);
 					}
 				} catch (exception) {
 					reject(exception);
@@ -498,7 +498,7 @@ export function createPlayback() {
 	}
 	function addSegment(segment, maybeAdd, addString) {
 		watchErrors();
-		return new Promise((execute, reject) => {
+		return new Promise((resolve, reject) => {
 			showState('logInfo', `Adding ${addString} ${segment.number}`);
 			_sourceBuffer.addEventListener('updateend', added);
 			let elapsedTimeMs = -performance.now();
@@ -511,7 +511,7 @@ export function createPlayback() {
 						elapsedTimeMs += performance.now();
 						_sourceBuffer.removeEventListener('updateend', added);
 						showState(elapsedTimeMs > 100 ? 'logError' : 'logInfo', `Added ${addString} ${segment.number} in ${log.fixed(elapsedTimeMs, 0)}ms`);
-						execute(segment);
+						resolve(segment);
 					}
 				} catch (exception) {
 					reject(exception);
@@ -561,14 +561,14 @@ export function createPlayback() {
 		}
 	}
 	function findAndHandleStreamVariantChange() {
-		for (let yMarker = globalQueue.length; --yMarker >= 0; ) {
-			if (globalQueue[yMarker].dataValue === variantChangeState && globalQueue[yMarker].processingCount === processingTransformed) {
+		for (let index = globalQueue.length; --index >= 0; ) {
+			if (globalQueue[index].dataValue === variantChangeState && globalQueue[index].processingCount === processingTransformed) {
 				globalQueue.showState();
 				do {
-					if (globalQueue[yMarker].dataValue === variantChangeState || typeof globalQueue[yMarker].dataValue != 'number') {
-						globalQueue.remove(yMarker);
+					if (globalQueue[index].dataValue === variantChangeState || typeof globalQueue[index].dataValue != 'number') {
+						globalQueue.remove(index);
 					}
-				} while (--yMarker >= 0);
+				} while (--index >= 0);
 				globalQueue.showState();
 				reloadAndWaitForBuffer(loadingState);
 				break;

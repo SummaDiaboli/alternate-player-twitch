@@ -60,8 +60,8 @@ export function createNews() {
 			link.target = '_blank';
 			link.title = getMessageText('J0148');
 		}
-		for (let yMarker = 2; yMarker < news.length; ++yMarker) {
-			i18n.InsertAdjacentHtmlMessage(addToElement, 'beforeend', news[yMarker]);
+		for (let index = 2; index < news.length; ++index) {
+			i18n.InsertAdjacentHtmlMessage(addToElement, 'beforeend', news[index]);
 		}
 	}
 	function openWindow(shouldConfirmRead) {

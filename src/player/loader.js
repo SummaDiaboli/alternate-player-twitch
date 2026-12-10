@@ -69,8 +69,8 @@ export function createLoader() {
 		if (isLogging && typeof dataType == 'number') {
 			request.addEventListener('readystatechange', handleResponseReceived);
 		}
-		return new Promise((execute, reject) => {
-			request._resolveCallback = execute;
+		return new Promise((resolve, reject) => {
+			request._resolveCallback = resolve;
 			request._rejectCallback = reject;
 			if (promiseCancellation) {
 				request._promiseCancellation = promiseCancellation;
@@ -263,15 +263,15 @@ export function createLoader() {
 			globalQueue.remove(unloadedSegmentObj);
 		} else {
 			let bufferSize = settings.get('bufferSize');
-			for (let segment, yMarker = queuedCount; segment = globalQueue[--yMarker]; ) {
+			for (let segment, index = queuedCount; segment = globalQueue[--index]; ) {
 				if (segment.processingCount === processingAwaitingLoad) {
 					if (bufferSize > 0) {
 						bufferSize -= segment.duration;
 					} else {
-						globalQueue.remove(yMarker);
+						globalQueue.remove(index);
 					}
 				} else if (segment.processingCount === processingLoading) {
-					globalQueue.remove(yMarker);
+					globalQueue.remove(index);
 				}
 			}
 		}

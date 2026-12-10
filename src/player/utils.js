@@ -81,10 +81,10 @@ export function wait(promiseCancellation, milliseconds) {
 	milliseconds = Math.round(milliseconds);
 	assert(milliseconds >= 0 && milliseconds <= 2147483647);
 	if (promiseCancellation) {
-		return new Promise((execute, reject) => {
+		return new Promise((resolve, reject) => {
 			const timerId = setTimeout(() => {
 				promiseCancellation.replaceHandler(null);
-				execute();
+				resolve();
 			}, milliseconds);
 			promiseCancellation.replaceHandler(() => {
 				clearTimeout(timerId);
@@ -92,7 +92,7 @@ export function wait(promiseCancellation, milliseconds) {
 			});
 		});
 	}
-	return new Promise(execute => {
-		setTimeout(execute, milliseconds);
+	return new Promise(resolve => {
+		setTimeout(resolve, milliseconds);
 	});
 }

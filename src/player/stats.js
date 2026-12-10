@@ -98,17 +98,17 @@ export function createStats() {
 			let minNumber = Infinity, shouldHighlightMinimal = false;
 			let maxNumber = -Infinity, shouldHighlightMaximal = false;
 			let averageNumber = 0, numbersCount = 0;
-			for (let yMarker = 0; yMarker < this._filledCount; ++yMarker) {
-				if (Number.isFinite(this._historyCount[yMarker])) {
-					if (this._historyCount[yMarker] < minNumber || this._historyCount[yMarker] === minNumber && this._moduleSelectFlag[yMarker]) {
-						minNumber = this._historyCount[yMarker];
-						shouldHighlightMinimal = this._moduleSelectFlag[yMarker];
+			for (let index = 0; index < this._filledCount; ++index) {
+				if (Number.isFinite(this._historyCount[index])) {
+					if (this._historyCount[index] < minNumber || this._historyCount[index] === minNumber && this._moduleSelectFlag[index]) {
+						minNumber = this._historyCount[index];
+						shouldHighlightMinimal = this._moduleSelectFlag[index];
 					}
-					if (this._historyCount[yMarker] > maxNumber || this._historyCount[yMarker] === maxNumber && this._moduleSelectFlag[yMarker]) {
-						maxNumber = this._historyCount[yMarker];
-						shouldHighlightMaximal = this._moduleSelectFlag[yMarker];
+					if (this._historyCount[index] > maxNumber || this._historyCount[index] === maxNumber && this._moduleSelectFlag[index]) {
+						maxNumber = this._historyCount[index];
+						shouldHighlightMaximal = this._moduleSelectFlag[index];
 					}
-					averageNumber += this._historyCount[yMarker];
+					averageNumber += this._historyCount[index];
 					++numbersCount;
 				}
 			}
@@ -135,7 +135,7 @@ export function createStats() {
 			fragmentElement.appendChild(document.createElement('td')).className = 'analysis-average';
 			appendSymbol(fragmentElement);
 			fragmentElement.appendChild(document.createElement('td')).className = 'analysis-max';
-			for (let yMarker = this._historyCount.length; --yMarker >= 0; ) {
+			for (let index = this._historyCount.length; --index >= 0; ) {
 				fragmentElement.appendChild(document.createElement('td')).className = 'analysis-history stats-detailed';
 			}
 			this._tableElement.textContent = '';
@@ -490,12 +490,12 @@ export function createStats() {
 	}
 	function getAdFrequency() {
 		let resultText = '';
-		for (let yMarker = 0; yMarker < _adStartCount.length; ++yMarker) {
-			if (yMarker !== 0) {
-				resultText += ` <${((_adStartCount[yMarker] - _adEndCount[yMarker - 1]) / 1e3).toFixed()}> `;
+		for (let index = 0; index < _adStartCount.length; ++index) {
+			if (index !== 0) {
+				resultText += ` <${((_adStartCount[index] - _adEndCount[index - 1]) / 1e3).toFixed()}> `;
 			}
-			if (yMarker < _adEndCount.length) {
-				resultText += ((_adEndCount[yMarker] - _adStartCount[yMarker]) / 1e3).toFixed();
+			if (index < _adEndCount.length) {
+				resultText += ((_adEndCount[index] - _adStartCount[index]) / 1e3).toFixed();
 			} else {
 				resultText += '?';
 			}
