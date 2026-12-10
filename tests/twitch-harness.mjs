@@ -1,6 +1,6 @@
 // Loads the real src/player/twitch.js with a fake GQL server, cookies and extension storage.
 import vm from 'node:vm';
-import { read } from './harness.mjs';
+import { helperConstantsSource, read } from './harness.mjs';
 
 export function createTwitch(tokenFor = () => ({}), options = {}) {
 	const storedValues = { ...options.storedValues };
@@ -75,6 +75,7 @@ export function createTwitch(tokenFor = () => ({}), options = {}) {
 	// The real getChatUrl; the rest of helpers.js needs a browser to load.
 	const chatUrlSource = /^function getChatUrl\([\s\S]*?^\}$/m.exec(read('src/shared/helpers.js').replace(/\r\n/g, '\n'));
 	vm.runInContext(chatUrlSource[0], context, { filename: 'src/shared/helpers.js' });
+	vm.runInContext(helperConstantsSource('twitchClientId', 'chatThemeStorageKey'), context);
 	vm.runInContext(read('src/player/twitch.js'), context, { filename: 'src/player/twitch.js' });
 	const twitch = vm.runInContext('TW5.player.twitch.create()', context);
 	const changeStoredValue = (key, value) => {

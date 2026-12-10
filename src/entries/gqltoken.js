@@ -3,6 +3,7 @@
 
 {
 	const INTEGRITY_URL = 'https://gql.twitch.tv/integrity';
+	// A copy of twitchClientId in helpers.js: this script runs in the page's own context, without the shared scripts.
 	const CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
 	const TOKEN_COOKIE = 'tw5~gqltoken';
 	const TOKEN_PATH = '/tw5~storage/';

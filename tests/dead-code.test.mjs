@@ -58,3 +58,12 @@ test('the manifest asks only for permissions the code uses', () => {
 	const ruleDomains = readJson('rules.json').find(rule => rule.condition.requestDomains).condition.requestDomains;
 	assert.deepEqual(manifest.host_permissions, ruleDomains.map(domain => `*://*.${domain}/*`));
 });
+
+test('the Twitch client ID and the chat theme storage key are each written once', () => {
+	const count = (literal, files) => files.filter(file => read(file).includes(literal)).length;
+	// gqltoken.js runs in the page's own context, where the shared scripts are not loaded: it keeps a copy.
+	const isolatedScripts = [ 'src/entries/gqltoken.js' ];
+	const sharedScripts = FIRST_PARTY_JS.filter(file => !isolatedScripts.includes(file));
+	assert.equal(count('kimne78kx3ncx6brgo4mv6wki5h1ko', sharedScripts), 1);
+	assert.equal(count('\'tw5ChatTheme\'', sharedScripts), 1);
+});

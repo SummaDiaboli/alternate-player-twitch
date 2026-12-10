@@ -22,7 +22,6 @@
 		let _watchTrackingTimerId = 0;
 		let _isRaidHandled = false;
 		let _isSiteDarkTheme = false;
-		const chatThemeStorageKey = 'tw5ChatTheme';
 		function isPlaybackPaused() {
 			const state = control.getState();
 			const mediaElement = document.getElementById('eye');
@@ -141,7 +140,7 @@
 			}
 			const requestHeaders = {
 				'Accept-Language': 'en-US',
-				'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
+				'Client-ID': twitchClientId,
 				'Content-Type': 'text/plain; charset=UTF-8',
 				'X-Device-ID': deviceId
 			};

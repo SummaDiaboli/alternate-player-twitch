@@ -5,6 +5,12 @@ const isContentScript = !document.currentScript;
 
 const urlNoRedirect = 'twitch5=0';
 
+// Twitch's public web client ID, sent with every GQL request.
+const twitchClientId = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
+
+// chrome.storage key of the chat theme, shared by Twitch's chat pages, the player and split view.
+const chatThemeStorageKey = 'tw5ChatTheme';
+
 const leftButton = 0;
 
 const middleButton = 1;
@@ -176,7 +182,7 @@ function getChatUrl(channelCode, isFullChat, isDarkTheme, shouldDimChat) {
 }
 
 TW5.helpers = {
-	isContentScript, urlNoRedirect, leftButton, middleButton,
+	isContentScript, urlNoRedirect, twitchClientId, chatThemeStorageKey, leftButton, middleButton,
 	leftButtonPressed, passiveHandler,
 	minSettingValue, maxSettingValue, autoTune, minVolume, maxVolume,
 	maxAmplifiedVolume, volumeUpKeyStep, volumeDownKeyStep, chatUnloaded,

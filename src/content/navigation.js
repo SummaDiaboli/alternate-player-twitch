@@ -61,7 +61,7 @@
 			globalRequest.responseType = 'json';
 			globalRequest.timeout = 15e3;
 			globalRequest.setRequestHeader('Accept-Language', 'en-US');
-			globalRequest.setRequestHeader('Client-ID', 'kimne78kx3ncx6brgo4mv6wki5h1ko');
+			globalRequest.setRequestHeader('Client-ID', twitchClientId);
 			globalRequest.setRequestHeader('Content-Type', 'text/plain; charset=UTF-8');
 			if (sendRequest._deviceIdString === void 0) {
 				sendRequest._deviceIdString = document.cookie.match(/(?:^|;[ \t]?)unique_id=([^;]+)/);
