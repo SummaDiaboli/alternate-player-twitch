@@ -1,11 +1,12 @@
 import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
-import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, maxSplitChannels, parseChannelList, wrapErrors } from '../shared/helpers.js';
+import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl, isNonEmptyString, maxSplitChannels, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
 import { events, fullscreenMode } from './app.js';
 import { createButton, showElement } from './dom.js';
 import { createSplitChild } from './split/child.js';
+import { createSplitDialog } from './split/dialog.js';
 import { getLocationChannelList, getSplitKey, isSplitKey, isSplitPageMessage, postToChild, splitMessage } from './split/protocol.js';
 import { createSplitResizers } from './split/resizers.js';
 import { createSplitToolbar, createToolbarIcon } from './split/toolbar.js';
@@ -30,8 +31,6 @@ export function createSplit() {
 	// Set by a drag that just ended, so its click does not also select the stream.
 	let _isTileClickSuppressed = false;
 	const tileDragThreshold = 5;
-	let _dialogIsOpen = false;
-	let _isDialogInitialized = false;
 
 	function isParent() {
 		return _isParent;
@@ -200,7 +199,7 @@ export function createSplit() {
 			_emptyTile = createButton('split-tile split-empty', '+');
 			_emptyTile.title = getMessageText('F1608');
 			_emptyTile.setAttribute('aria-label', _emptyTile.title);
-			_emptyTile.addEventListener('click', openDialog);
+			_emptyTile.addEventListener('click', dialog.open);
 			gridElement.appendChild(_emptyTile);
 		}
 		applyTileOrder();
@@ -586,86 +585,25 @@ export function createSplit() {
 		}
 	}
 
-	function handleDialogConfirm() {
-		const inputElement = element('split-channel-input');
-		const inputChannels = parseChannelList(inputElement.value);
-		const baseChannels = _isParent ? _channels.slice() : getLocationChannelList();
-		if (inputChannels.length === 0) {
-			showDialogError('F1609');
-			return;
-		}
-		const combinedChannels = baseChannels.slice();
-		for (const channel of inputChannels) {
-			if (!combinedChannels.includes(channel) && combinedChannels.length < maxSplitChannels) {
-				combinedChannels.push(channel);
+	const dialog = createSplitDialog({
+		getChannels: () => _isParent ? _channels.slice() : getLocationChannelList(),
+		addChannels(newChannels, allChannels) {
+			if (_isParent) {
+				for (const channel of newChannels) {
+					addTile(channel);
+				}
+				selectTile(_selectedIndex);
+				syncUrl();
+				dialog.close();
+			} else {
+				location.href = getSplitPlayerUrl(allChannels);
 			}
 		}
-		if (combinedChannels.length === baseChannels.length) {
-			showDialogError(combinedChannels.length >= maxSplitChannels ? 'F1606' : 'F1609');
-			return;
-		}
-		if (_isParent) {
-			for (const channel of combinedChannels.slice(baseChannels.length)) {
-				addTile(channel);
-			}
-			selectTile(_selectedIndex);
-			syncUrl();
-			closeDialog();
-		} else {
-			location.href = getSplitPlayerUrl(combinedChannels);
-		}
-	}
-
-	function showDialogError(messageKey) {
-		const errorElement = element('split-channel-error');
-		errorElement.textContent = getMessageText(messageKey);
-	}
-
-	function openDialog() {
-		const dialogElement = element('split-dialog');
-		const inputElement = element('split-channel-input');
-		const errorElement = element('split-channel-error');
-		errorElement.textContent = '';
-		inputElement.value = '';
-		dialogElement.removeAttribute('hidden');
-		_dialogIsOpen = true;
-		inputElement.focus();
-	}
-
-	function closeDialog() {
-		element('split-dialog').setAttribute('hidden', '');
-		_dialogIsOpen = false;
-	}
-
-	function setupDialog() {
-		if (_isDialogInitialized) {
-			return;
-		}
-		_isDialogInitialized = true;
-		element('split-channel-input').placeholder = getMessageText('A1607');
-		element('split-channel-add').addEventListener('click', handleDialogConfirm);
-		element('split-channel-cancel').addEventListener('click', closeDialog);
-		element('split-channel-input').addEventListener('keydown', event => {
-			if (event.key === 'Enter') {
-				event.preventDefault();
-				event.stopPropagation();
-				handleDialogConfirm();
-			} else if (event.key === 'Escape') {
-				event.preventDefault();
-				event.stopPropagation();
-				closeDialog();
-			}
-		});
-		document.addEventListener('keydown', event => {
-			if (_dialogIsOpen && event.key === 'Escape') {
-				closeDialog();
-			}
-		});
-	}
+	});
 
 	function start() {
-		setupDialog();
-		element('toggle-split').addEventListener('click', openDialog);
+		dialog.setup();
+		element('toggle-split').addEventListener('click', dialog.open);
 	}
 
 	function startThemeSync() {
@@ -698,7 +636,7 @@ export function createSplit() {
 		_chatFrame = element('split-chat');
 		_chatTabs = element('split-chat-tabs');
 		resizers.setup();
-		element('split-add').addEventListener('click', openDialog);
+		element('split-add').addEventListener('click', dialog.open);
 		// Hidden, not unloaded: the chat frame keeps running, so showing it again is instant.
 		document.body.classList.toggle('split-chat-hidden', settings.get('splitChatHidden'));
 		element('split-chat-hide').addEventListener('click', () => setChatHidden(true));
@@ -709,7 +647,7 @@ export function createSplit() {
 		} else {
 			window.addEventListener('resize', wrapErrors(applyStripPosition));
 		}
-		setupDialog();
+		dialog.setup();
 		window.addEventListener('message', wrapErrors(handleChildMessage));
 		events.addHandler('fullscreen-mode-changed', handleFullscreenChange);
 		events.addHandler('settings-synced', handleSettingsSynced);
@@ -732,7 +670,7 @@ export function createSplit() {
 		handleRaid,
 		isChild: child.isChild,
 		isParent,
-		openDialog,
+		openDialog: () => dialog.open(),
 		requestMute: child.requestMute,
 		start,
 		startChild: child.start,
