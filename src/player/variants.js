@@ -181,7 +181,7 @@ export function createVariants() {
 		}
 		_isStaleSegmentList(optionList, segmentList, selectedOption) {
 			const sessionSwitchThreshold = 5;
-			assert(this.optionList === null === (this.segmentList === null));
+			assert((this.optionList === null) === (this.segmentList === null));
 			if (segmentList.segments.length === 0) {
 				log.logError(`[List] Segment list ${+this._isAdFree} is empty`);
 				return true;
