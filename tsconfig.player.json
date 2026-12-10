@@ -13,6 +13,7 @@
     "src/player/*.js",
     "src/player/split/*.js",
     "src/player/controls/*.js",
+    "src/player/twitch/*.js",
     "src/entries/player.js"
   ]
 }

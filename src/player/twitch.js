@@ -1,4 +1,4 @@
-import { assert, createGqlRequestBody, getChatUrl, getPlayerUrl, isNonEmptyString, isObject, mergeGqlRequests, twitchClientId, urlNoRedirect, wrapErrors } from '../shared/helpers.js';
+import { assert, createGqlRequestBody, getChatUrl, getPlayerUrl, isNonEmptyString, mergeGqlRequests, twitchClientId, urlNoRedirect, wrapErrors } from '../shared/helpers.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
@@ -9,7 +9,9 @@ import { metadataLoadMaxDuration, repeatState, stoppedState, subscriptionDoNotNo
 import { openAddressInNewTab } from './dom.js';
 import { cancelPromise, chain, wait } from './utils.js';
 import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
-import { readStorageItem, writeStorageItem } from '../shared/storage.js';
+import { getBackupPlayerType, getBackupPlayerTypes, setBackupPlayerType } from './twitch/backupTypes.js';
+import { readChannelMetadata } from './twitch/channelMetadata.js';
+import { parseAuthCookie, parseGqlTokenCookie } from './twitch/cookies.js';
 
 /** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
 
@@ -73,10 +75,6 @@ export function createTwitch() {
 	function getCategoryUrl(categoryName) {
 		assert(isNonEmptyString(categoryName));
 		return `https://www.twitch.tv/directory/category/${encodeURIComponent(categoryName)}`;
-	}
-	function getCommandUrl(commandName) {
-		assert(isNonEmptyString(commandName));
-		return `https://www.twitch.tv/team/${encodeURIComponent(commandName)}`;
 	}
 	function checkUrlAvailability(address) {
 		// The update check reads this repo's manifest (news.js).
@@ -371,13 +369,6 @@ export function createTwitch() {
 	// Player types for the backup playlist that plays during ads. A new backup session tries the
 	// last winner first and the others in this order (see variants.js). The 360p types come
 	// first. autoplay leads because picture-by-picture opens every new session with its own preroll.
-	const BACKUP_PLAYER_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ];
-	// The last winner is remembered between page loads, in the player page's own storage.
-	const BACKUP_TYPE_STORAGE_KEY = 'tw5~backupPlayerType';
-	let _backupTypeIndex = Math.max(BACKUP_PLAYER_TYPES.indexOf(readStoredBackupType()), 0);
-	function readStoredBackupType() {
-		return readStorageItem(globalThis.localStorage, BACKUP_TYPE_STORAGE_KEY);
-	}
 	// For a logged-in viewer, Twitch serves the viewer's current ad break in every player type
 	// (same ad token in all of them), so the backup token is requested anonymously, with a
 	// throwaway device ID. Subscriber-only streams refuse anonymous viewers: after repeated
@@ -388,21 +379,6 @@ export function createTwitch() {
 			_shouldBackupUseLogin = true;
 			log.logError('[Twitch] Anonymous backup playlist failed, using the viewer login for it');
 		}
-	}
-	function getBackupPlayerType() {
-		return BACKUP_PLAYER_TYPES[_backupTypeIndex];
-	}
-	// The type tried first for new backup sessions: the last one that won.
-	function setBackupPlayerType(playerType) {
-		const index = BACKUP_PLAYER_TYPES.indexOf(playerType);
-		assert(index !== -1);
-		_backupTypeIndex = index;
-		writeStorageItem(globalThis.localStorage, BACKUP_TYPE_STORAGE_KEY, playerType);
-	}
-	// All backup types in the order to try them: the last winner first.
-	function getBackupPlayerTypes() {
-		const preferredType = getBackupPlayerType();
-		return [ preferredType, ...BACKUP_PLAYER_TYPES.filter(playerType => playerType !== preferredType) ];
 	}
 	// Stream tokens for several backup player types in a single GQL request. Resolves with a Map
 	// from player type to the variant list URL, or to an error string for a type that failed.
@@ -533,34 +509,6 @@ export function createTwitch() {
 	function getUniqueDeviceId() {
 		return '0000000000000000' + (settings.get('randomNumber') || .1).toFixed(16).slice(2);
 	}
-	function parseAuthCookie(cookieString) {
-		if (cookieString) {
-			try {
-				const objectRef = JSON.parse(decodeURIComponent(cookieString));
-				assert(isObject(objectRef) && isNonEmptyString(objectRef.id) && isNonEmptyString(objectRef.login) && isNonEmptyString(objectRef.authToken));
-				return objectRef;
-			} catch (_) {}
-			log.logError(`[Twitch] Failed to parse auth cookie: ${cookieString}`);
-		}
-		return {
-			id: '',
-			login: '',
-			authToken: '',
-			displayName: ''
-		};
-	}
-	function parseGqlTokenCookie(cookieString) {
-		if (cookieString) {
-			try {
-				const objectRef = JSON.parse(decodeURIComponent(cookieString));
-				assert(isNonEmptyString(objectRef.token) && Number.isSafeInteger(objectRef.expiresAfterMs));
-				return [ objectRef.token, objectRef.expiresAfterMs ];
-			} catch (_) {
-				log.logError(`[Twitch] Failed to parse GQL token cookie: ${cookieString}`);
-			}
-		}
-		return [ '', 0 ];
-	}
 	function parseCookie(actionIndex, {name, domain, path, value}) {
 		if (actionIndex === 3 || typeof value != 'string') {
 			value = '';
@@ -676,24 +624,8 @@ export function createTwitch() {
 				debug.finishAndShowMessage('J0203');
 			}
 			assert(oUser.id === _channelId);
-			const languageCode = chain(oUser.broadcastSettings, 'language');
-			const commandsMap = [];
-			if (oUser.primaryTeam) {
-				commandsMap.push({
-					address: getCommandUrl(oUser.primaryTeam.name),
-					name: oUser.primaryTeam.displayName || oUser.primaryTeam.name
-				});
-			}
-			const subscriptionCount = !chain(oUser.self, 'canFollow') ? subscriptionUnavailable : !oUser.self.follower ? subscriptionNotSubscribed : oUser.self.follower.disableNotifications ? subscriptionDoNotNotify : subscriptionNotify;
-			events.sendEvent('twitch-channel-metadata-received', {
-				name: oUser.displayName || _channelCode,
-				avatarUrl: oUser.profileImageURL || 'player.svg#svg-missingavatar',
-				descriptionText: oUser.description,
-				languageCode: languageCode && languageCode !== 'OTHER' ? languageCode : null,
-				subscriberCount: chain(oUser.followers, 'totalCount'),
-				channelCreatedAt: Date.parse(oUser.createdAt),
-				commandsMap
-			});
+			const { channel, subscriptionCount } = readChannelMetadata(oUser, _channelCode);
+			events.sendEvent('twitch-channel-metadata-received', channel);
 			events.sendEvent('twitch-viewer-metadata-received', {
 				name: _viewerName,
 				subscriptionCount
