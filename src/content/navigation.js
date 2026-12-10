@@ -131,9 +131,6 @@
 		function handlePopState(event) {
 			if (globalParsedAddress) {
 				log.logOk(`[content.js] popstate event occurred ${location.href}`);
-				if (getBrowserEngineVersion() < 67) {
-					document.title = 'Twitch';
-				}
 				onPageUrlChanged('POPSTATE');
 				if (document.documentElement.hasAttribute('data-tw5-redirect')) {
 					log.logOk('[content.js] Suppressing popstate event');
@@ -459,8 +456,7 @@
 		}
 
 		function start() {
-			const eventName = window.PointerEvent ? 'pointerdown' : 'mousedown';
-			window.addEventListener(eventName, handlePointerDownAndClick, true);
+			window.addEventListener('pointerdown', handlePointerDownAndClick, true);
 			window.addEventListener('click', handlePointerDownAndClick, true);
 			window.addEventListener('popstate', handlePopState);
 			settings.restore().then(() => {

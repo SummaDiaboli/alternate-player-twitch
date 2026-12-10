@@ -153,11 +153,6 @@ kbd {
 ::backdrop {
 	display: none;
 }
-#player-and-chat:-webkit-full-screen {
-	width: 100%;
-	height: 100%;
-	background: 0 0;
-}
 #player-and-chat:fullscreen {
 	width: 100%;
 	height: 100%;

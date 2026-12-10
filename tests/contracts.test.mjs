@@ -256,11 +256,8 @@ test('log severity names resolve to exported log methods', () => {
 test('vendored scripts and workers resolve from their grouped folders', () => {
 	const workerSource = read('worker/worker.js');
 	assert.match(read(BACKGROUND_ENTRY_JS), /files: \[chatExtension === 'bttv' \? 'vendor\/betterttv\.js' : 'vendor\/avalon\.js'\]/);
-	assert.match(read('src/shared/helpers.js'), /scriptElement\.src = 'vendor\/pointerevent\.js'/);
 	assert.match(playerCode, /new Worker\('\/worker\/worker\.js'\)/);
-	assert.match(playerCode, /new Worker\('\/worker\/recycler\.js'\)/);
 	assert.match(workerSource, /fetch\('wasm\.wasm'\)/);
-	assert.match(workerSource, /importScripts\('asmjs\.js'\)/);
 });
 
 test('worker log severities map legacy wire values to English log methods', () => {

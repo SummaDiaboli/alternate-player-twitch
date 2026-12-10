@@ -73,17 +73,6 @@ export const FIRST_PARTY_JS = [
 	])
 ];
 
-export const VENDOR_OR_GENERATED = [
-	'vendor/betterttv.js',
-	'vendor/avalon.js',
-	'vendor/pointerevent.js',
-	'worker/worker.js',
-	'worker/asmjs.js',
-	'worker/recycler.js',
-	'worker/wasm.wasm',
-	'_metadata'
-];
-
 export const LOCALES = ['en', 'ru', 'fr', 'es', 'de'];
 
 export const AUDIO_DEVICE_PERMISSION = 'contentSettings';

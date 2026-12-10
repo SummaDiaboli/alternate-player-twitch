@@ -35,14 +35,10 @@
 					}
 				}
 				if (deviceCount !== 0 && deviceListElement.length === 0) {
-					if (getBrowserEngineVersion() <= 68 && chrome.extension.inIncognitoContext) {
-						showElement('audio-devices', false);
-					} else {
-						showElement('audio-devices-access', true);
-						showElement(deviceListElement, false);
-						showElement('audio-devices', true);
-						events.addHandler('control-left-click', handleClickAndRequestAudioDevicesAccess);
-					}
+					showElement('audio-devices-access', true);
+					showElement(deviceListElement, false);
+					showElement('audio-devices', true);
+					events.addHandler('control-left-click', handleClickAndRequestAudioDevicesAccess);
 				} else {
 					if (!hasDefaultDevice && deviceListElement.length !== 0) {
 						deviceListElement.add(new Option('Default', ''), 0);

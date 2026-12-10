@@ -129,11 +129,6 @@
 				debug.finishAndShowMessage(dataModule[1]);
 				return;
 
-			  case 5:
-				assert(dataModule.length === 2 && dataModule[1].byteLength);
-				trashModule.discard(dataModule[1]);
-				return;
-
 			  default:
 				assert(false);
 			}

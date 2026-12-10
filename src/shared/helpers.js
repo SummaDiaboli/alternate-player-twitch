@@ -65,19 +65,6 @@ const maxBufferStretch = 30;
 
 const bufferOverflow = maxBufferSize + maxBufferStretch;
 
-if (!NodeList.prototype[Symbol.iterator]) {
-	NodeList.prototype[Symbol.iterator] = Array.prototype[Symbol.iterator];
-}
-
-if (!HTMLCollection.prototype[Symbol.iterator]) {
-	HTMLCollection.prototype[Symbol.iterator] = Array.prototype[Symbol.iterator];
-}
-
-if (!isContentScript && !window.PointerEvent) {
-	const scriptElement = document.createElement('script');
-	scriptElement.src = 'vendor/pointerevent.js';
-	document.currentScript.parentNode.appendChild(scriptElement);
-}
 
 const placeholder = () => {};
 
@@ -122,23 +109,6 @@ function isNonEmptyString(value) {
 
 function clampStringLength(stringValue, maxLength) {
 	return stringValue.length <= maxLength ? stringValue : `${stringValue.slice(0, maxLength)}---8<---${stringValue.length - maxLength}`;
-}
-
-function getBrowserEngineVersion() {
-	if (!getBrowserEngineVersion._resultCode) {
-		if (navigator.userAgentData) {
-			for (const {brand, version} of navigator.userAgentData.brands) {
-				if (brand === 'Chromium' || brand === 'Google Chrome') {
-					getBrowserEngineVersion._resultCode = Number.parseInt(version, 10);
-					break;
-				}
-			}
-		}
-		if (!getBrowserEngineVersion._resultCode) {
-			getBrowserEngineVersion._resultCode = Number(/Chrome\/(\d+)/.exec(navigator.userAgent)[1]);
-		}
-	}
-	return getBrowserEngineVersion._resultCode;
 }
 
 function isMobileDevice() {
@@ -220,7 +190,7 @@ TW5.helpers = {
 	minRepeatDuration, maxRepeatDuration, minBufferSize, maxBufferSize,
 	minBufferStretch, maxBufferStretch, bufferOverflow, placeholder, assert,
 	wrapErrors, convertExceptionToString, type, thisNumber, isObject,
-	isNonEmptyString, clampStringLength, getBrowserEngineVersion, isMobileDevice,
+	isNonEmptyString, clampStringLength, isMobileDevice,
 	element, createGqlRequestBody, mergeGqlRequests, getPlayerUrl,
 	parseChannelList, getSplitPlayerUrl, getSplitChildUrl, isSplitChildSearch,
 	getChatUrl, maxSplitChannels

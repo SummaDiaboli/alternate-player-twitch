@@ -57,32 +57,6 @@ function getVolume() {
 
 let globalExactTimeMs = NaN;
 
-if (!navigator.clipboard) {
-	navigator.clipboard = {};
-}
-
-if (!navigator.clipboard.writeText) {
-	navigator.clipboard.writeText = function(textString) {
-		assert(typeof textString == 'string');
-		return new Promise(wrapErrors((execute, reject) => {
-			const textElement = document.createElement('input');
-			textElement.type = 'text';
-			textElement.readOnly = true;
-			textElement.value = textString;
-			textElement.style.position = 'fixed';
-			textElement.style.left = '-100500px';
-			document.body.appendChild(textElement);
-			textElement.select();
-			const isSuccess = document.execCommand('copy');
-			textElement.remove();
-			if (isSuccess) {
-				execute();
-			} else {
-				reject();
-			}
-		}));
-	};
-}
 
 function round(numericValue, precision) {
 	assert(typeof numericValue == 'number' && Number.isInteger(precision) && precision >= 0 && precision <= 20);
