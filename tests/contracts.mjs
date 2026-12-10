@@ -6,6 +6,8 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
 export const SHARED_RUNTIME_JS = [
+	'src/shared/storage.js',
+	'src/shared/chatThemeStore.js',
 	'src/shared/messages.js',
 	'src/shared/state.js',
 	'src/shared/helpers.js',
@@ -16,8 +18,8 @@ export const SHARED_RUNTIME_JS = [
 
 export const PLAYER_ENTRY_JS = 'src/entries/player.js';
 
-// The player page's ES modules: every file in src/player, which the entry imports.
-export const PLAYER_MODULES_JS = readdirSync('src/player').filter(file => file.endsWith('.js')).sort().map(file => `src/player/${file}`);
+// The player page's ES modules: every file under src/player, which the entry imports.
+export const PLAYER_MODULES_JS = readdirSync('src/player', { recursive: true }).filter(file => file.endsWith('.js')).map(file => `src/player/${file.split(path.sep).join('/')}`).sort();
 
 export const PLAYER_RUNTIME_JS = [ ...SHARED_RUNTIME_JS, ...PLAYER_MODULES_JS ];
 

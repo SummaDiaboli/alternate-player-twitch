@@ -50,13 +50,14 @@ async function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extensio
 		chrome: {
 			storage: {
 				local: {
-					get(key, callback) { callback(key in storedValues ? { [key]: storedValues[key] } : {}); },
+					get: key => Promise.resolve(key in storedValues ? { [key]: storedValues[key] } : {}),
 					set(values) {
 						writes.push(values);
 						Object.assign(storedValues, values);
 						for (const listener of storageListeners) {
 							listener(Object.fromEntries(Object.entries(values).map(([ key, value ]) => [ key, { newValue: value } ])), 'local');
 						}
+						return Promise.resolve();
 					}
 				},
 				onChanged: { addListener(listener) { storageListeners.push(listener); } }
@@ -65,21 +66,28 @@ async function createChatFrame(storedTheme, ancestorOrigins = [ 'chrome-extensio
 	});
 	context.window.window = context.window;
 	(await loadModule(context, 'src/content/chatTheme.js')).createChatTheme().start();
+	// The saved theme is read from storage asynchronously, as in Chrome.
+	await flushPromises();
 	return {
 		writes,
 		cookies: () => documentObject.cookies,
 		rootTheme,
 		storedTheme: () => storedValues.tw5ChatTheme,
 		// Twitch changes the theme class itself; the observer reports it.
-		twitchSetsTheme(themeValue) {
+		async twitchSetsTheme(themeValue) {
 			setRootTheme(themeValue);
 			for (const callback of observers) callback();
+			await flushPromises();
 		},
 		userInput(type = 'pointerdown') {
 			for (const handler of documentListeners[type] || []) handler({});
 		},
 		advance(milliseconds) { now += milliseconds; }
 	};
+}
+
+function flushPromises() {
+	return new Promise(resolve => setImmediate(resolve));
 }
 
 test('the chat frame starts with the saved theme', async () => {
@@ -91,7 +99,7 @@ test('a theme switch the user makes in the player chat is saved', async () => {
 	const frame = await createChatFrame('dark');
 	frame.userInput('pointerdown');
 	frame.advance(300);
-	frame.twitchSetsTheme('light');
+	await frame.twitchSetsTheme('light');
 	assert.equal(frame.storedTheme(), 'light');
 	assert.equal(frame.rootTheme(), 'light', 'the choice is not undone');
 	// The cookie means "changed on twitch.tv" and makes the single-stream chat reload.
@@ -101,13 +109,13 @@ test('a theme switch the user makes in the player chat is saved', async () => {
 test('a theme switch made with the keyboard is saved too', async () => {
 	const frame = await createChatFrame('light');
 	frame.userInput('keydown');
-	frame.twitchSetsTheme('dark');
+	await frame.twitchSetsTheme('dark');
 	assert.equal(frame.storedTheme(), 'dark');
 });
 
 test('Twitch setting up the chat without user input does not change the saved theme', async () => {
 	const frame = await createChatFrame('dark');
-	frame.twitchSetsTheme('light');
+	await frame.twitchSetsTheme('light');
 	assert.equal(frame.storedTheme(), 'dark');
 	assert.deepEqual(frame.writes, []);
 	assert.equal(frame.rootTheme(), 'dark', 'the saved theme is applied again');
@@ -117,7 +125,7 @@ test('an old click does not count as choosing a theme', async () => {
 	const frame = await createChatFrame('dark');
 	frame.userInput('pointerdown');
 	frame.advance(5000);
-	frame.twitchSetsTheme('light');
+	await frame.twitchSetsTheme('light');
 	assert.equal(frame.storedTheme(), 'dark');
 	assert.equal(frame.rootTheme(), 'dark');
 });
@@ -126,8 +134,8 @@ test('a Twitch chat embedded on another website is left alone', async () => {
 	const frame = await createChatFrame('dark', [ 'https://example.com' ]);
 	assert.equal(frame.rootTheme(), 'light', 'the saved theme is not applied');
 	frame.userInput('pointerdown');
-	frame.twitchSetsTheme('dark');
-	frame.twitchSetsTheme('light');
+	await frame.twitchSetsTheme('dark');
+	await frame.twitchSetsTheme('light');
 	assert.deepEqual(frame.writes, [], 'nothing is saved');
 });
 

@@ -1,5 +1,6 @@
 // @ts-check
 // State shared by every part of a page: whether its work has stopped, where errors go, and the raid pause handoff.
+import { readStorageItem, writeStorageItem } from './storage.js';
 
 /** Set once the page stops working after an error or on close; later callbacks then do nothing. */
 export let globalIsWorkFinished = false;
@@ -29,31 +30,14 @@ const raidPausePendingKey = 'tw5-raid-pause-pending';
 
 /** @param {boolean} isPaused */
 export function setRaidPausePending(isPaused) {
-	const storage = globalThis.sessionStorage;
-	if (!storage) {
-		return;
-	}
-	try {
-		if (isPaused) {
-			storage.setItem(raidPausePendingKey, '1');
-		} else {
-			storage.removeItem(raidPausePendingKey);
-		}
-	} catch (_) {}
+	writeStorageItem(globalThis.sessionStorage, raidPausePendingKey, isPaused ? '1' : null);
 }
 
 /** @returns {boolean} */
 export function takeRaidPausePending() {
-	const storage = globalThis.sessionStorage;
-	if (!storage) {
-		return false;
+	const isPaused = readStorageItem(globalThis.sessionStorage, raidPausePendingKey) === '1';
+	if (isPaused) {
+		writeStorageItem(globalThis.sessionStorage, raidPausePendingKey, null);
 	}
-	try {
-		const isPaused = storage.getItem(raidPausePendingKey) === '1';
-		if (isPaused) {
-			storage.removeItem(raidPausePendingKey);
-		}
-		return isPaused;
-	} catch (_) {}
-	return false;
+	return isPaused;
 }

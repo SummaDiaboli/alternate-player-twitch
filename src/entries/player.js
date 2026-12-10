@@ -76,13 +76,12 @@ wrapErrors(() => {
 		chrome.runtime.sendMessage(/** @type {RuntimeMessage} */ ({
 			type: 'ThisChannelIsAlreadyOpen',
 			channelName
-		}), response => {
-			if (chrome.runtime.lastError) {
-				return;
-			}
+		})).then(response => {
 			if (response === true) {
 				debug.finishAndShowMessage('J0211');
 			}
+		}).catch(() => {
+			// No other player tab has this channel open: nothing answered.
 		});
 		chrome.runtime.onMessage.addListener(wrapErrors(/** @param {RuntimeMessage} message */ (message, _, replyCallback) => {
 			if (message.type === 'ThisChannelIsAlreadyOpen') {
