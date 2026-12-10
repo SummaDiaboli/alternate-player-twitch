@@ -73,3 +73,14 @@ export function updateButton(button, state) {
 	}
 	return buttonElement;
 }
+
+export function createButton(className, textContent, title) {
+	const button = document.createElement('button');
+	button.type = 'button';
+	button.className = className;
+	button.textContent = textContent;
+	if (title) {
+		button.title = title;
+	}
+	return button;
+}
