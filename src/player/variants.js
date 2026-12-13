@@ -250,6 +250,9 @@ export function createVariants() {
 				throw LIST_ENDED;
 			}
 			setAdState(isListEndingWithAd);
+			if (isListEndingWithAd) {
+				sendAdRemaining(this.segmentList);
+			}
 			return isListEndingWithAd ? adPlaylistUpdateInterval : getSegmentListUpdateInterval(this.segmentList, isShortenedInterval);
 		}
 		_listNotUpdated(promiseCancellation, reasonText) {
@@ -535,6 +538,16 @@ export function createVariants() {
 			events.sendEvent('list-ad-free-unavailable', isUnavailable);
 		}
 	}
+	// When the main stream's ad break should end, on the stream's clock. A clip's ad tag leaves the
+	// list while the break goes on, so the last known end is kept until the break is over.
+	let _adBreakEndTimeMs = NaN;
+	function sendAdRemaining(segmentList) {
+		if (!Number.isNaN(segmentList.adEndTimeMs)) {
+			_adBreakEndTimeMs = segmentList.adEndTimeMs;
+		}
+		// NaN when the list has no times: the viewer is then only told the ad will end.
+		events.sendEvent('list-ad-remaining', Math.max((_adBreakEndTimeMs - segmentList.listEndTimeMs) / 1e3, 0));
+	}
 	let _optionListUpdateInterval = -1;
 	let _sessionId = 1;
 	function setAdState(isAdPlaying) {
@@ -544,6 +557,7 @@ export function createVariants() {
 				_adFreeListsObj.activate();
 				events.sendEvent('list-ad-start');
 			} else {
+				_adBreakEndTimeMs = NaN;
 				_adFreeListsObj.deactivate();
 				events.sendEvent('list-ad-end');
 			}

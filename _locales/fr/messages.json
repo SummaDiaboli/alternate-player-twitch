@@ -1185,5 +1185,14 @@
 	"F1639": {
 		"message": "Le bouton ouvre un nouveau ticket sur GitHub avec les informations déjà remplies et copie les données de débogage pour que vous les colliez dedans. Rien n’est envoyé tant que vous n’avez pas envoyé le ticket vous-même.",
 		"description": "Explains the Report on GitHub button."
+	},
+	"F1642": {
+		"message": "Pause publicitaire sur cette chaîne. Retour dans environ $1 s"
+	},
+	"F1643": {
+		"message": "Pause publicitaire sur cette chaîne. Retour dans un instant"
+	},
+	"F1644": {
+		"message": "<ul><li>Quand une chaîne a une pause publicitaire et qu'il n'y a pas de stream sans publicité vers lequel basculer, le lecteur affiche maintenant une carte avec le nombre approximatif de secondes restantes, au lieu d'une simple icône de chargement. Le chat continue, et le stream revient dès la fin de la pause.</ul>"
 	}
 }

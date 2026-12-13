@@ -1185,5 +1185,14 @@
 	"F1639": {
 		"message": "Die Schaltfläche öffnet ein neues Issue auf GitHub mit bereits ausgefüllten Angaben und kopiert die Debug-Daten, damit du sie dort einfügen kannst. Es wird nichts gesendet, bis du das Issue selbst absendest.",
 		"description": "Explains the Report on GitHub button."
+	},
+	"F1642": {
+		"message": "Werbepause auf diesem Kanal. Weiter in etwa $1 s"
+	},
+	"F1643": {
+		"message": "Werbepause auf diesem Kanal. Gleich geht es weiter"
+	},
+	"F1644": {
+		"message": "<ul><li>Wenn ein Kanal eine Werbepause hat und es keinen werbefreien Stream zum Wechseln gibt, zeigt der Player jetzt eine Karte mit den ungefähr verbleibenden Sekunden statt nur eines Ladesymbols. Der Chat läuft weiter, und der Stream kommt zurück, sobald die Pause vorbei ist.</ul>"
 	}
 }

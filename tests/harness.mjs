@@ -34,7 +34,8 @@ function makeChrome(messages, storageData, calls) {
 				}
 				let text = entry.message;
 				if (substitution !== void 0) {
-					text = text.replace(/\$(\d+)/g, (_, index) => substitution[Number(index) - 1] ?? '');
+					const substitutions = typeof substitution === 'string' ? [ substitution ] : substitution;
+					text = text.replace(/\$(\d+)/g, (_, index) => substitutions[Number(index) - 1] ?? '');
 				}
 				return text;
 			}

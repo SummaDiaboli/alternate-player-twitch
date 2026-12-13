@@ -7,6 +7,7 @@ import { twitch, autoHide, chat, controls, converter, debug, events, fullscreen,
 import { launchState, loadingState, playbackStartState, playbackState, processingTransformed, repeatState, stoppedState, streamEndState, streamStartState, subscriptionDoNotNotify, subscriptionNotSubscribed, subscriptionNotify } from './constants.js';
 import { canScrollElementAtPoint, createElementEventHandler, isEventForLink, updateButton } from './dom.js';
 import { showChannelMetadata, showStreamMetadata, showViewerMetadata } from './controls/metadataView.js';
+import { createAdBreakCountdown } from './controls/adBreak.js';
 import { createKeyboardHandler } from './controls/keyboard.js';
 import { setupLanguageSelect, updateSettingsWindow } from './controls/settingsWindow.js';
 import { globalQueue, segmentItem } from './segmentQueue.js';
@@ -477,11 +478,25 @@ export function createControls() {
 		}
 		listElement.disabled = listElement.length < 2;
 	}
+	const _adBreakCountdown = createAdBreakCountdown(() => performance.now(), getMessageText);
+	let _adBreakTimer = 0;
+	function showAdBreakTime() {
+		element('ad-break-text').textContent = _adBreakCountdown.getText();
+	}
 	function handleAdStart() {
 		document.body.classList.add('ad');
+		showAdBreakTime();
+		_adBreakTimer = setInterval(showAdBreakTime, 1e3);
 	}
 	function handleAdEnd() {
 		document.body.classList.remove('ad');
+		clearInterval(_adBreakTimer);
+		_adBreakCountdown.clear();
+	}
+	/** @param {number} seconds */
+	function handleAdRemaining(seconds) {
+		_adBreakCountdown.setRemaining(seconds);
+		showAdBreakTime();
 	}
 	function handleBufferOverflow() {
 		notification.show('svg-cut', true);
@@ -504,6 +519,7 @@ export function createControls() {
 		events.addHandler('stream-variant-selected', updateStreamVariantList);
 		events.addHandler('list-ad-start', handleAdStart);
 		events.addHandler('list-ad-end', handleAdEnd);
+		events.addHandler('list-ad-remaining', handleAdRemaining);
 		// Every backup stream had an ad too, so this ad is waited out, not hidden.
 		events.addHandler('list-ad-free-unavailable', isUnavailable => {
 			document.body.classList.toggle('ad-free-unavailable', isUnavailable);

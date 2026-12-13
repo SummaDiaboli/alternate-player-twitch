@@ -7,6 +7,8 @@ import { loadModule } from './kit/modules.mjs';
 
 const SEGMENT_MS = 2000;
 const FIRST_SEQUENCE = 1000;
+// The stream's clock at the first segment, for time tags.
+const CLOCK_START_MS = Date.parse('2026-12-08T00:00:00Z');
 const BACKUP_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ];
 
 // scenario: {
@@ -16,6 +18,8 @@ const BACKUP_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ]
 //   anonymousError?: backup media playlists of anonymous sessions fail with this loader error
 //   sourceCodecs?: the site's variant list starts with a 1440p "Source" (chunked) variant in these codecs
 //   canPlay?(type) -> whether the browser can play a 'video/mp4;codecs="…"' type (default: all)
+//   adBreak?: { type, startMs, clipCount, clipMs }: that type's ad tags carry real times, one tag per
+//     clip, and every segment has a time tag
 // }
 const HEIGHTS = { site: [ 1080, 720, 360, 160 ], autoplay: [ 360, 160 ], 'picture-by-picture': [ 360, 160 ], popout: [ 1080, 720, 360, 160 ], frontpage: [ 1080, 720, 360, 160 ] };
 async function createPlayer(scenario) {
@@ -111,12 +115,21 @@ async function createPlayer(scenario) {
 			lines.push(`#EXT-X-MAP:URI="https://cdn.test/init/${type}.mp4"`);
 		}
 		let wasAd = false;
+		const adBreak = scenario.adBreak && scenario.adBreak.type === type ? scenario.adBreak : null;
 		for (let sequence = first; sequence <= last; sequence++) {
-			const isAd = scenario.isAd(type, openedAt, (sequence - FIRST_SEQUENCE) * SEGMENT_MS);
+			const segmentMs = (sequence - FIRST_SEQUENCE) * SEGMENT_MS;
+			const isAd = scenario.isAd(type, openedAt, segmentMs);
 			if (!isAd && wasAd) {
 				lines.push('#EXT-X-DISCONTINUITY', `#EXT-X-TWITCH-LIVE-SEQUENCE:${sequence}`);
 			}
-			if (isAd && !wasAd) {
+			if (adBreak) {
+				const clipNumber = (segmentMs - adBreak.startMs) / adBreak.clipMs;
+				if (isAd && Number.isInteger(clipNumber)) {
+					if (!wasAd) lines.push('#EXT-X-DISCONTINUITY');
+					lines.push(`#EXT-X-DATERANGE:ID="ad-${clipNumber}",CLASS="twitch-stitched-ad",START-DATE="${new Date(CLOCK_START_MS + segmentMs).toISOString()}",DURATION=${adBreak.clipMs / 1e3},X-TV-TWITCH-AD-POD-FILLED-DURATION="${adBreak.clipCount * adBreak.clipMs / 1e3}",X-TV-TWITCH-AD-ROLL-TYPE="MIDROLL",X-TV-TWITCH-AD-POD-LENGTH="${adBreak.clipCount}",X-TV-TWITCH-AD-POD-POSITION="${clipNumber}"`);
+				}
+				lines.push(`#EXT-X-PROGRAM-DATE-TIME:${new Date(CLOCK_START_MS + segmentMs).toISOString()}`);
+			} else if (isAd && !wasAd) {
 				lines.push('#EXT-X-DISCONTINUITY',
 					'#EXT-X-DATERANGE:ID="ad",CLASS="twitch-stitched-ad",START-DATE="2026-12-08T00:00:00Z",DURATION=30,X-TV-TWITCH-AD-ROLL-TYPE="MIDROLL",X-TV-TWITCH-AD-POD-LENGTH="1",X-TV-TWITCH-AD-POD-POSITION="0"');
 			}
@@ -257,7 +270,8 @@ async function createPlayer(scenario) {
 	const heightOf = segment => Number(/cdn\.test\/[^/]+\/\d+\/(\d+)\//.exec(segment.dataValue)[1]);
 	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);
 	const adFreeReports = () => sentEvents.filter(event => event.name === 'list-ad-free-unavailable').map(({ value, at }) => [ value, at ]);
-	return { shownMessages, initLoads, adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
+	const adRemainingReports = () => sentEvents.filter(event => event.name === 'list-ad-remaining').map(({ value, at }) => [ value, at ]);
+	return { adRemainingReports, shownMessages, initLoads, adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
 }
 
 test('a preroll on page load plays the next backup type when the preferred one has its own ad, at 360p', async () => {
@@ -570,4 +584,43 @@ test('when the browser can play no quality, the error page offers the stream on 
 	await player.advanceTo(10e3);
 	assert.deepEqual(player.shownMessages, [ [ 'J0201', 'J0731', 'https://www.twitch.tv/somechannel?twitch5=0' ] ]);
 	assert.deepEqual(player.media(), []);
+});
+
+test('during an ad break the player is told how many seconds of the main stream\'s ad are left', async () => {
+	// 3 clips of 20 s from 120 s, so the break ends at 180 s. Every backup type has an ad too.
+	const player = await createPlayer({
+		isFmp4: () => false,
+		adBreak: { type: 'site', startMs: 120e3, clipCount: 3, clipMs: 20e3 },
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 180e3;
+			return at < openedAt + 15e3 || at >= 110e3 && at < 200e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(119e3);
+	assert.deepEqual(player.adRemainingReports(), [], 'nothing before the break');
+	await player.advanceTo(200e3);
+	const reports = player.adRemainingReports();
+	assert.ok(reports.length >= 20, `sent on each poll of the main stream (${reports.length})`);
+	for (const [ seconds, at ] of reports) {
+		// The newest segment is up to one segment ahead of the clock.
+		assert.ok(seconds <= (180e3 - at) / 1e3 && seconds >= (180e3 - at - SEGMENT_MS) / 1e3, `${seconds}s left at ${at}ms`);
+	}
+	assert.ok(reports.some(([ , at ]) => at >= 150e3), 'still known once the first clip\'s tag has left the list');
+	assert.ok(reports.every(([ , at ]) => at < 182e3), 'not sent after the break');
+	player.variants.stop();
+});
+
+test('an ad break without times sends no countdown', async () => {
+	const player = await createPlayer({
+		isFmp4: () => false,
+		isAd(type, openedAt, at) {
+			if (type === 'site') return at >= 120e3 && at < 150e3;
+			return at < openedAt + 15e3 || at >= 110e3 && at < 200e3;
+		}
+	});
+	player.variants.start();
+	await player.advanceTo(170e3);
+	assert.ok(player.adRemainingReports().every(([ seconds ]) => Number.isNaN(seconds)), JSON.stringify(player.adRemainingReports()));
+	player.variants.stop();
 });

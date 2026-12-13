@@ -1185,5 +1185,14 @@
 	"F1639": {
 		"message": "El botón abre una nueva incidencia en GitHub con los detalles ya rellenados y copia los datos de depuración para que los pegues en ella. No se envía nada hasta que tú mismo envíes la incidencia.",
 		"description": "Explains the Report on GitHub button."
+	},
+	"F1642": {
+		"message": "Pausa publicitaria en este canal. Vuelve en unos $1 s"
+	},
+	"F1643": {
+		"message": "Pausa publicitaria en este canal. Vuelve en un momento"
+	},
+	"F1644": {
+		"message": "<ul><li>Cuando un canal tiene una pausa publicitaria y no hay una transmisión sin anuncios a la que cambiar, el reproductor ahora muestra una tarjeta con los segundos que faltan, más o menos, en lugar de solo un icono de carga. El chat sigue funcionando y la transmisión vuelve en cuanto termina la pausa.</ul>"
 	}
 }

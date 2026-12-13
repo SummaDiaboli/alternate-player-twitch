@@ -640,6 +640,25 @@ body:not(.ad) .hide-ads {
 body:not(.ad-free-unavailable) .hide-ads-unavailable {
 	display: none;
 }
+/* Under the spinner while the ad break is waited out. */
+.ad-break {
+	position: absolute;
+	top: calc(50% + 3.5rem);
+	left: 50%;
+	transform: translateX(-50%);
+	max-width: calc(100% - 2.5rem);
+	border-radius: 0.25rem;
+	padding: 0.625rem 1rem;
+	text-align: center;
+	font-size: 1.125em;
+	color: rgb(var(--selection-color));
+	background: rgba(var(--background-color), var(--window-opacity));
+	z-index: 5;
+}
+body:not(.ad) .ad-break,
+body:not(.ad-free-unavailable) .ad-break {
+	display: none;
+}
 .channel {
 	right: 0;
 	top: 2.125rem;
