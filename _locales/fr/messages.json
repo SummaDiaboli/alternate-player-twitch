@@ -1191,5 +1191,8 @@
 	},
 	"F1643": {
 		"message": "Pause publicitaire sur cette chaîne. Retour dans un instant"
+	},
+	"F1644": {
+		"message": "<ul><li>Quand une chaîne a une pause publicitaire et qu'il n'y a pas de stream sans publicité vers lequel basculer, le lecteur affiche maintenant une carte avec le nombre approximatif de secondes restantes, au lieu d'une simple icône de chargement. Le chat continue, et le stream revient dès la fin de la pause.</ul>"
 	}
 }

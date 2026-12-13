@@ -1225,5 +1225,9 @@
 	"F1643": {
 		"message": "Ad break on this channel. Back in a moment",
 		"description": "The same card when the time left is unknown or up."
+	},
+	"F1644": {
+		"message": "<ul><li>When a channel has an ad break and there's no ad-free stream to switch to, the player now shows a card with about how many seconds are left, instead of only a loading icon. Chat keeps running, and the stream comes back as soon as the break is over.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }

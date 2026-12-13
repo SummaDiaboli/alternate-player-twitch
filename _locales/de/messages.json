@@ -1191,5 +1191,8 @@
 	},
 	"F1643": {
 		"message": "Werbepause auf diesem Kanal. Gleich geht es weiter"
+	},
+	"F1644": {
+		"message": "<ul><li>Wenn ein Kanal eine Werbepause hat und es keinen werbefreien Stream zum Wechseln gibt, zeigt der Player jetzt eine Karte mit den ungefähr verbleibenden Sekunden statt nur eines Ladesymbols. Der Chat läuft weiter, und der Stream kommt zurück, sobald die Pause vorbei ist.</ul>"
 	}
 }
