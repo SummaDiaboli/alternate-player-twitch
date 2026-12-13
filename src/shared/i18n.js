@@ -53,7 +53,9 @@ export const i18n = (() => {
 		if (sSubstitution === void 0) {
 			return sMessageText;
 		}
-		return sMessageText.replace(/\$(\d+)/g, (sMatch, sIndex) => sSubstitution[Number(sIndex) - 1] ?? '');
+		// One string is the whole of $1, as in chrome.i18n.getMessage.
+		const substitutions = typeof sSubstitution === 'string' ? [sSubstitution] : sSubstitution;
+		return sMessageText.replace(/\$(\d+)/g, (sMatch, sIndex) => substitutions[Number(sIndex) - 1] ?? '');
 	}
 	async function prepare(sLanguageCode) {
 		assert(sLanguageCode === 'auto' || isNonEmptyString(sLanguageCode));

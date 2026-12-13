@@ -1217,5 +1217,13 @@
 	"F1639": {
 		"message": "The button opens a new issue on GitHub with the details filled in, and copies the debug data for you to paste into it. Nothing is sent until you submit the issue yourself.",
 		"description": "Explains the Report on GitHub button."
+	},
+	"F1642": {
+		"message": "Ad break on this channel. Back in about $1 s",
+		"description": "Card under the spinner when every backup stream has an ad too. $1 is the number of seconds left."
+	},
+	"F1643": {
+		"message": "Ad break on this channel. Back in a moment",
+		"description": "The same card when the time left is unknown or up."
 	}
 }

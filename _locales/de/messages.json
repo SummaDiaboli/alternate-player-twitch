@@ -1185,5 +1185,11 @@
 	"F1639": {
 		"message": "Die Schaltfläche öffnet ein neues Issue auf GitHub mit bereits ausgefüllten Angaben und kopiert die Debug-Daten, damit du sie dort einfügen kannst. Es wird nichts gesendet, bis du das Issue selbst absendest.",
 		"description": "Explains the Report on GitHub button."
+	},
+	"F1642": {
+		"message": "Werbepause auf diesem Kanal. Weiter in etwa $1 s"
+	},
+	"F1643": {
+		"message": "Werbepause auf diesem Kanal. Gleich geht es weiter"
 	}
 }
