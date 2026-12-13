@@ -20,7 +20,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 	let versionNumber = 1;
 	let mapRenditionGroups, options, newOption, streamId, watchTrackingUrl;
 	let targetDuration, sequenceNumber, isEndOfList, adSegmentCount, adType, clipCount, clipNumber, clipDuration, adToken, clipId1, clipId2, clipId3, clipId4, clipId5, clipId6, quarterNumber, segments, newSegment, initialization;
-	let isGap, time;
+	let isGap, time, programDateTimeMs, listEndTimeMs, adEndTimeMs;
 	if (isOptionList) {
 		mapRenditionGroups = new Map();
 		options = [];
@@ -38,6 +38,9 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 		initialization = null;
 		isGap = false;
 		time = NaN;
+		programDateTimeMs = NaN;
+		listEndTimeMs = NaN;
+		adEndTimeMs = NaN;
 	}
 	const tagOrUrl = /^#EXT([^:\r\n]+)(?::(.*))?$|^[^#\r\n].*$/gm;
 	tagOrUrl.lastIndex = 7;
@@ -77,6 +80,9 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 					}
 					newSegment.time = time;
 					time++;
+					// Where the newest segment ends on the stream's clock: from the last time tag on.
+					listEndTimeMs = (Number.isNaN(programDateTimeMs) ? listEndTimeMs : programDateTimeMs) + Math.max(duration, 0) * 1e3;
+					programDateTimeMs = NaN;
 					if (newSegment.duration < 0) {
 						log.logError(`[List] Segment ${sequenceNumber + segments.length} has negative duration ${tagValue}`);
 						newSegment.duration = 0;
@@ -98,6 +104,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 
 			  case '-X-PROGRAM-DATE-TIME':
 				assert(!isOptionList);
+				programDateTimeMs = Date.parse(tagValue);
 				break;
 
 			  case '-X-KEY':
@@ -175,6 +182,7 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 							clipId5 = attributes.get('X-TV-TWITCH-AD-AD-SESSION-ID') || '';
 							clipId6 = attributes.get('X-TV-TWITCH-AD-AD-FORMAT') || '';
 							assert(adType);
+							adEndTimeMs = getAdBreakEndTimeMs(attributes, clipCount, clipNumber, clipDuration, adEndTimeMs);
 						}
 					} catch (exception) {
 						adType = '';
@@ -298,6 +306,9 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 			clipNumber,
 			clipDuration,
 			adToken,
+			// On the stream's clock: when the ad break should end, and where this list ends. NaN if unknown.
+			adEndTimeMs,
+			listEndTimeMs,
 			clipId1,
 			clipId2,
 			clipId3,
@@ -314,6 +325,18 @@ export function parseList(isOptionList, absoluteListUrl, parsedList) {
 		}
 		return segmentList;
 	}
+}
+// This clip's end, plus the clips left in the break at the break's average clip length (or this
+// clip's, when the break's length is missing). Clip positions count from 0.
+function getAdBreakEndTimeMs(attributes, clipCount, clipNumber, clipDuration, previousEndMs) {
+	const startMs = Date.parse(attributes.get('START-DATE') || '');
+	if (Number.isNaN(startMs)) {
+		return previousEndMs;
+	}
+	const breakDuration = parseFloat(attributes.get('X-TV-TWITCH-AD-POD-FILLED-DURATION') || '');
+	const averageClipDuration = breakDuration > 0 && clipCount > 0 ? breakDuration / clipCount : clipDuration;
+	const endMs = startMs + (clipDuration + Math.max(clipCount - clipNumber - 1, 0) * averageClipDuration) * 1e3;
+	return Number.isNaN(previousEndMs) ? endMs : Math.max(previousEndMs, endMs);
 }
 function rejectLine(conditionValue) {
 	if (!conditionValue) {

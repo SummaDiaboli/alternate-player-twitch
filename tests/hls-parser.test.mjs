@@ -125,3 +125,41 @@ test('a segment address without its #EXTINF line is a parsing error', async () =
 	const { parser } = await loadParser();
 	assert.throws(() => parser.parseList(false, 'https://cdn.test/index.m3u8', '#EXTM3U\n#EXT-X-TARGETDURATION:2\na.ts'), /^List line parsing error:[\s\S]*a\.ts$/);
 });
+
+// A midroll of 4 clips, 30 s each (120 s in all), seen while its second clip plays.
+const adBreakList = [
+	'#EXTM3U',
+	'#EXT-X-VERSION:3',
+	'#EXT-X-TARGETDURATION:2',
+	'#EXT-X-MEDIA-SEQUENCE:500',
+	'#EXT-X-DATERANGE:ID="stitched-ad-1",CLASS="twitch-stitched-ad",START-DATE="2026-12-08T00:00:30.000Z",DURATION=30.000,X-TV-TWITCH-AD-POD-FILLED-DURATION="120",X-TV-TWITCH-AD-POD-LENGTH="4",X-TV-TWITCH-AD-POD-POSITION="1",X-TV-TWITCH-AD-ROLL-TYPE="MIDROLL",X-TV-TWITCH-AD-RADS-TOKEN="t"',
+	'#EXT-X-PROGRAM-DATE-TIME:2026-12-08T00:00:30.000Z',
+	'#EXTINF:2.000,Amazon|1',
+	'https://ads.test/500.ts',
+	'#EXT-X-PROGRAM-DATE-TIME:2026-12-08T00:00:32.000Z',
+	'#EXTINF:2.000,Amazon|1',
+	'https://ads.test/501.ts',
+	'#EXTINF:2.000,Amazon|1',
+	'https://ads.test/502.ts'
+].join('\n');
+
+test('an ad break gives the time it ends and the time the list reaches, so the wait can be shown', async () => {
+	const { parser } = await loadParser();
+	const list = parser.parseList(false, 'https://cdn.test/index.m3u8', adBreakList);
+	const startMs = Date.parse('2026-12-08T00:00:00.000Z');
+	assert.equal(list.listEndTimeMs, startMs + 36e3, 'the end of the newest segment, counted on from the last time tag');
+	assert.equal(list.adEndTimeMs, startMs + 30e3 + 30e3 + 2 * 30e3, 'this clip, then the 2 clips left at the break\'s average length');
+});
+
+test('without ad or time tags, both times are unknown', async () => {
+	const { parser } = await loadParser();
+	const list = parser.parseList(false, 'https://cdn.test/index.m3u8', '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2.0,live\na.ts');
+	assert.ok(Number.isNaN(list.listEndTimeMs));
+	assert.ok(Number.isNaN(list.adEndTimeMs));
+});
+
+test('an ad without the break\'s total length counts the clips left at this clip\'s length', async () => {
+	const { parser } = await loadParser();
+	const list = parser.parseList(false, 'https://cdn.test/index.m3u8', adBreakList.replace('X-TV-TWITCH-AD-POD-FILLED-DURATION="120",', '').replace('DURATION=30.000', 'DURATION=20.000'));
+	assert.equal(list.adEndTimeMs, Date.parse('2026-12-08T00:00:30.000Z') + 20e3 + 2 * 20e3);
+});
