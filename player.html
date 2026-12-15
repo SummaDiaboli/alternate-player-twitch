@@ -212,6 +212,11 @@
 					></a>
 					<div class="panel-item" data-i18n="F0502^A0503"></div>
 					<div id="viewer-count" class="panel-item label pair" data-i18n="^A0503"></div>
+					<button class="button panel-item clickable" type="button" data-window-toggle="following" data-i18n="^A1657">
+						<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+							<use xlink:href="#svg-following"></use>
+						</svg>
+					</button>
 					<button class="button panel-item clickable" type="button" data-window-toggle="channel" data-i18n="^A0597">
 						<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 							<use xlink:href="#svg-channel"></use>
@@ -380,6 +385,30 @@
 							</tr>
 						</tbody>
 					</table>
+				</div>
+				<div id="following" class="following window">
+					<div class="following-heading" data-i18n="F1645"></div>
+					<div id="following-message" class="following-message" hidden></div>
+					<ul id="following-list" class="following-list"></ul>
+					<a
+						id="following-more"
+						class="following-more"
+						href="https://www.twitch.tv/directory/following/live"
+						target="_blank"
+						rel="noopener noreferrer"
+						data-i18n="F1649"
+						hidden
+					></a>
+					<div id="following-drops" class="following-drops" hidden>
+						<div class="following-heading" data-i18n="F1650"></div>
+						<div id="drops-list" class="drops-list"></div>
+						<a
+							href="https://www.twitch.tv/drops/inventory"
+							target="_blank"
+							rel="noopener noreferrer"
+							data-i18n="F1655"
+						></a>
+					</div>
 				</div>
 				<div id="news" class="news window">
 					<div id="news-body" class="news-text"></div>
@@ -876,6 +905,11 @@
 			<symbol id="svg-cut" viewBox="0 0 24 24">
 				<path
 					d="M23.48 7.51l-10.25 3.27 3.27-10.25c0.05-0.13 0.01-0.29-0.09-0.4s-0.25-0.14-0.39-0.1c-1.66 0.49-2.98 1.76-3.5 3.41l-2.68 8.43-2.28 0.73c-0.01-0.07-0.03-0.13-0.05-0.2-0.53-1.67-2.56-2.46-4.63-1.8-2.04 0.65-3.26 2.49-2.73 4.15 0.53 1.67 2.57 2.46 4.63 1.8 0 0 0.01 0 0.01 0l3.98-1.27-1.27 3.98c0 0 0 0.01 0 0.01-0.66 2.06 0.14 4.1 1.8 4.63 1.67 0.53 3.5-0.69 4.15-2.73 0.66-2.06-0.13-4.09-1.8-4.63-0.07-0.02-0.13-0.04-0.2-0.05l0.73-2.28 8.43-2.68c1.65-0.52 2.93-1.84 3.41-3.5 0.04-0.14 0-0.29-0.1-0.39s-0.25-0.13-0.4-0.09zM4.16 14.66c-1.07 0.35-2-0.01-2.17-0.53-0.17-0.54 0.42-1.36 1.46-1.69 1.07-0.34 2 0.01 2.17 0.53 0.17 0.54-0.42 1.36-1.46 1.69zM11.56 20.55c-0.33 1.04-1.15 1.64-1.69 1.46-0.52-0.16-0.87-1.1-0.53-2.17 0.33-1.04 1.15-1.63 1.69-1.46 0.53 0.17 0.87 1.1 0.53 2.17zM11.75 13.42c-0.32 0.32-0.85 0.32-1.16 0s-0.32-0.85 0-1.16c0.32-0.32 0.85-0.32 1.17 0s0.32 0.85 0 1.17z"
+				></path>
+			</symbol>
+			<symbol id="svg-following" viewBox="0 0 24 24">
+				<path
+					d="M12 21.35l-1.45-1.32c-5.15-4.67-8.55-7.75-8.55-11.53 0-3.08 2.42-5.5 5.5-5.5 1.74 0 3.41 0.81 4.5 2.09 1.09-1.28 2.76-2.09 4.5-2.09 3.08 0 5.5 2.42 5.5 5.5 0 3.78-3.4 6.86-8.55 11.54l-1.45 1.31z"
 				></path>
 			</symbol>
 			<symbol id="svg-channel" viewBox="0 0 24 24">

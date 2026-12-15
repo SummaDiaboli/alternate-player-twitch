@@ -681,6 +681,104 @@ body:not(.ad-free-unavailable) .ad-break {
 .channel hr {
 	margin: 0.5em 0;
 }
+.following {
+	right: 0;
+	top: 2.125rem;
+	width: 26em;
+	max-width: calc(100% - 0.5rem - 1.25rem);
+	max-height: calc(100% - 4.75rem - 1.25rem);
+	overflow-y: auto;
+	white-space: normal;
+}
+.following-heading {
+	font-weight: bolder;
+	margin-bottom: 0.4em;
+}
+.following-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.following-row {
+	display: flex;
+	align-items: center;
+	gap: 0.6em;
+	padding: 0.3em;
+	border-radius: 0.125rem;
+	cursor: pointer;
+}
+.following-row:hover {
+	background: rgba(var(--gradient-color), 0.1);
+}
+.following-current {
+	cursor: default;
+	opacity: 0.6;
+}
+.following-avatar {
+	flex: none;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 50%;
+}
+.following-text {
+	flex: auto;
+	min-width: 0;
+}
+.following-name {
+	font-weight: bolder;
+}
+.following-details,
+.following-title,
+.drops-campaign-end,
+.drops-state {
+	opacity: 0.75;
+	font-size: 0.9em;
+}
+.following-split {
+	flex: none;
+	width: 1.75em;
+	height: 1.75em;
+	padding: 0;
+}
+.following-more {
+	display: block;
+	margin-top: 0.4em;
+}
+.following-drops {
+	margin-top: 0.8em;
+	padding-top: 0.6em;
+	border-top: 1px solid rgba(var(--gradient-color), 0.25);
+}
+.drops-campaign {
+	margin-bottom: 0.8em;
+}
+.drops-campaign-name {
+	font-weight: bolder;
+}
+.drops-item {
+	display: grid;
+	grid-template-columns: 2.25rem 1fr;
+	column-gap: 0.6em;
+	align-items: center;
+	margin-top: 0.4em;
+}
+.drops-image {
+	grid-row: span 3;
+	width: 2.25rem;
+	height: 2.25rem;
+	object-fit: contain;
+}
+.drops-item > :not(.drops-image) {
+	grid-column: 2;
+}
+.drops-progress {
+	width: 100%;
+	height: 0.4em;
+}
+.drops-ready {
+	color: rgb(var(--header-color));
+	opacity: 1;
+}
 th.channel-avatar {
 	vertical-align: middle;
 }
@@ -1676,6 +1774,7 @@ body.split-mode {
 #split-channel-input {
 	width: 100%;
 }
+.split-child [data-window-toggle="following"],
 .split-child #toggle-chat,
 .split-child #toggle-split,
 .split-child #chat-size,

@@ -1,4 +1,4 @@
-import { assert, element, leftButton, maxVolume, middleButton, minVolume, wrapErrors } from '../shared/helpers.js';
+import { assert, element, getPlayerUrl, leftButton, maxVolume, middleButton, minVolume, wrapErrors } from '../shared/helpers.js';
 import { i18n } from '../shared/i18n.js';
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
@@ -8,6 +8,7 @@ import { launchState, loadingState, playbackStartState, playbackState, processin
 import { canScrollElementAtPoint, createElementEventHandler, isEventForLink, updateButton } from './dom.js';
 import { showChannelMetadata, showStreamMetadata, showViewerMetadata } from './controls/metadataView.js';
 import { createAdBreakCountdown } from './controls/adBreak.js';
+import { createFollowingWindow } from './controls/following.js';
 import { createKeyboardHandler } from './controls/keyboard.js';
 import { setupLanguageSelect, updateSettingsWindow } from './controls/settingsWindow.js';
 import { globalQueue, segmentItem } from './segmentQueue.js';
@@ -520,6 +521,17 @@ export function createControls() {
 		events.addHandler('list-ad-start', handleAdStart);
 		events.addHandler('list-ad-end', handleAdEnd);
 		events.addHandler('list-ad-remaining', handleAdRemaining);
+		const followingWindow = createFollowingWindow({
+			getFollowedLive: () => twitch.getFollowedLive(null),
+			getDropsProgress: () => twitch.getDropsProgress(null),
+			now: () => Date.now(),
+			getText: getMessageText,
+			formatNumber: value => i18n.formatNumber(value),
+			formatDate: ms => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+			switchTo: login => location.replace(getPlayerUrl(login)),
+			addToSplit: null
+		});
+		events.addHandler('window-opened-following', () => followingWindow.refresh());
 		// Every backup stream had an ad too, so this ad is waited out, not hidden.
 		events.addHandler('list-ad-free-unavailable', isUnavailable => {
 			document.body.classList.toggle('ad-free-unavailable', isUnavailable);
