@@ -746,7 +746,19 @@ body:not(.ad-free-unavailable) .ad-break {
 }
 .following-viewers {
 	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 0.25em;
 	opacity: 0.75;
+}
+/* A person: the number is people watching. Masked so it takes the text colour. */
+.following-viewers::before {
+	content: "";
+	width: 1em;
+	height: 1em;
+	-webkit-mask: url(player.svg#svg-viewers) center / contain no-repeat;
+	mask: url(player.svg#svg-viewers) center / contain no-repeat;
+	background: currentColor;
 }
 .following-title,
 .drops-campaign-end,

@@ -210,3 +210,9 @@ test('every language has the window\'s texts', () => {
 		assert.match(messages.F1651.message, /\$1/, `${locale} F1651 has the date`);
 	}
 });
+
+test('the viewer count has a person icon in the text colour', () => {
+	const css = cssText('player.css');
+	assert.match(css, /\.following-viewers::before\{content:'';[^}]*mask:url\(player\.svg#svg-viewers\)[^}]*background:currentColor/);
+	assert.match(read('player.svg'), /<g id="svg-viewers"><path /);
+});
