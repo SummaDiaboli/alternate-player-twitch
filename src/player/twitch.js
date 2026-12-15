@@ -11,6 +11,8 @@ import { cancelPromise, chain, wait } from './utils.js';
 import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
 import { getBackupPlayerType, getBackupPlayerTypes, setBackupPlayerType } from './twitch/backupTypes.js';
 import { readChannelMetadata } from './twitch/channelMetadata.js';
+import { DROPS_PROGRESS_QUERY, readDropsProgress } from './twitch/drops.js';
+import { FOLLOWED_LIVE_REQUEST, readFollowedLive } from './twitch/following.js';
 import { parseAuthCookie, parseGqlTokenCookie } from './twitch/cookies.js';
 
 /** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
@@ -41,7 +43,9 @@ export function createTwitch() {
 		return state === stoppedState || state === repeatState && !!mediaElement && mediaElement.paused;
 	}
 	function goToRaidChannel(channelCode) {
-		if (_isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
+		// Until the stream starts there is nothing to switch from, and the settings may not be loaded:
+		// in a split view, the chat tells every stream of the tab its channel, even one still opening.
+		if (_channelCode === '' || _isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
 			return;
 		}
 		if (split && split.isChild()) {
@@ -216,6 +220,43 @@ export function createTwitch() {
 				return result;
 			});
 		});
+	}
+	function throwIfGqlErrors(result) {
+		if (result.errors) {
+			throw `GQL errors: ${result.errors.map(({ message }) => message).join(', ')}`;
+		}
+		return result;
+	}
+	// The split view plays no stream, so its page never reads the login: read it once when asked.
+	let _viewerCookiesPromise = null;
+	function readViewerCookies() {
+		if (_channelCode !== '') {
+			return Promise.resolve();
+		}
+		if (_viewerCookiesPromise === null) {
+			_viewerCookiesPromise = getAllCookies('https://www.twitch.tv/tw5~storage/').then(cookies => {
+				for (const cookie of cookies) {
+					parseCookie(1, cookie);
+				}
+				if (_deviceId === '') {
+					_deviceId = getUniqueDeviceId();
+				}
+			});
+		}
+		return _viewerCookiesPromise;
+	}
+	// The viewer's followed live channels, or null when nobody is logged in.
+	function getFollowedLive(promiseCancellation) {
+		return readViewerCookies().then(() => _viewerToken ? sendGqlRequest(promiseCancellation, FOLLOWED_LIVE_REQUEST, null, true, false, false, 'followed channels')
+			.then(result => readFollowedLive(chain(throwIfGqlErrors(result), 'data', 'currentUser'), _channelCode)) : null);
+	}
+	// The viewer's drops progress, or null when nobody is logged in.
+	function getDropsProgress(promiseCancellation) {
+		if (!_viewerToken) {
+			return Promise.resolve(null);
+		}
+		return sendGqlRequest(promiseCancellation, DROPS_PROGRESS_QUERY, {}, true, false, false, 'drops progress')
+			.then(result => readDropsProgress(chain(throwIfGqlErrors(result), 'data', 'currentUser'), Date.now()));
 	}
 	function changeViewerSubscriptionToChannel(subscriptionCount) {
 		assert(_channelId && _viewerId && _viewerToken);
@@ -896,6 +937,8 @@ export function createTwitch() {
 		startCollectingStreamMetadata,
 		finishStreamMetadataCollection,
 		changeViewerSubscriptionToChannel,
+		getFollowedLive,
+		getDropsProgress,
 		getRecordUrlForCurrentPosition,
 		createClip,
 		sortVariantList,

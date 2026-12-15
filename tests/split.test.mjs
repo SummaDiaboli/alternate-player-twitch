@@ -157,6 +157,7 @@ async function createSplitHarness(search = '?channel=alpha,beta,gamma', options 
 		[ 'button', 'split-chat-hide' ],
 		[ 'div', 'split-dialog' ], [ 'input', 'split-channel-input' ], [ 'div', 'split-channel-error' ],
 		[ 'button', 'split-channel-add' ], [ 'button', 'split-channel-cancel' ],
+		[ 'div', 'split-followed' ],
 		[ 'button', 'toggle-split' ]
 	]) {
 		makeElement(tagName, id);
@@ -319,6 +320,9 @@ async function createSplitHarness(search = '?channel=alpha,beta,gamma', options 
 			}
 		}
 	});
+	if (options.followedLive !== void 0) {
+		context.twitch = { getFollowedLive: () => options.followedLive };
+	}
 	context.globalThis = context;
 	const split = (await loadModule(context, 'src/player/split.js')).createSplit();
 	const grid = registry.get('split-grid');
@@ -1489,4 +1493,89 @@ test('an offline stream is labelled and says it will play when the channel is li
 	const css = cssText('player.css');
 	assert.match(css, /\.split-tile-offline\{display:none;[^}]*pointer-events:none/, 'does not block the stream controls');
 	assert.match(css, /\.tile-offline \.split-tile-offline\{display:flex\}/);
+});
+
+const followed = logins => Promise.resolve({ channels: logins.map(login => ({ login, name: login.toUpperCase(), avatarUrl: '', title: '', gameName: '', viewerCount: 1, isCurrent: false })), hasMore: false });
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('a followed channel added from the Following window joins the split view, or starts one', async () => {
+	const single = await createSplitHarness('?channel=alpha');
+	single.split.start();
+	single.split.addChannel('beta');
+	assert.equal(single.locationObject.href, 'chrome-extension://test/player.html?channel=alpha,beta');
+	const parent = await createSplitHarness();
+	parent.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	parent.split.addChannel('delta');
+	assert.deepEqual(parent.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma', 'delta' ]);
+	parent.split.addChannel('epsilon');
+	assert.equal(parent.tiles().length, 4, 'still four at most');
+	assert.ok(!parent.registry.get('split-dialog').hidden, 'the dialog opens to say why');
+	assert.equal(parent.registry.get('split-channel-error').textContent, 'F1606');
+});
+
+test('the add dialog offers followed live channels that are not shown yet', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta', { followedLive: followed([ 'beta', 'delta', 'epsilon' ]) });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.openAddDialog();
+	await settle();
+	const row = harness.registry.get('split-followed');
+	assert.ok(!row.hidden);
+	assert.deepEqual(row.children.map(button => button.textContent), [ 'DELTA', 'EPSILON' ]);
+	row.children[0].fire('click');
+	row.children[1].fire('click');
+	assert.equal(harness.registry.get('split-channel-input').value, 'delta, epsilon', 'each channel once');
+	row.children[0].fire('click');
+	assert.equal(harness.registry.get('split-channel-input').value, 'epsilon', 'a second click takes it back');
+});
+
+test('the add dialog shows no followed row when logged out, offline or the list fails', async () => {
+	const failed = () => { const promise = Promise.reject('fail'); promise.catch(() => {}); return promise; };
+	for (const followedLive of [ Promise.resolve(null), followed([]), failed(), void 0 ]) {
+		const harness = await createSplitHarness(void 0, { followedLive });
+		harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+		harness.openAddDialog();
+		await settle();
+		assert.ok(harness.registry.get('split-followed').hidden);
+	}
+});
+
+test('the add dialog has a place for followed channels', () => {
+	assert.match(compactHtml('player.html'), /<input id=split-channel-input[^>]*><div id=split-followed class=split-followed hidden><\/div>/);
+});
+
+test('followed suggestions fill only the free places, up to four streams', async () => {
+	const harness = await createSplitHarness('?channel=alpha,beta', { followedLive: followed([ 'gamma', 'delta', 'epsilon' ]) });
+	harness.split.startParent([ 'alpha', 'beta' ]);
+	harness.openAddDialog();
+	await settle();
+	const [ gamma, delta, epsilon ] = harness.registry.get('split-followed').children;
+	gamma.fire('click');
+	delta.fire('click');
+	assert.equal(harness.registry.get('split-channel-input').value, 'gamma, delta');
+	assert.equal(epsilon.disabled, true, 'no place left for a third');
+	epsilon.fire('click');
+	assert.equal(harness.registry.get('split-channel-input').value, 'gamma, delta', 'a full split view takes no more');
+	assert.equal(harness.registry.get('split-channel-error').textContent, 'F1606');
+	delta.fire('click');
+	assert.equal(harness.registry.get('split-channel-input').value, 'gamma', 'a chosen channel is taken back with a second click');
+	assert.equal(epsilon.disabled, false);
+	assert.equal(harness.registry.get('split-channel-error').textContent, '');
+	assert.equal(gamma.getAttribute('aria-pressed'), 'true');
+	assert.equal(delta.getAttribute('aria-pressed'), 'false');
+});
+
+test('a full split view offers no followed suggestions', async () => {
+	const harness = await createSplitHarness(void 0, { followedLive: followed([ 'epsilon' ]) });
+	harness.split.startParent([ 'alpha', 'beta', 'gamma', 'delta' ]);
+	harness.openAddDialog();
+	await settle();
+	assert.ok(harness.registry.get('split-followed').hidden);
+});
+
+test('typed channels beyond four are not added', async () => {
+	const harness = await createSplitHarness();
+	harness.split.startParent([ 'alpha', 'beta', 'gamma' ]);
+	harness.openAddDialog();
+	harness.confirmAdd('delta, epsilon');
+	assert.deepEqual(harness.tiles().map(tile => tile.dataset.channel), [ 'alpha', 'beta', 'gamma', 'delta' ]);
 });

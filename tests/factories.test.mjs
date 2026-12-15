@@ -33,7 +33,7 @@ const playerModules = {
 		'saveAndApplyClosedPanelState', 'togglePanelState', 'togglePanelPosition'
 	] },
 	split: { name: 'split', create: true, alsoExports: [ 'splitAudio' ], api: [
-		'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
+		'addChannel', 'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
 	] },
 	stats: { name: 'stats', create: true, globals: 'var events = { addHandler() {} };', api: [
 		'clearHistory', 'closeWindow', 'convertedSegmentReceived', 'getFrameDurationSeconds',
@@ -69,7 +69,7 @@ const playerModules = {
 	twitch: { name: 'twitch', api: [
 		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
 		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
-		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
+		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getDropsProgress', 'getFollowedLive', 'getRecordUrlForCurrentPosition',
 		'isAdSegment', 'openChat', 'sendAdTrackingData', 'setBackupPlayerType', 'sortVariantList', 'useLoginForBackup',
 		'startCollectingStreamMetadata', 'startInternal'
 	] }

@@ -1194,5 +1194,47 @@
 	},
 	"F1644": {
 		"message": "<ul><li>Quand une chaîne a une pause publicitaire et qu'il n'y a pas de stream sans publicité vers lequel basculer, le lecteur affiche maintenant une carte avec le nombre approximatif de secondes restantes, au lieu d'une simple icône de chargement. Le chat continue, et le stream revient dès la fin de la pause.</ul>"
+	},
+	"F1645": {
+		"message": "Suivis - En direct"
+	},
+	"F1646": {
+		"message": "Aucune des chaînes que vous suivez n'est en direct pour le moment."
+	},
+	"F1647": {
+		"message": "Connectez-vous sur twitch.tv pour voir les chaînes que vous suivez."
+	},
+	"F1648": {
+		"message": "Impossible de charger vos chaînes suivies. Réessayez dans une minute."
+	},
+	"F1649": {
+		"message": "Tout voir sur Twitch"
+	},
+	"F1650": {
+		"message": "Drops"
+	},
+	"F1651": {
+		"message": "Se termine le $1"
+	},
+	"F1652": {
+		"message": "min"
+	},
+	"F1653": {
+		"message": "Prêt à récupérer"
+	},
+	"F1655": {
+		"message": "Récupérez vos drops sur Twitch"
+	},
+	"F1656": {
+		"message": "Chargement…"
+	},
+	"A1657": {
+		"message": "Chaînes suivies et drops"
+	},
+	"A1658": {
+		"message": "Ajouter à la vue partagée"
+	},
+	"F1659": {
+		"message": "<ul><li>Nouveau bouton Suivis dans le panneau du haut. Il montre quelles chaînes suivies sont en direct.<li>Cliquez sur une chaîne pour la regarder. Utilisez + pour l'ajouter à la vue partagée.<li>La fenêtre d'ajout de la vue partagée suggère maintenant vos chaînes suivies.<li>Voyez votre progression de drops pour le jeu que vous regardez.</ul>"
 	}
 }

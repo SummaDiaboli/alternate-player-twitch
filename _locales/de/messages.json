@@ -1194,5 +1194,47 @@
 	},
 	"F1644": {
 		"message": "<ul><li>Wenn ein Kanal eine Werbepause hat und es keinen werbefreien Stream zum Wechseln gibt, zeigt der Player jetzt eine Karte mit den ungefähr verbleibenden Sekunden statt nur eines Ladesymbols. Der Chat läuft weiter, und der Stream kommt zurück, sobald die Pause vorbei ist.</ul>"
+	},
+	"F1645": {
+		"message": "Gefolgt - Live"
+	},
+	"F1646": {
+		"message": "Keiner der Kanäle, denen du folgst, ist gerade live."
+	},
+	"F1647": {
+		"message": "Melde dich auf twitch.tv an, um die Kanäle zu sehen, denen du folgst."
+	},
+	"F1648": {
+		"message": "Die gefolgten Kanäle konnten nicht geladen werden. Versuche es in einer Minute erneut."
+	},
+	"F1649": {
+		"message": "Alle auf Twitch ansehen"
+	},
+	"F1650": {
+		"message": "Drops"
+	},
+	"F1651": {
+		"message": "Endet $1"
+	},
+	"F1652": {
+		"message": "Min."
+	},
+	"F1653": {
+		"message": "Bereit zum Abholen"
+	},
+	"F1655": {
+		"message": "Hol dir deine Drops auf Twitch"
+	},
+	"F1656": {
+		"message": "Wird geladen…"
+	},
+	"A1657": {
+		"message": "Gefolgte Kanäle und Drops"
+	},
+	"A1658": {
+		"message": "Zur geteilten Ansicht hinzufügen"
+	},
+	"F1659": {
+		"message": "<ul><li>Neue Schaltfläche „Gefolgt“ oben im Player. Sie zeigt, welche gefolgten Kanäle live sind.<li>Klicke auf einen Kanal, um ihn anzusehen. Mit + fügst du ihn zur geteilten Ansicht hinzu.<li>Das Hinzufügen-Fenster der geteilten Ansicht schlägt jetzt gefolgte Kanäle vor.<li>Sieh deinen Drop-Fortschritt für das Spiel, das du gerade schaust.</ul>"
 	}
 }

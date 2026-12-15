@@ -1229,5 +1229,51 @@
 	"F1644": {
 		"message": "<ul><li>When a channel has an ad break and there's no ad-free stream to switch to, the player now shows a card with about how many seconds are left, instead of only a loading icon. Chat keeps running, and the stream comes back as soon as the break is over.</ul>",
 		"description": "News item. Plain words about what viewers notice, no technical terms."
+	},
+	"F1645": {
+		"message": "Followed - Live"
+	},
+	"F1646": {
+		"message": "None of the channels you follow are live right now."
+	},
+	"F1647": {
+		"message": "Log in on twitch.tv to see the channels you follow."
+	},
+	"F1648": {
+		"message": "Couldn't load your followed channels. Try again in a minute."
+	},
+	"F1649": {
+		"message": "See all on Twitch"
+	},
+	"F1650": {
+		"message": "Drops"
+	},
+	"F1651": {
+		"message": "Ends $1",
+		"description": "$1 is the date and time the drop campaign ends."
+	},
+	"F1652": {
+		"message": "min",
+		"description": "Short for minutes, after \"32 / 240\"."
+	},
+	"F1653": {
+		"message": "Ready to claim"
+	},
+	"F1655": {
+		"message": "Claim your drops on Twitch"
+	},
+	"F1656": {
+		"message": "Loading…"
+	},
+	"A1657": {
+		"message": "Followed channels and drops",
+		"description": "Tooltip of the panel button that opens the Following window."
+	},
+	"A1658": {
+		"message": "Add to split view"
+	},
+	"F1659": {
+		"message": "<ul><li>New Following button on the top panel. It shows which channels you follow are live.<li>Click a channel to watch it. Use + to add it to split view.<li>The split view's add dialog now suggests channels you follow.<li>See your drops progress for the game you're watching.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }
