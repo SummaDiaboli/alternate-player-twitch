@@ -3,7 +3,7 @@ import { element, getChatUrl, getPlayerUrl, getSplitChildUrl, getSplitPlayerUrl,
 import { log } from '../shared/log.js';
 import { getMessageText } from '../shared/messages.js';
 import { settings } from '../shared/settings.js';
-import { events, fullscreen } from './app.js';
+import { events, fullscreen, twitch } from './app.js';
 import { createButton, showElement } from './dom.js';
 import { createSplitChild } from './split/child.js';
 import { createSplitDialog } from './split/dialog.js';
@@ -587,6 +587,7 @@ export function createSplit() {
 
 	const dialog = createSplitDialog({
 		getChannels: () => _isParent ? _channels.slice() : getLocationChannelList(),
+		getFollowedLive: () => twitch.getFollowedLive(null),
 		addChannels(newChannels, allChannels) {
 			if (_isParent) {
 				for (const channel of newChannels) {
@@ -671,6 +672,7 @@ export function createSplit() {
 		isChild: child.isChild,
 		isParent,
 		openDialog: () => dialog.open(),
+		addChannel: channel => dialog.addChannel(channel),
 		requestMute: child.requestMute,
 		start,
 		startChild: child.start,

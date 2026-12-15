@@ -33,7 +33,7 @@ const playerModules = {
 		'saveAndApplyClosedPanelState', 'togglePanelState', 'togglePanelPosition'
 	] },
 	split: { name: 'split', create: true, alsoExports: [ 'splitAudio' ], api: [
-		'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
+		'addChannel', 'handleRaid', 'isChild', 'isParent', 'openDialog', 'requestMute', 'start', 'startChild', 'startParent'
 	] },
 	stats: { name: 'stats', create: true, globals: 'var events = { addHandler() {} };', api: [
 		'clearHistory', 'closeWindow', 'convertedSegmentReceived', 'getFrameDurationSeconds',

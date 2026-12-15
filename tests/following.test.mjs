@@ -143,3 +143,13 @@ test('when Twitch no longer knows the saved request, the list fails instead of s
 	await twitch.startInternal('small');
 	await assert.rejects(twitch.getFollowedLive(null));
 });
+
+test('the split view, which plays no stream itself, still finds the viewer\'s login for the followed list', async () => {
+	const { twitch, sentRequests } = await createTwitch(() => ({}), {
+		cookies: [ viewerCookie ],
+		answer: body => body.operationName === 'FollowingLive_CurrentUser' ? followedAnswer : null
+	});
+	const answer = await twitch.getFollowedLive(null);
+	assert.equal(answer.channels.length, 3);
+	assert.equal(sentRequests[0].headers.Authorization, 'OAuth secret');
+});

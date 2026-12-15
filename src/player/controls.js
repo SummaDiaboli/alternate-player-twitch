@@ -529,7 +529,7 @@ export function createControls() {
 			formatNumber: value => i18n.formatNumber(value),
 			formatDate: ms => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
 			switchTo: login => location.replace(getPlayerUrl(login)),
-			addToSplit: null
+			addToSplit: login => split.addChannel(login)
 		});
 		events.addHandler('window-opened-following', () => followingWindow.refresh());
 		// Every backup stream had an ad too, so this ad is waited out, not hidden.

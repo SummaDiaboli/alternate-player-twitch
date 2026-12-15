@@ -225,13 +225,28 @@ export function createTwitch() {
 		}
 		return result;
 	}
+	// The split view plays no stream, so its page never reads the login: read it once when asked.
+	let _viewerCookiesPromise = null;
+	function readViewerCookies() {
+		if (_channelCode !== '') {
+			return Promise.resolve();
+		}
+		if (_viewerCookiesPromise === null) {
+			_viewerCookiesPromise = getAllCookies('https://www.twitch.tv/tw5~storage/').then(cookies => {
+				for (const cookie of cookies) {
+					parseCookie(1, cookie);
+				}
+				if (_deviceId === '') {
+					_deviceId = getUniqueDeviceId();
+				}
+			});
+		}
+		return _viewerCookiesPromise;
+	}
 	// The viewer's followed live channels, or null when nobody is logged in.
 	function getFollowedLive(promiseCancellation) {
-		if (!_viewerToken) {
-			return Promise.resolve(null);
-		}
-		return sendGqlRequest(promiseCancellation, FOLLOWED_LIVE_REQUEST, null, true, false, false, 'followed channels')
-			.then(result => readFollowedLive(chain(throwIfGqlErrors(result), 'data', 'currentUser'), _channelCode));
+		return readViewerCookies().then(() => _viewerToken ? sendGqlRequest(promiseCancellation, FOLLOWED_LIVE_REQUEST, null, true, false, false, 'followed channels')
+			.then(result => readFollowedLive(chain(throwIfGqlErrors(result), 'data', 'currentUser'), _channelCode)) : null);
 	}
 	// The viewer's drops progress, or null when nobody is logged in.
 	function getDropsProgress(promiseCancellation) {

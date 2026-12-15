@@ -1,24 +1,39 @@
 // The dialog that adds streams to the split view, from the split view or from a single stream.
 import { element, maxSplitChannels, parseChannelList } from '../../shared/helpers.js';
 import { getMessageText } from '../../shared/messages.js';
+import { showElement } from '../dom.js';
 
 /**
  * @param {object} view
  * @param {() => string[]} view.getChannels The streams shown now.
  * @param {(newChannels: string[], allChannels: string[]) => void} view.addChannels Called with the channels
  *   the user added, and with all of them.
+ * @param {() => Promise<{ channels: { login: string, name: string }[] } | null>} [view.getFollowedLive] The
+ *   viewer's followed live channels, offered under the input.
  */
-export function createSplitDialog({ getChannels, addChannels }) {
+export function createSplitDialog({ getChannels, addChannels, getFollowedLive }) {
 	let _dialogIsOpen = false;
 	let _isDialogInitialized = false;
 
 	function handleDialogConfirm() {
-		const inputElement = element('split-channel-input');
-		const inputChannels = parseChannelList(inputElement.value);
+		addInputChannels(parseChannelList(element('split-channel-input').value));
+	}
+
+	// Adds one channel without the dialog, from the Following window. The dialog opens only to say
+	// why it could not be added.
+	function addChannel(channel) {
+		if (!addInputChannels(parseChannelList(channel))) {
+			const errorText = element('split-channel-error').textContent;
+			openDialog();
+			element('split-channel-error').textContent = errorText;
+		}
+	}
+
+	function addInputChannels(inputChannels) {
 		const baseChannels = getChannels();
 		if (inputChannels.length === 0) {
 			showDialogError('F1609');
-			return;
+			return false;
 		}
 		const combinedChannels = baseChannels.slice();
 		for (const channel of inputChannels) {
@@ -28,9 +43,39 @@ export function createSplitDialog({ getChannels, addChannels }) {
 		}
 		if (combinedChannels.length === baseChannels.length) {
 			showDialogError(combinedChannels.length >= maxSplitChannels ? 'F1606' : 'F1609');
-			return;
+			return false;
 		}
 		addChannels(combinedChannels.slice(baseChannels.length), combinedChannels);
+		return true;
+	}
+
+	function showFollowedChannels() {
+		const row = element('split-followed');
+		row.textContent = '';
+		showElement('split-followed', false);
+		if (!getFollowedLive) {
+			return;
+		}
+		Promise.resolve().then(getFollowedLive).then(answer => {
+			const shown = getChannels();
+			const channels = answer ? answer.channels.filter(channel => !shown.includes(channel.login)) : [];
+			for (const channel of channels) {
+				const button = document.createElement('button');
+				button.type = 'button';
+				button.className = 'split-followed-channel';
+				button.textContent = channel.name;
+				button.addEventListener('click', () => {
+					const inputElement = element('split-channel-input');
+					const inputChannels = parseChannelList(inputElement.value);
+					if (!inputChannels.includes(channel.login)) {
+						inputElement.value = [ ...inputChannels, channel.login ].join(', ');
+					}
+					inputElement.focus();
+				});
+				row.appendChild(button);
+			}
+			showElement('split-followed', channels.length !== 0);
+		}).catch(() => {});
 	}
 
 	function showDialogError(messageKey) {
@@ -47,6 +92,7 @@ export function createSplitDialog({ getChannels, addChannels }) {
 		dialogElement.removeAttribute('hidden');
 		_dialogIsOpen = true;
 		inputElement.focus();
+		showFollowedChannels();
 	}
 
 	function closeDialog() {
@@ -83,6 +129,7 @@ export function createSplitDialog({ getChannels, addChannels }) {
 	return {
 		setup: setupDialog,
 		open: openDialog,
-		close: closeDialog
+		close: closeDialog,
+		addChannel
 	};
 }
