@@ -49,6 +49,8 @@ export function createSplitDialog({ getChannels, addChannels, getFollowedLive })
 		return true;
 	}
 
+	// Followed live channels not shown yet, as buttons that put them in the input or take them out,
+	// only as many as the split view has places left.
 	function showFollowedChannels() {
 		const row = element('split-followed');
 		row.textContent = '';
@@ -58,23 +60,44 @@ export function createSplitDialog({ getChannels, addChannels, getFollowedLive })
 		}
 		Promise.resolve().then(getFollowedLive).then(answer => {
 			const shown = getChannels();
-			const channels = answer ? answer.channels.filter(channel => !shown.includes(channel.login)) : [];
-			for (const channel of channels) {
+			const freeCount = maxSplitChannels - shown.length;
+			const channels = answer && freeCount > 0 ? answer.channels.filter(channel => !shown.includes(channel.login)) : [];
+			const inputElement = element('split-channel-input');
+			const buttons = channels.map(channel => {
 				const button = document.createElement('button');
 				button.type = 'button';
 				button.className = 'split-followed-channel';
 				button.textContent = channel.name;
 				button.addEventListener('click', () => {
-					const inputElement = element('split-channel-input');
 					const inputChannels = parseChannelList(inputElement.value);
-					if (!inputChannels.includes(channel.login)) {
-						inputElement.value = [ ...inputChannels, channel.login ].join(', ');
+					const index = inputChannels.indexOf(channel.login);
+					if (index !== -1) {
+						inputChannels.splice(index, 1);
+					} else if (inputChannels.length >= freeCount) {
+						showDialogError('F1606');
+						return;
+					} else {
+						inputChannels.push(channel.login);
 					}
+					inputElement.value = inputChannels.join(', ');
+					element('split-channel-error').textContent = '';
+					updateButtons();
 					inputElement.focus();
 				});
 				row.appendChild(button);
+				return { button, login: channel.login };
+			});
+			function updateButtons() {
+				const inputChannels = parseChannelList(inputElement.value);
+				for (const { button, login } of buttons) {
+					const isChosen = inputChannels.includes(login);
+					button.setAttribute('aria-pressed', String(isChosen));
+					button.disabled = !isChosen && inputChannels.length >= freeCount;
+				}
 			}
-			showElement('split-followed', channels.length !== 0);
+			inputElement.addEventListener('input', updateButtons);
+			updateButtons();
+			showElement('split-followed', buttons.length !== 0);
 		}).catch(() => {});
 	}
 

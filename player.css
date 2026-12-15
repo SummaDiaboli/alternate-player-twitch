@@ -692,6 +692,10 @@ body:not(.ad-free-unavailable) .ad-break {
 .split-followed[hidden] {
 	display: none;
 }
+.split-followed-channel[aria-pressed="true"] {
+	color: #000;
+	background: rgb(var(--selection-color));
+}
 .following {
 	right: 0;
 	top: 2.125rem;
