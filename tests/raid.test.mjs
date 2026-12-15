@@ -1,6 +1,7 @@
 // Raids and the runtime messages between the content script, the player and the background.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createTwitch } from './twitch-harness.mjs';
 import { MESSAGE_PROTOCOL, TEST_EVENT } from './contracts.mjs';
 import { loadCommon, read } from './harness.mjs';
 import { player, contentCode, background, playerCode } from './kit/sources.mjs';
@@ -60,4 +61,15 @@ test('split raids are handled once by the parent and scoped to the selected tile
 	assert.match(split, /const tile = _tiles\[_selectedIndex\]/);
 	assert.match(twitchSource, /split\.isChild\(\)[\s\S]*?return;[\s\S]*?split\.handleRaid\(channelCode\)/);
 	assert.match(twitchSource, /if \(isRaidRequest \|\| isChatChannelRequest\) \{\s*goToRaidChannel\(message\.channelCode\);/);
+});
+
+test('a split view stream that is still starting ignores the chat saying which channel it shows', async () => {
+	// Before the settings load, reading one fails, as in a split view stream that has just opened.
+	let isRestored = false;
+	const settings = { get(name) { if (!isRestored) throw new Error(`setting ${name} read before restore`); return name === 'followRaids'; } };
+	const { twitch, sendRuntimeMessage } = await createTwitch(() => ({}), { settings });
+	assert.doesNotThrow(() => sendRuntimeMessage({ type: 'ChatChannel', channelCode: 'other' }));
+	assert.doesNotThrow(() => sendRuntimeMessage({ type: 'Raid', channelCode: 'other' }));
+	isRestored = true;
+	await twitch.startInternal('somechannel');
 });

@@ -43,7 +43,9 @@ export function createTwitch() {
 		return state === stoppedState || state === repeatState && !!mediaElement && mediaElement.paused;
 	}
 	function goToRaidChannel(channelCode) {
-		if (_isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
+		// Until the stream starts there is nothing to switch from, and the settings may not be loaded:
+		// in a split view, the chat tells every stream of the tab its channel, even one still opening.
+		if (_channelCode === '' || _isRaidHandled || !isNonEmptyString(channelCode) || !settings.get('followRaids') || channelCode === _channelCode) {
 			return;
 		}
 		if (split && split.isChild()) {

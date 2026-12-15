@@ -9,6 +9,7 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 	const shownMessages = [];
 	const sentEvents = [];
 	const sentRequests = [];
+	const messageListeners = [];
 	const isObject = value => value !== null && typeof value === 'object';
 	const context = {
 		URL, Map, Set, Promise, JSON, Math, Date, Error, Number, String, Object, Array,
@@ -20,7 +21,8 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 		localStorage: { getItem: () => null, setItem() {} },
 		document: { addEventListener() {} },
 		chrome: {
-			runtime: { onMessage: { addListener() {} }, getManifest: () => ({ version: '1' }) },
+			runtime: { onMessage: { addListener(listener) { messageListeners.push(listener); } }, getManifest: () => ({ version: '1' }) },
+			tabs: { TAB_ID_NONE: -1 },
 			cookies: { onChanged: { addListener(listener) { cookieListeners.push(listener); } } },
 			storage: {
 				local: {
@@ -46,7 +48,8 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 		createGqlRequestBody: (text, variables) => JSON.stringify({ query: text, variables }),
 		metadataLoadMaxDuration: 15e3,
 		getAllCookies: () => Promise.resolve(options.cookies || []),
-		settings: { get: () => .5 },
+		settings: options.settings || { get: () => .5 },
+		getCurrentTabId: () => 7,
 		log: { logInfo() {}, logOk() {}, logError() {}, fixed: String, describe: String },
 		events: { sendEvent: name => sentEvents.push(name) },
 		debug: {
@@ -87,5 +90,7 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 	const changeCookie = cookie => {
 		for (const listener of cookieListeners) listener({ removed: false, cause: 'explicit', cookie });
 	};
-	return { twitch, shownMessages, sentRequests, sentEvents, changeStoredValue, changeCookie };
+	// A message from a content script in this tab, such as the chat saying which channel it shows.
+	const sendRuntimeMessage = message => messageListeners.map(listener => listener(message, { tab: { id: 7 } }, () => {}));
+	return { twitch, shownMessages, sentRequests, sentEvents, changeStoredValue, changeCookie, sendRuntimeMessage };
 }
