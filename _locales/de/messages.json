@@ -1233,5 +1233,8 @@
 	},
 	"A1658": {
 		"message": "Zur geteilten Ansicht hinzufügen"
+	},
+	"F1659": {
+		"message": "<ul><li>Neue Schaltfläche „Gefolgt“ oben im Player. Sie zeigt, welche gefolgten Kanäle live sind.<li>Klicke auf einen Kanal, um ihn anzusehen. Mit + fügst du ihn zur geteilten Ansicht hinzu.<li>Das Hinzufügen-Fenster der geteilten Ansicht schlägt jetzt gefolgte Kanäle vor.<li>Sieh deinen Drop-Fortschritt für das Spiel, das du gerade schaust.</ul>"
 	}
 }

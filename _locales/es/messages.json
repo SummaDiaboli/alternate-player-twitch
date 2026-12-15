@@ -1233,5 +1233,8 @@
 	},
 	"A1658": {
 		"message": "Añadir a la vista dividida"
+	},
+	"F1659": {
+		"message": "<ul><li>Nuevo botón Seguidos en el panel superior. Muestra qué canales que sigues están en directo.<li>Haz clic en un canal para verlo. Usa + para añadirlo a la vista dividida.<li>El cuadro para añadir de la vista dividida ahora sugiere canales que sigues.<li>Mira tu progreso de drops para el juego que estás viendo.</ul>"
 	}
 }

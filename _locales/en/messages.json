@@ -1271,5 +1271,9 @@
 	},
 	"A1658": {
 		"message": "Add to split view"
+	},
+	"F1659": {
+		"message": "<ul><li>New Following button on the top panel. It shows which channels you follow are live.<li>Click a channel to watch it. Use + to add it to split view.<li>The split view's add dialog now suggests channels you follow.<li>See your drops progress for the game you're watching.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }
