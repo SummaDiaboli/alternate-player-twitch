@@ -11,6 +11,8 @@ import { cancelPromise, chain, wait } from './utils.js';
 import { readChatTheme, watchChatTheme } from '../shared/chatThemeStore.js';
 import { getBackupPlayerType, getBackupPlayerTypes, setBackupPlayerType } from './twitch/backupTypes.js';
 import { readChannelMetadata } from './twitch/channelMetadata.js';
+import { DROPS_PROGRESS_QUERY, readDropsProgress } from './twitch/drops.js';
+import { FOLLOWED_LIVE_REQUEST, readFollowedLive } from './twitch/following.js';
 import { parseAuthCookie, parseGqlTokenCookie } from './twitch/cookies.js';
 
 /** @typedef {import('../shared/types.js').RuntimeMessage} RuntimeMessage */
@@ -216,6 +218,28 @@ export function createTwitch() {
 				return result;
 			});
 		});
+	}
+	function throwIfGqlErrors(result) {
+		if (result.errors) {
+			throw `GQL errors: ${result.errors.map(({ message }) => message).join(', ')}`;
+		}
+		return result;
+	}
+	// The viewer's followed live channels, or null when nobody is logged in.
+	function getFollowedLive(promiseCancellation) {
+		if (!_viewerToken) {
+			return Promise.resolve(null);
+		}
+		return sendGqlRequest(promiseCancellation, FOLLOWED_LIVE_REQUEST, null, true, false, false, 'followed channels')
+			.then(result => readFollowedLive(chain(throwIfGqlErrors(result), 'data', 'currentUser'), _channelCode));
+	}
+	// The viewer's drops progress, or null when nobody is logged in.
+	function getDropsProgress(promiseCancellation) {
+		if (!_viewerToken) {
+			return Promise.resolve(null);
+		}
+		return sendGqlRequest(promiseCancellation, DROPS_PROGRESS_QUERY, {}, true, false, false, 'drops progress')
+			.then(result => readDropsProgress(chain(throwIfGqlErrors(result), 'data', 'currentUser'), Date.now()));
 	}
 	function changeViewerSubscriptionToChannel(subscriptionCount) {
 		assert(_channelId && _viewerId && _viewerToken);
@@ -896,6 +920,8 @@ export function createTwitch() {
 		startCollectingStreamMetadata,
 		finishStreamMetadataCollection,
 		changeViewerSubscriptionToChannel,
+		getFollowedLive,
+		getDropsProgress,
 		getRecordUrlForCurrentPosition,
 		createClip,
 		sortVariantList,

@@ -69,7 +69,7 @@ const playerModules = {
 	twitch: { name: 'twitch', api: [
 		'changeViewerSubscriptionToChannel', 'checkUrlAvailability', 'closeChat',
 		'createClip', 'finishStreamMetadataCollection', 'getAbsoluteOptionListUrl',
-		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getRecordUrlForCurrentPosition',
+		'getBackupOptionListUrls', 'getBackupPlayerType', 'getBackupPlayerTypes', 'getChannelUrl', 'getDropsProgress', 'getFollowedLive', 'getRecordUrlForCurrentPosition',
 		'isAdSegment', 'openChat', 'sendAdTrackingData', 'setBackupPlayerType', 'sortVariantList', 'useLoginForBackup',
 		'startCollectingStreamMetadata', 'startInternal'
 	] }

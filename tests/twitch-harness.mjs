@@ -58,8 +58,14 @@ export async function createTwitch(tokenFor = () => ({}), options = {}) {
 		},
 		loader: {
 			load(promiseCancellation, method, url, duration, headers, body) {
-				sentRequests.push({ headers, body: JSON.parse(body) });
-				const query = JSON.parse(body).query;
+				const parsedBody = JSON.parse(body);
+				sentRequests.push({ headers, body: parsedBody });
+				// options.answer(body) can answer other requests (followed channels, drops) itself.
+				const answer = options.answer && options.answer(parsedBody);
+				if (answer) {
+					return Promise.resolve(answer);
+				}
+				const query = parsedBody.query || '';
 				const data = {};
 				for (const [ , alias, playerType ] of query.matchAll(/(t\d+): streamPlaybackAccessToken\([^)]*playerType: "([^"]+)"/g)) {
 					data[alias] = {
