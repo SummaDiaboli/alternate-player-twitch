@@ -1196,7 +1196,7 @@
 		"message": "<ul><li>Wenn ein Kanal eine Werbepause hat und es keinen werbefreien Stream zum Wechseln gibt, zeigt der Player jetzt eine Karte mit den ungefähr verbleibenden Sekunden statt nur eines Ladesymbols. Der Chat läuft weiter, und der Stream kommt zurück, sobald die Pause vorbei ist.</ul>"
 	},
 	"F1645": {
-		"message": "Gefolgte Kanäle, die gerade live sind"
+		"message": "Gefolgt - Live"
 	},
 	"F1646": {
 		"message": "Keiner der Kanäle, denen du folgst, ist gerade live."
@@ -1211,7 +1211,7 @@
 		"message": "Alle auf Twitch ansehen"
 	},
 	"F1650": {
-		"message": "Drops in Arbeit"
+		"message": "Drops"
 	},
 	"F1651": {
 		"message": "Endet $1"
@@ -1221,9 +1221,6 @@
 	},
 	"F1653": {
 		"message": "Bereit zum Abholen"
-	},
-	"F1654": {
-		"message": "Abgeholt"
 	},
 	"F1655": {
 		"message": "Hol dir deine Drops auf Twitch"

@@ -14,10 +14,11 @@ const freshDuration = 60e3;
  * @param {(code: string, substitution?: string) => string} options.getText
  * @param {(value: number) => string} options.formatNumber
  * @param {(ms: number) => string} options.formatDate
+ * @param {() => string} options.getCurrentGame The game the stream is playing: only its campaigns are shown.
  * @param {(login: string) => void} options.switchTo
  * @param {((login: string) => void) | null} options.addToSplit
  */
-export function createFollowingWindow({ getFollowedLive, getDropsProgress, now, getText, formatNumber, formatDate, switchTo, addToSplit }) {
+export function createFollowingWindow({ getFollowedLive, getDropsProgress, now, getText, formatNumber, formatDate, getCurrentGame, switchTo, addToSplit }) {
 	let _loadedAt = -Infinity;
 	let _isLoading = false;
 
@@ -42,10 +43,11 @@ export function createFollowingWindow({ getFollowedLive, getDropsProgress, now, 
 		avatar.src = channel.avatarUrl;
 		avatar.setAttribute('decoding', 'async');
 		const text = create('div', 'following-text');
-		const details = [ channel.gameName, formatNumber(channel.viewerCount) ].filter(Boolean).join(' · ');
+		const line = create('div', 'following-line');
+		line.append(create('span', 'following-name ellipsis', channel.name), create('span', 'following-viewers', formatNumber(channel.viewerCount)));
 		const title = create('div', 'following-title ellipsis', channel.title);
-		title.title = channel.title;
-		text.append(create('div', 'following-name ellipsis', channel.name), create('div', 'following-details ellipsis', details), title);
+		title.title = [ channel.gameName, channel.title ].filter(Boolean).join(' · ');
+		text.append(line, title);
 		row.append(avatar, text);
 		if (!channel.isCurrent) {
 			row.addEventListener('click', () => switchTo(channel.login));
@@ -81,14 +83,15 @@ export function createFollowingWindow({ getFollowedLive, getDropsProgress, now, 
 		const bar = create('progress', 'drops-progress');
 		bar.max = Math.max(drop.minutesRequired, 1);
 		bar.value = Math.min(drop.minutesWatched, bar.max);
-		const state = drop.isClaimed ? getText('F1654') : drop.isReady ? getText('F1653') : `${drop.minutesWatched} / ${drop.minutesRequired} ${getText('F1652')}`;
+		const state = drop.isReady ? getText('F1653') : `${drop.minutesWatched} / ${drop.minutesRequired} ${getText('F1652')}`;
 		item.append(create('div', 'drops-name ellipsis', drop.name), bar, create('div', drop.isReady ? 'drops-state drops-ready' : 'drops-state', state));
 		return item;
 	}
 
 	function showDrops(campaigns) {
 		const list = element('drops-list');
-		const blocks = (campaigns || []).map(campaign => {
+		const game = getCurrentGame().toLowerCase();
+		const blocks = (campaigns || []).filter(campaign => game !== '' && campaign.gameName.toLowerCase() === game).map(campaign => {
 			const block = create('div', 'drops-campaign');
 			block.append(
 				create('div', 'drops-campaign-name', [ campaign.gameName, campaign.name ].filter(Boolean).join(': ')),

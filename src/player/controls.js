@@ -481,6 +481,8 @@ export function createControls() {
 	}
 	const _adBreakCountdown = createAdBreakCountdown(() => performance.now(), getMessageText);
 	let _adBreakTimer = 0;
+	// The stream's game, for the drops in the Following window.
+	let _streamGameTitle = '';
 	function showAdBreakTime() {
 		element('ad-break-text').textContent = _adBreakCountdown.getText();
 	}
@@ -528,10 +530,16 @@ export function createControls() {
 			getText: getMessageText,
 			formatNumber: value => i18n.formatNumber(value),
 			formatDate: ms => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+			getCurrentGame: () => _streamGameTitle,
 			switchTo: login => location.replace(getPlayerUrl(login)),
 			addToSplit: login => split.addChannel(login)
 		});
 		events.addHandler('window-opened-following', () => followingWindow.refresh());
+		events.addHandler('twitch-stream-metadata-received', metadata => {
+			if (metadata.gameTitle !== void 0) {
+				_streamGameTitle = metadata.gameTitle || '';
+			}
+		});
 		// Every backup stream had an ad too, so this ad is waited out, not hidden.
 		events.addHandler('list-ad-free-unavailable', isUnavailable => {
 			document.body.classList.toggle('ad-free-unavailable', isUnavailable);

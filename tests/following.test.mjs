@@ -91,7 +91,14 @@ test('drops progress keeps running campaigns with something left, soonest ending
 		drops: [ { name: 'skin', imageUrl: 'https://cdn.test/skin.png', minutesWatched: 9, minutesRequired: 180, isClaimed: false, isReady: false } ]
 	});
 	assert.deepEqual(campaigns[1].drops.map(({ name, isClaimed, isReady }) => [ name, isClaimed, isReady ]),
-		[ [ 'spray', true, false ], [ 'sticker', false, true ], [ 'costume', false, false ] ], 'shortest first; reached but not claimed is ready');
+		[ [ 'sticker', false, true ], [ 'costume', false, false ] ], 'claimed drops left out; closest to done first, and reached but not claimed is ready');
+});
+
+test('drops closest to done come first, then the ones with the least left', async () => {
+	const { readDropsProgress } = await loadReaders();
+	const campaign = { id: 'c', name: 'C', endAt: '2026-12-27T00:00:00Z', game: { displayName: 'G' }, timeBasedDrops: [ drop('half', 60, 30, false), drop('fresh', 30, 0, false), drop('most', 240, 200, false), drop('alsohalf', 120, 60, false) ] };
+	const [ { drops } ] = readDropsProgress({ inventory: { dropCampaignsInProgress: [ campaign ] } }, NOW);
+	assert.deepEqual(drops.map(item => item.name), [ 'most', 'half', 'alsohalf', 'fresh' ]);
 });
 
 test('a drops answer without the inventory is an error', async () => {

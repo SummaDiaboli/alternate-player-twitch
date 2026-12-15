@@ -1196,7 +1196,7 @@
 		"message": "<ul><li>Quand une chaîne a une pause publicitaire et qu'il n'y a pas de stream sans publicité vers lequel basculer, le lecteur affiche maintenant une carte avec le nombre approximatif de secondes restantes, au lieu d'une simple icône de chargement. Le chat continue, et le stream revient dès la fin de la pause.</ul>"
 	},
 	"F1645": {
-		"message": "Chaînes suivies en direct"
+		"message": "Suivis - En direct"
 	},
 	"F1646": {
 		"message": "Aucune des chaînes que vous suivez n'est en direct pour le moment."
@@ -1211,7 +1211,7 @@
 		"message": "Tout voir sur Twitch"
 	},
 	"F1650": {
-		"message": "Drops en cours"
+		"message": "Drops"
 	},
 	"F1651": {
 		"message": "Se termine le $1"
@@ -1221,9 +1221,6 @@
 	},
 	"F1653": {
 		"message": "Prêt à récupérer"
-	},
-	"F1654": {
-		"message": "Récupéré"
 	},
 	"F1655": {
 		"message": "Récupérez vos drops sur Twitch"

@@ -28,9 +28,9 @@ const all = node => [ node, ...node.children.flatMap(all) ];
 const texts = node => all(node).map(child => child.textContent).filter(Boolean);
 const byClass = (node, className) => all(node).filter(child => child.className.split(' ').includes(className));
 
-const MESSAGES = { F1646: 'none live', F1647: 'log in', F1648: 'could not load', F1649: 'see all', F1651: 'ends $1', F1652: 'min', F1653: 'ready', F1654: 'claimed', F1656: 'loading', A1658: 'add to split' };
+const MESSAGES = { F1646: 'none live', F1647: 'log in', F1648: 'could not load', F1649: 'see all', F1651: 'ends $1', F1652: 'min', F1653: 'ready', F1656: 'loading', A1658: 'add to split' };
 
-async function createWindow({ followed, drops, now = 0 }) {
+async function createWindow({ followed, drops, now = 0, game = 'Game A' }) {
 	const { context } = await loadCommon();
 	const elements = new Map();
 	context.document.getElementById = id => {
@@ -48,6 +48,7 @@ async function createWindow({ followed, drops, now = 0 }) {
 		getText: (code, substitution) => (MESSAGES[code] || code).replace('$1', substitution ?? ''),
 		formatNumber: String,
 		formatDate: ms => `date ${ms}`,
+		getCurrentGame: () => game,
 		switchTo: login => calls.switched.push(login),
 		addToSplit: login => calls.split.push(login)
 	});
@@ -62,7 +63,6 @@ const channels = [
 const campaigns = [ {
 	name: 'Campaign', gameName: 'Game A', endsAt: 1000,
 	drops: [
-		{ name: 'spray', imageUrl: 'https://cdn.test/spray.png', minutesWatched: 30, minutesRequired: 30, isClaimed: true, isReady: false },
 		{ name: 'sticker', imageUrl: '', minutesWatched: 60, minutesRequired: 60, isClaimed: false, isReady: true },
 		{ name: 'costume', imageUrl: '', minutesWatched: 32, minutesRequired: 240, isClaimed: false, isReady: false }
 	]
@@ -76,9 +76,13 @@ test('the followed live channels are listed, and clicking one switches the playe
 	const rows = element('following-list').children;
 	assert.equal(rows.length, 2);
 	assert.ok(texts(rows[0]).includes('Big'));
-	assert.ok(texts(rows[0]).some(text => text.includes('Game') && text.includes('5000')));
+	const firstLine = byClass(rows[0], 'following-line')[0];
+	assert.deepEqual(firstLine.children.map(child => [ child.className, child.textContent ]),
+		[ [ 'following-name ellipsis', 'Big' ], [ 'following-viewers', '5000' ] ], 'name and viewers on one line, at opposite ends');
 	assert.equal(byClass(rows[0], 'following-avatar')[0].src, 'https://cdn.test/big.png');
-	assert.equal(byClass(rows[0], 'following-title')[0].title, 'Big title', 'the whole title on hover');
+	assert.equal(byClass(rows[0], 'following-title')[0].textContent, 'Big title', 'the title on the next line');
+	assert.equal(byClass(rows[0], 'following-title')[0].title, 'Game · Big title', 'the game and whole title on hover');
+	assert.equal(byClass(rows[1], 'following-title')[0].title, 'Here title', 'no game');
 	assert.equal(element('following-message').hasAttribute('hidden'), true);
 	rows[0].click();
 	assert.deepEqual(calls.switched, [ 'big' ]);
@@ -140,7 +144,7 @@ test('the list is asked for again only after a minute, or after a failure', asyn
 	assert.equal(calls.followed, 3);
 });
 
-test('drops show each campaign with progress, ready and claimed drops, and a link to claim on Twitch', async () => {
+test('drops show each campaign with progress and ready drops, and a link to claim on Twitch', async () => {
 	const { view, element, settle } = await createWindow({ followed: Promise.resolve({ channels, hasMore: false }), drops: Promise.resolve(campaigns) });
 	view.refresh();
 	await settle();
@@ -149,13 +153,27 @@ test('drops show each campaign with progress, ready and claimed drops, and a lin
 	assert.ok(texts(list).includes('Game A: Campaign'));
 	assert.ok(texts(list).includes('ends date 1000'));
 	const items = byClass(list, 'drops-item');
-	assert.equal(items.length, 3);
-	assert.ok(texts(items[0]).includes('claimed'));
-	assert.ok(texts(items[1]).includes('ready'));
-	assert.ok(texts(items[2]).includes('32 / 240 min'));
-	const bar = all(items[2]).find(child => child.tagName === 'progress');
+	assert.equal(items.length, 2);
+	assert.ok(texts(items[0]).includes('ready'));
+	assert.ok(texts(items[1]).includes('32 / 240 min'));
+	const bar = all(items[1]).find(child => child.tagName === 'progress');
 	assert.equal(bar.value, 32);
 	assert.equal(bar.max, 240);
+});
+
+test('only campaigns for the game the stream is playing are shown', async () => {
+	const other = { ...campaigns[0], name: 'Other', gameName: 'Game B' };
+	const both = () => Promise.resolve([ other, campaigns[0] ]);
+	const shown = await createWindow({ followed: Promise.resolve({ channels, hasMore: false }), drops: both, game: 'game a' });
+	shown.view.refresh();
+	await shown.settle();
+	assert.deepEqual(byClass(shown.element('drops-list'), 'drops-campaign-name').map(node => node.textContent), [ 'Game A: Campaign' ], 'matched without regard to case');
+	for (const game of [ 'Game C', '' ]) {
+		const hidden = await createWindow({ followed: Promise.resolve({ channels, hasMore: false }), drops: both, game });
+		hidden.view.refresh();
+		await hidden.settle();
+		assert.equal(hidden.element('following-drops').hasAttribute('hidden'), true, `game "${game}"`);
+	}
 });
 
 test('drops are hidden when there are none, when logged out, or when they fail to load', async () => {
@@ -180,12 +198,13 @@ test('the window has its panel button, is hidden in split tiles, and shows Twitc
 	assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML/);
 	const controls = read('src/player/controls.js');
 	assert.match(controls, /events\.addHandler\('window-opened-following', /);
+	assert.match(controls, /getCurrentGame: \(\) => _streamGameTitle/);
 });
 
 test('every language has the window\'s texts', () => {
 	for (const locale of LOCALES) {
 		const messages = readJson(`_locales/${locale}/messages.json`);
-		for (const key of [ 'F1645', 'F1646', 'F1647', 'F1648', 'F1649', 'F1650', 'F1651', 'F1652', 'F1653', 'F1654', 'F1655', 'F1656', 'A1657', 'A1658' ]) {
+		for (const key of [ 'F1645', 'F1646', 'F1647', 'F1648', 'F1649', 'F1650', 'F1651', 'F1652', 'F1653', 'F1655', 'F1656', 'A1657', 'A1658' ]) {
 			assert.ok(messages[key] && messages[key].message, `${locale} ${key}`);
 		}
 		assert.match(messages.F1651.message, /\$1/, `${locale} F1651 has the date`);

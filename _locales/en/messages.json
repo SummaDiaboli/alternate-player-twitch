@@ -1231,7 +1231,7 @@
 		"description": "News item. Plain words about what viewers notice, no technical terms."
 	},
 	"F1645": {
-		"message": "Followed channels live now"
+		"message": "Followed - Live"
 	},
 	"F1646": {
 		"message": "None of the channels you follow are live right now."
@@ -1246,7 +1246,7 @@
 		"message": "See all on Twitch"
 	},
 	"F1650": {
-		"message": "Drops in progress"
+		"message": "Drops"
 	},
 	"F1651": {
 		"message": "Ends $1",
@@ -1258,9 +1258,6 @@
 	},
 	"F1653": {
 		"message": "Ready to claim"
-	},
-	"F1654": {
-		"message": "Claimed"
 	},
 	"F1655": {
 		"message": "Claim your drops on Twitch"

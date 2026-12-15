@@ -46,8 +46,13 @@ export const DROPS_PROGRESS_QUERY = `query {
  * @property {string} name
  * @property {string} gameName
  * @property {number} endsAt In ms.
- * @property {DropProgress[]} drops Shortest first.
+ * @property {DropProgress[]} drops Not claimed yet, the closest to done first.
  */
+
+/** @param {DropProgress} drop How much of it is watched, from 0 to 1. */
+function getDone(drop) {
+	return drop.minutesRequired > 0 ? Math.min(drop.minutesWatched / drop.minutesRequired, 1) : 1;
+}
 
 /**
  * Campaigns still running with a drop left to claim, the soonest ending first.
@@ -78,8 +83,8 @@ export function readDropsProgress(currentUser, nowMs) {
 				isClaimed,
 				isReady: !isClaimed && minutesWatched >= minutesRequired
 			};
-		}).sort((first, second) => first.minutesRequired - second.minutesRequired);
-		if (drops.every(drop => drop.isClaimed)) {
+		}).filter(drop => !drop.isClaimed).sort((first, second) => getDone(second) - getDone(first) || first.minutesRequired - first.minutesWatched - (second.minutesRequired - second.minutesWatched));
+		if (drops.length === 0) {
 			continue;
 		}
 		result.push({
