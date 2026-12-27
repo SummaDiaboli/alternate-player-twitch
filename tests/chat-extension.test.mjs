@@ -60,3 +60,14 @@ test('disabled or missing extensions are not injected', async () => {
 	assert.deepEqual(await injectedFiles([ { ...BTTV, enabled: false }, { ...FFZ, enabled: false } ], {}), []);
 	assert.deepEqual(await injectedFiles([], {}), []);
 });
+
+// Issue #45: Twitch's chat commands now pass a second argument. FFZ 4.83.2 dropped it, the
+// command list threw ("reading 'words'"), and Twitch removed the chat box on typing "/".
+test('the bundled FFZ passes Twitch\'s command arguments on, so typing / keeps the chat box', () => {
+	const ffz = read('vendor/avalon.js');
+	const version = /version_info=Object\.freeze\(\{major:(\d+),minor:(\d+),revision:(\d+)/.exec(ffz);
+	assert.ok(version, 'version found');
+	const [ major, minor, revision ] = version.slice(1).map(Number);
+	assert.ok(major * 1e6 + minor * 1e3 + revision >= 4083004, `FFZ ${major}.${minor}.${revision} is 4.83.4 or later`);
+	assert.match(ffz, /determineReplacement=function\(\w+,\.\.\.\w+\)\{const \w+=e\.oldReplacement\.call\(this,/);
+});
