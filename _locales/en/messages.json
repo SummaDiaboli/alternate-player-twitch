@@ -1275,5 +1275,9 @@
 	"F1659": {
 		"message": "<ul><li>New Following button on the top panel. It shows which channels you follow are live.<li>Click a channel to watch it. Use + to add it to split view.<li>The split view's add dialog now suggests channels you follow.<li>See your drops progress for the game you're watching.</ul>",
 		"description": "News item. Plain words about what viewers notice, no technical terms."
+	},
+	"F1660": {
+		"message": "<ul><li>Typing / in chat no longer hides the chat box.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }

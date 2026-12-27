@@ -1236,5 +1236,8 @@
 	},
 	"F1659": {
 		"message": "<ul><li>Nouveau bouton Suivis dans le panneau du haut. Il montre quelles chaînes suivies sont en direct.<li>Cliquez sur une chaîne pour la regarder. Utilisez + pour l'ajouter à la vue partagée.<li>La fenêtre d'ajout de la vue partagée suggère maintenant vos chaînes suivies.<li>Voyez votre progression de drops pour le jeu que vous regardez.</ul>"
+	},
+	"F1660": {
+		"message": "<ul><li>Taper / dans le chat ne masque plus la zone de saisie.</ul>"
 	}
 }
