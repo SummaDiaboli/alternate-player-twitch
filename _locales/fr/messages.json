@@ -1239,5 +1239,8 @@
 	},
 	"F1660": {
 		"message": "<ul><li>Taper / dans le chat ne masque plus la zone de saisie.</ul>"
+	},
+	"F1661": {
+		"message": "<ul><li>L’avis de mise à jour montre maintenant les nouveautés.</ul>"
 	}
 }

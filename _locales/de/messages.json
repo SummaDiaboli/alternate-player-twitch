@@ -1239,5 +1239,8 @@
 	},
 	"F1660": {
 		"message": "<ul><li>Wenn du im Chat / tippst, verschwindet das Chatfeld nicht mehr.</ul>"
+	},
+	"F1661": {
+		"message": "<ul><li>Der Update-Hinweis zeigt jetzt, was im Update neu ist.</ul>"
 	}
 }
