@@ -1151,7 +1151,7 @@
 		"message": "Aucun stream sans pub trouvé, attente de la fin de la pub"
 	},
 	"F1632": {
-		"message": "<strong>Une nouvelle version d’Alternate Player est disponible sur GitHub.</strong> Pour mettre à jour, récupérez les dernières modifications (git pull), puis rechargez l’extension sur la page chrome://extensions. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Voir les changements</a>"
+		"message": "<strong>Une nouvelle version d’Alternate Player est disponible sur GitHub.</strong> Pour mettre à jour, récupérez les dernières modifications (git pull), puis rechargez l’extension sur la page chrome://extensions."
 	},
 	"F1641": {
 		"message": "<ul><li>Si votre navigateur ne peut pas lire un stream dans sa meilleure qualité, le stream démarre maintenant dans la meilleure qualité que votre navigateur peut lire, au lieu de s'arrêter avec une erreur.<li>Quand un stream ne peut pas du tout être lu, la page d'erreur propose un bouton pour le regarder sur Twitch.tv.</ul>"

@@ -605,6 +605,19 @@ body:not([data-state="8"]) .for-replay,
 	margin: 0;
 	white-space: normal;
 }
+.extension-update-news {
+	max-height: 40vh;
+	overflow: auto;
+	white-space: normal;
+}
+.extension-update-news h4 {
+	margin: 0.75em 0 0;
+	color: rgb(var(--header-color));
+}
+.extension-update-news ul {
+	margin: 0.25em 0 0;
+	padding-left: 1.5em;
+}
 .extension-update strong {
 	font-weight: inherit;
 	color: rgb(var(--header-color));

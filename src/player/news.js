@@ -6,7 +6,7 @@ import { settings } from '../shared/settings.js';
 import { events, loader, split, windows } from './app.js';
 import { extensionVersion } from './constants.js';
 import { isElementShown, showElement } from './dom.js';
-import { convertVersionToMilliseconds } from './updateNews.js';
+import { convertVersionToMilliseconds, parseNewsEntries, readNewsItems } from './updateNews.js';
 import { wait } from './utils.js';
 
 export function createNews() {
@@ -106,6 +106,41 @@ export function createNews() {
 	}
 	// The extension is installed from this repo: an update is a newer version in its manifest on main.
 	const updateManifestUrl = 'https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/manifest.json';
+	const updateRepoUrl = updateManifestUrl.slice(0, -'manifest.json'.length);
+	// Lists the What's new entries of the newer version in the banner, read from main. Remote text is
+	// shown as plain text only. If anything fails, the banner keeps just the update steps.
+	function showUpdateNews(now) {
+		const locale = getMessageText('M0010');
+		const loadMessages = localeName => loader.loadJson(null, `${updateRepoUrl}_locales/${localeName}/messages.json?${now}`, 3e4, 'extension update messages', false);
+		loader.loadText(null, `${updateRepoUrl}src/player/news.js?${now}`, 3e4, 'extension update news', false).then(newsSource => {
+			const entries = parseNewsEntries(String(newsSource), extensionVersion);
+			if (entries.length === 0) {
+				return;
+			}
+			return loadMessages(locale).catch(reasonValue => locale === 'en' ? Promise.reject(reasonValue) : loadMessages('en')).then(messages => {
+				assert(messages !== null && typeof messages === 'object');
+				const listElement = element('extension-update-news');
+				listElement.textContent = '';
+				for (const entry of entries) {
+					const items = entry.textKeys.flatMap(key => readNewsItems(messages[key] && messages[key].message));
+					if (items.length === 0) {
+						continue;
+					}
+					listElement.appendChild(document.createElement('h4')).textContent = i18n.formatDate(convertVersionToMilliseconds(entry.version));
+					const itemsElement = listElement.appendChild(document.createElement('ul'));
+					for (const item of items) {
+						itemsElement.appendChild(document.createElement('li')).textContent = item;
+					}
+				}
+				windows.setupScrollIndicator(listElement);
+			});
+		}).catch(wrapErrors(reasonValue => {
+			if (reasonValue === void 0) {
+				return;
+			}
+			log.logError(`[News] Failed to load what's new for the update. ${reasonValue instanceof Error ? reasonValue.message : String(reasonValue)}`);
+		}));
+	}
 	function assertExtensionUpdate() {
 		// Checked once a day. Until the viewer updates, each check shows the banner again.
 		const updateCheckInterval = 1e3 * 60 * 60 * 24;
@@ -130,6 +165,7 @@ export function createNews() {
 			if (isUpdateAvailable) {
 				log.logOk(`[News] Version ${result.version} is available, ${extensionVersion} is installed`);
 				windows.open('extension-update');
+				showUpdateNews(now);
 			}
 		}).catch(wrapErrors(reasonValue => {
 			// The player has already finished its work.

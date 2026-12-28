@@ -6,7 +6,8 @@ import { read } from './harness.mjs';
 import { loadModule } from './kit/modules.mjs';
 
 const DAY = 24 * 60 * 60e3;
-const MANIFEST_URL = 'https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/manifest.json';
+const REPO_URL = 'https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/';
+const MANIFEST_URL = `${REPO_URL}manifest.json`;
 
 class FakeElement {
 	constructor(id = '') {
@@ -27,6 +28,11 @@ async function createNews(options = {}) {
 	const initialValues = { lastExtensionUpdateCheck: 0, previousVersionName: '2000.1.1' };
 	const calls = { loads: [], opened: [], logs: [], handlers: [] };
 	const elements = new Map();
+	// Files on main by path; a missing one fails like a 404.
+	const remoteFile = url => {
+		const file = (options.files ?? {})[url.slice(REPO_URL.length).split('?')[0]];
+		return file === undefined ? new Error('Server returned code 404') : file;
+	};
 	const element = id => {
 		if (!elements.has(id)) elements.set(id, new FakeElement(id));
 		return elements.get(id);
@@ -35,7 +41,7 @@ async function createNews(options = {}) {
 		Date: class extends Date { static now() { return now; } },
 		Math, Number, String, Array, Object, JSON, Promise, Error, Set, Map,
 		split: { isChild: () => Boolean(options.isSplitChild) },
-		getMessageText: key => key === 'M0010' ? 'en' : key,
+		getMessageText: key => key === 'M0010' ? options.locale ?? 'en' : key,
 		extensionVersion: options.version ?? '2026.12.9',
 		chrome: { runtime: { getManifest: () => ({ version: options.version ?? '2026.12.9' }) } },
 		assert(condition) { if (!condition) throw new Error('assertion failed'); },
@@ -54,8 +60,13 @@ async function createNews(options = {}) {
 			loadJson(promiseCancellation, url) {
 				calls.loads.push(url);
 				if (options.loadThrows) throw options.loadThrows;
-				const remote = options.remote ?? { version: '2026.12.9' };
+				const remote = url.startsWith(MANIFEST_URL) ? options.remote ?? { version: '2026.12.9' } : remoteFile(url);
 				return remote instanceof Error || typeof remote === 'string' ? Promise.reject(remote instanceof Error ? remote.message : remote) : Promise.resolve(remote);
+			},
+			loadText(promiseCancellation, url) {
+				calls.loads.push(url);
+				const remote = remoteFile(url);
+				return remote instanceof Error ? Promise.reject(remote.message) : Promise.resolve(remote);
 			}
 		},
 		windows: { open: name => calls.opened.push(name), setupScrollIndicator() {} },
@@ -77,7 +88,7 @@ test('a newer version on GitHub opens the update banner', async () => {
 	const { news, calls, flush } = await createNews({ version: '2026.12.9', remote: { version: '2026.12.10' } });
 	news.start();
 	await flush();
-	assert.deepEqual(calls.loads.map(url => url.split('?')[0]), [ MANIFEST_URL ], 'reads the manifest on main');
+	assert.equal(calls.loads[0].split('?')[0], MANIFEST_URL, 'reads the manifest on main');
 	assert.deepEqual(calls.opened.filter(name => name === 'extension-update'), [ 'extension-update' ]);
 });
 
@@ -106,7 +117,7 @@ test('the update check runs at most once a day', async () => {
 	const old = await createNews({ now, settings: { lastExtensionUpdateCheck: now - DAY - 60e3 }, remote: { version: '2027.1.1' } });
 	old.news.start();
 	await old.flush();
-	assert.equal(old.calls.loads.length, 1);
+	assert.equal(old.calls.loads.filter(url => url.startsWith(MANIFEST_URL)).length, 1, 'one manifest check');
 	assert.ok(old.calls.opened.includes('extension-update'), 'shown again on the next day until updated');
 	assert.equal(old.settingsValues.lastExtensionUpdateCheck, now);
 });
@@ -165,4 +176,39 @@ test('an unexpected failure of the update check is logged and the player keeps g
 	await flush();
 	assert.ok(!calls.opened.includes('extension-update'));
 	assert.ok(calls.logs.some(text => text.includes('Failed to check for extension update') && text.includes('Unknown URL')));
+});
+
+const REMOTE_NEWS = "\t\tconst _newsModule = [ [ '2026.12.12', 'J1010', 'F3' ], [ '2026.12.11', 'J1010', 'F2' ], [ '2026.12.9', 'J1010', 'F1' ] ];\n";
+const listed = element => element('extension-update-news').children.map(child => child.id === 'h4' ? `# ${child.textContent}` : child.children.map(item => item.textContent).join(' / '));
+
+test('the update banner lists what is new in the newer versions, in the viewer\'s language', async () => {
+	const files = {
+		'src/player/news.js': REMOTE_NEWS,
+		'_locales/de/messages.json': { F1: { message: '<ul><li>Alt</ul>' }, F2: { message: '<ul><li>Zwei<li>Drei &amp; vier</ul>' }, F3: { message: '<ul><li><b>Neu</b></ul>' } }
+	};
+	const { news, calls, element, flush } = await createNews({ version: '2026.12.9', locale: 'de', remote: { version: '2026.12.12' }, files });
+	news.start();
+	await flush();
+	assert.ok(calls.opened.includes('extension-update'));
+	assert.deepEqual(calls.loads.map(url => url.split('?')[0]), [ MANIFEST_URL, `${REPO_URL}src/player/news.js`, `${REPO_URL}_locales/de/messages.json` ]);
+	assert.deepEqual(listed(element), [ `# ${Date.UTC(2026, 11, 12)}`, 'Neu', `# ${Date.UTC(2026, 11, 11)}`, 'Zwei / Drei & vier' ], 'only the newer versions, as plain text');
+});
+
+test('the banner falls back to English when the viewer\'s language is not on GitHub', async () => {
+	const files = { 'src/player/news.js': REMOTE_NEWS, '_locales/en/messages.json': { F2: { message: '<ul><li>Two</ul>' }, F3: { message: '<ul><li>Three</ul>' } } };
+	const { news, element, flush } = await createNews({ version: '2026.12.11', locale: 'xx', remote: { version: '2026.12.12' }, files });
+	news.start();
+	await flush();
+	assert.deepEqual(listed(element), [ `# ${Date.UTC(2026, 11, 12)}`, 'Three' ]);
+});
+
+test('if what is new cannot be loaded, the banner still shows how to update', async () => {
+	for (const files of [ {}, { 'src/player/news.js': REMOTE_NEWS } ]) {
+		const { news, calls, element, flush } = await createNews({ version: '2026.12.9', remote: { version: '2026.12.12' }, files });
+		news.start();
+		await flush();
+		assert.ok(calls.opened.includes('extension-update'), 'the banner opens');
+		assert.deepEqual(listed(element), [], 'with no list');
+		assert.ok(calls.logs.some(text => text.includes('Failed to load what\'s new for the update')), JSON.stringify(Object.keys(files)));
+	}
 });
