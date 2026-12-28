@@ -1151,7 +1151,7 @@
 		"message": "Kein werbefreier Stream gefunden, warte auf das Ende der Werbung"
 	},
 	"F1632": {
-		"message": "<strong>Eine neue Version von Alternate Player ist auf GitHub verfügbar.</strong> Zum Aktualisieren die neuesten Änderungen holen (git pull) und dann auf der Seite chrome://extensions die Erweiterung neu laden. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>Änderungen ansehen</a>"
+		"message": "<strong>Eine neue Version von Alternate Player ist auf GitHub verfügbar.</strong> Zum Aktualisieren die neuesten Änderungen holen (git pull) und dann auf der Seite chrome://extensions die Erweiterung neu laden."
 	},
 	"F1641": {
 		"message": "<ul><li>Wenn dein Browser einen Stream nicht in der besten Qualität abspielen kann, startet der Stream jetzt in der besten Qualität, die dein Browser abspielen kann, statt mit einem Fehler anzuhalten.<li>Wenn ein Stream gar nicht abgespielt werden kann, hat die Fehlerseite eine Schaltfläche, um ihn auf Twitch.tv anzusehen.</ul>"
@@ -1239,5 +1239,8 @@
 	},
 	"F1660": {
 		"message": "<ul><li>Wenn du im Chat / tippst, verschwindet das Chatfeld nicht mehr.</ul>"
+	},
+	"F1661": {
+		"message": "<ul><li>Der Update-Hinweis zeigt jetzt, was im Update neu ist.</ul>"
 	}
 }

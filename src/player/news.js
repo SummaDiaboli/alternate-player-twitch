@@ -6,17 +6,14 @@ import { settings } from '../shared/settings.js';
 import { events, loader, split, windows } from './app.js';
 import { extensionVersion } from './constants.js';
 import { isElementShown, showElement } from './dom.js';
+import { convertVersionToMilliseconds, parseNewsEntries, readNewsItems } from './updateNews.js';
 import { wait } from './utils.js';
 
 export function createNews() {
 	const showOnce = '2000.1.1';
 	const fullHelp = '2000.3.3';
 	const forTablet = '2000.4.4';
-	const _newsModule = [ [ '2026.12.28', 'J1010', 'F1660' ], [ '2026.12.15', 'J1010', 'F1659' ], [ '2026.12.13', 'J1010', 'F1644' ], [ '2026.12.10.1', 'J1010', 'F1641' ], [ '2026.12.10', 'J1010', 'F1640' ], [ '2026.12.9', 'J1010', 'F1633' ], [ '2025.5.28', 'J1010', 'F1078' ], [ '2024.6.14', 'J1010', 'F1077' ], [ '2024.6.5', 'J1010', 'F1076' ], [ '2024.6.5', 'J1010', 'F1074' ], [ '2024.5.31', 'F1072', 'F1073' ], [ '2022.1.20', 'J1513', 'F1515' ], [ '2021.12.17', 'J1066', 'F1070', 'F1514' ], [ '2021.12.17', 'J1010', 'F1069' ], [ '2021.3.7', 'J1010', 'F1068' ], [ '2020.10.30', 'J1066', 'F1067' ], [ '2020.10.5', 'J1010', 'F1065' ], [ '2019.10.9', 'J1010', 'F1064' ], [ '2019.3.17', 'J1010', 'F1063' ], [ '2018.10.28', 'J1010', 'F1062' ], [ '2018.8.17', 'J1010', 'F1060' ], [ '2018.7.30', 'J1010', 'F1059' ], [ '2018.6.27', 'J1010', 'F1058' ], [ '2018.6.12', 'J1010', 'F1057' ], [ '2018.5.18', 'J1010', 'F1049' ], [ '2018.4.24', 'J1036', 'F1048' ], [ '2018.4.6', 'J1010', 'F1047' ], [ '2018.3.17', 'J1010', 'F1046' ], [ '2018.3.4', 'J1041', 'F1042' ], [ '2018.2.17', 'J1010', 'F1044' ], [ '2018.1.7', 'J1010', 'F1043' ], [ '2017.11.6', 'J1010', 'F1037', 'F1038' ], [ '2017.10.22', 'J1010', 'F1023' ], [ '2017.10.14', 'J1010', 'F1020' ], [ '2017.9.11', 'J1010', 'F1018' ], [ '2017.8.8', 'J1035', 'F1017' ], [ '2017.6.23', 'J1010', 'F1014' ], [ '2017.5.29', 'J1010', 'F1013' ], [ '2017.3.31', 'J1031', 'F1012' ], [ '2017.2.26', 'J1030', 'F1011' ], [ fullHelp, 'J1500', 'F1501', 'F1503', 'F1502', 'F1575', 'F1509', 'F1573', 'F1574', 'F1504', 'F1514', 'F1507' ], [ fullHelp, 'J1513', 'F1570', 'F1571', 'F1572', 'F1515', 'F1511', 'F1506', 'F1510' ], [ showOnce, 'J1054', 'F1501' ], [ forTablet, 'J1055', 'F1056' ] ];
-	function convertVersionToMilliseconds(versionName) {
-		const [ , year, month, day, extra ] = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/.exec(versionName).map(part => Number(part) | 0);
-		return Date.UTC(year, month - 1, day, 0, 0, 0, extra);
-	}
+	const _newsModule = [ [ '2026.12.28.1', 'J1010', 'F1661' ], [ '2026.12.28', 'J1010', 'F1660' ], [ '2026.12.15', 'J1010', 'F1659' ], [ '2026.12.13', 'J1010', 'F1644' ], [ '2026.12.10.1', 'J1010', 'F1641' ], [ '2026.12.10', 'J1010', 'F1640' ], [ '2026.12.9', 'J1010', 'F1633' ], [ '2025.5.28', 'J1010', 'F1078' ], [ '2024.6.14', 'J1010', 'F1077' ], [ '2024.6.5', 'J1010', 'F1076' ], [ '2024.6.5', 'J1010', 'F1074' ], [ '2024.5.31', 'F1072', 'F1073' ], [ '2022.1.20', 'J1513', 'F1515' ], [ '2021.12.17', 'J1066', 'F1070', 'F1514' ], [ '2021.12.17', 'J1010', 'F1069' ], [ '2021.3.7', 'J1010', 'F1068' ], [ '2020.10.30', 'J1066', 'F1067' ], [ '2020.10.5', 'J1010', 'F1065' ], [ '2019.10.9', 'J1010', 'F1064' ], [ '2019.3.17', 'J1010', 'F1063' ], [ '2018.10.28', 'J1010', 'F1062' ], [ '2018.8.17', 'J1010', 'F1060' ], [ '2018.7.30', 'J1010', 'F1059' ], [ '2018.6.27', 'J1010', 'F1058' ], [ '2018.6.12', 'J1010', 'F1057' ], [ '2018.5.18', 'J1010', 'F1049' ], [ '2018.4.24', 'J1036', 'F1048' ], [ '2018.4.6', 'J1010', 'F1047' ], [ '2018.3.17', 'J1010', 'F1046' ], [ '2018.3.4', 'J1041', 'F1042' ], [ '2018.2.17', 'J1010', 'F1044' ], [ '2018.1.7', 'J1010', 'F1043' ], [ '2017.11.6', 'J1010', 'F1037', 'F1038' ], [ '2017.10.22', 'J1010', 'F1023' ], [ '2017.10.14', 'J1010', 'F1020' ], [ '2017.9.11', 'J1010', 'F1018' ], [ '2017.8.8', 'J1035', 'F1017' ], [ '2017.6.23', 'J1010', 'F1014' ], [ '2017.5.29', 'J1010', 'F1013' ], [ '2017.3.31', 'J1031', 'F1012' ], [ '2017.2.26', 'J1030', 'F1011' ], [ fullHelp, 'J1500', 'F1501', 'F1503', 'F1502', 'F1575', 'F1509', 'F1573', 'F1574', 'F1504', 'F1514', 'F1507' ], [ fullHelp, 'J1513', 'F1570', 'F1571', 'F1572', 'F1515', 'F1511', 'F1506', 'F1510' ], [ showOnce, 'J1054', 'F1501' ], [ forTablet, 'J1055', 'F1056' ] ];
 	function hasNewsWithNewerVersion(versionName) {
 		const versionNumber = convertVersionToMilliseconds(versionName);
 		return _newsModule.some(news => convertVersionToMilliseconds(news[0]) > versionNumber);
@@ -109,6 +106,41 @@ export function createNews() {
 	}
 	// The extension is installed from this repo: an update is a newer version in its manifest on main.
 	const updateManifestUrl = 'https://raw.githubusercontent.com/SummaDiaboli/alternate-player-twitch/main/manifest.json';
+	const updateRepoUrl = updateManifestUrl.slice(0, -'manifest.json'.length);
+	// Lists the What's new entries of the newer version in the banner, read from main. Remote text is
+	// shown as plain text only. If anything fails, the banner keeps just the update steps.
+	function showUpdateNews(now) {
+		const locale = getMessageText('M0010');
+		const loadMessages = localeName => loader.loadJson(null, `${updateRepoUrl}_locales/${localeName}/messages.json?${now}`, 3e4, 'extension update messages', false);
+		loader.loadText(null, `${updateRepoUrl}src/player/news.js?${now}`, 3e4, 'extension update news', false).then(newsSource => {
+			const entries = parseNewsEntries(String(newsSource), extensionVersion);
+			if (entries.length === 0) {
+				return;
+			}
+			return loadMessages(locale).catch(reasonValue => locale === 'en' ? Promise.reject(reasonValue) : loadMessages('en')).then(messages => {
+				assert(messages !== null && typeof messages === 'object');
+				const listElement = element('extension-update-news');
+				listElement.textContent = '';
+				for (const entry of entries) {
+					const items = entry.textKeys.flatMap(key => readNewsItems(messages[key] && messages[key].message));
+					if (items.length === 0) {
+						continue;
+					}
+					listElement.appendChild(document.createElement('h4')).textContent = i18n.formatDate(convertVersionToMilliseconds(entry.version));
+					const itemsElement = listElement.appendChild(document.createElement('ul'));
+					for (const item of items) {
+						itemsElement.appendChild(document.createElement('li')).textContent = item;
+					}
+				}
+				windows.setupScrollIndicator(listElement);
+			});
+		}).catch(wrapErrors(reasonValue => {
+			if (reasonValue === void 0) {
+				return;
+			}
+			log.logError(`[News] Failed to load what's new for the update. ${reasonValue instanceof Error ? reasonValue.message : String(reasonValue)}`);
+		}));
+	}
 	function assertExtensionUpdate() {
 		// Checked once a day. Until the viewer updates, each check shows the banner again.
 		const updateCheckInterval = 1e3 * 60 * 60 * 24;
@@ -133,6 +165,7 @@ export function createNews() {
 			if (isUpdateAvailable) {
 				log.logOk(`[News] Version ${result.version} is available, ${extensionVersion} is installed`);
 				windows.open('extension-update');
+				showUpdateNews(now);
 			}
 		}).catch(wrapErrors(reasonValue => {
 			// The player has already finished its work.

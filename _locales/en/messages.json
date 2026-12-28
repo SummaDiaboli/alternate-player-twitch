@@ -1179,7 +1179,7 @@
 		"description": "Shown instead of \"Hiding ads\" when every backup stream had an ad too, so the ad is waited out."
 	},
 	"F1632": {
-		"message": "<strong>A new version of Alternate Player is available on GitHub.</strong> To update, pull the latest changes (git pull), then click the reload button for the extension on the chrome://extensions page. <a href=\"https://github.com/SummaDiaboli/alternate-player-twitch/commits/main\" target=_blank rel=noopener>See what changed</a>",
+		"message": "<strong>A new version of Alternate Player is available on GitHub.</strong> To update, pull the latest changes (git pull), then click the reload button for the extension on the chrome://extensions page.",
 		"description": "Update banner: a newer version is on GitHub, and how to install it."
 	},
 	"F1641": {
@@ -1278,6 +1278,10 @@
 	},
 	"F1660": {
 		"message": "<ul><li>Typing / in chat no longer hides the chat box.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
+	},
+	"F1661": {
+		"message": "<ul><li>The update notice now shows what's new in the update.</ul>",
 		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }
