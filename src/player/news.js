@@ -109,10 +109,10 @@ export function createNews() {
 	const updateRepoUrl = updateManifestUrl.slice(0, -'manifest.json'.length);
 	// Lists the What's new entries of the newer version in the banner, read from main. Remote text is
 	// shown as plain text only. If anything fails, the banner keeps just the update steps.
-	function showUpdateNews(now) {
+	function showUpdateNews(latestVersion) {
 		const locale = getMessageText('M0010');
-		const loadMessages = localeName => loader.loadJson(null, `${updateRepoUrl}_locales/${localeName}/messages.json?${now}`, 3e4, 'extension update messages', false);
-		loader.loadText(null, `${updateRepoUrl}src/player/news.js?${now}`, 3e4, 'extension update news', false).then(newsSource => {
+		const loadMessages = localeName => loader.loadJson(null, `${updateRepoUrl}_locales/${localeName}/messages.json?${latestVersion}`, 3e4, 'extension update messages', false);
+		loader.loadText(null, `${updateRepoUrl}src/player/news.js?${latestVersion}`, 3e4, 'extension update news', false).then(newsSource => {
 			const entries = parseNewsEntries(String(newsSource), extensionVersion);
 			if (entries.length === 0) {
 				return;
@@ -141,12 +141,28 @@ export function createNews() {
 			log.logError(`[News] Failed to load what's new for the update. ${reasonValue instanceof Error ? reasonValue.message : String(reasonValue)}`);
 		}));
 	}
+	function isNewerVersion(versionName) {
+		return typeof versionName === 'string' && /^\d+\.\d+\.\d+(?:\.\d+)?$/.test(versionName) && convertVersionToMilliseconds(extensionVersion) < convertVersionToMilliseconds(versionName);
+	}
+	function openUpdateBanner(latestVersion) {
+		windows.open('extension-update');
+		showUpdateNews(latestVersion);
+	}
 	function assertExtensionUpdate() {
-		// Checked once a day. Until the viewer updates, each check shows the banner again.
+		// GitHub is checked once a day. The newest version found is remembered, so until the viewer
+		// updates, every load shows the banner again.
 		const updateCheckInterval = 1e3 * 60 * 60 * 24;
 		const now = Date.now();
 		const lastCheck = Math.abs(settings.get('lastExtensionUpdateCheck'));
 		if (Math.abs(now - lastCheck) < updateCheckInterval) {
+			const latestVersion = settings.get('latestExtensionVersion');
+			if (isNewerVersion(latestVersion)) {
+				wait(null, 900).then(() => openUpdateBanner(latestVersion)).catch(wrapErrors(reasonValue => {
+					if (reasonValue !== void 0) {
+						log.logError(`[News] Failed to show the extension update. ${String(reasonValue)}`);
+					}
+				}));
+			}
 			return;
 		}
 		wait(null, 900).then(() => {
@@ -161,11 +177,11 @@ export function createNews() {
 				throw `Unexpected manifest ${String(exception)}`;
 			}
 			settings.set('lastExtensionUpdateCheck', now);
+			settings.set('latestExtensionVersion', result.version);
 			settings.flushChanges();
 			if (isUpdateAvailable) {
 				log.logOk(`[News] Version ${result.version} is available, ${extensionVersion} is installed`);
-				windows.open('extension-update');
-				showUpdateNews(now);
+				openUpdateBanner(result.version);
 			}
 		}).catch(wrapErrors(reasonValue => {
 			// The player has already finished its work.

@@ -24,8 +24,8 @@ class FakeElement {
 // options: { version, settings, remote (object | Error | string), isSplitChild }
 async function createNews(options = {}) {
 	const now = options.now ?? 100 * DAY;
-	const settingsValues = { lastExtensionUpdateCheck: 0, previousVersionName: '2025.6.16', ...options.settings };
-	const initialValues = { lastExtensionUpdateCheck: 0, previousVersionName: '2000.1.1' };
+	const settingsValues = { lastExtensionUpdateCheck: 0, latestExtensionVersion: '', previousVersionName: '2025.6.16', ...options.settings };
+	const initialValues = { lastExtensionUpdateCheck: 0, latestExtensionVersion: '', previousVersionName: '2000.1.1' };
 	const calls = { loads: [], opened: [], logs: [], handlers: [] };
 	const elements = new Map();
 	// Files on main by path; a missing one fails like a 404.
@@ -211,4 +211,31 @@ test('if what is new cannot be loaded, the banner still shows how to update', as
 		assert.deepEqual(listed(element), [], 'with no list');
 		assert.ok(calls.logs.some(text => text.includes('Failed to load what\'s new for the update')), JSON.stringify(Object.keys(files)));
 	}
+});
+
+test('until the viewer updates, the banner shows on every load, without checking GitHub again', async () => {
+	const now = 100 * DAY;
+	const first = await createNews({ now, version: '2026.12.9', remote: { version: '2026.12.12' }, files: { 'src/player/news.js': REMOTE_NEWS, '_locales/en/messages.json': { F3: { message: '<ul><li>Three</ul>' } } } });
+	first.news.start();
+	await first.flush();
+	assert.equal(first.settingsValues.latestExtensionVersion, '2026.12.12', 'the newest version is remembered');
+	const later = await createNews({ now: now + 60e3, version: '2026.12.9', settings: { ...first.settingsValues }, files: { 'src/player/news.js': REMOTE_NEWS, '_locales/en/messages.json': { F3: { message: '<ul><li>Three</ul>' } } } });
+	later.news.start();
+	await later.flush();
+	assert.ok(later.calls.opened.includes('extension-update'), 'shown again on a later load the same day');
+	assert.ok(!later.calls.loads.some(url => url.startsWith(MANIFEST_URL)), 'GitHub is checked at most once a day');
+	assert.deepEqual(listed(later.element), [ `# ${Date.UTC(2026, 11, 12)}`, 'Three' ], 'with what is new');
+	const updated = await createNews({ now: now + 120e3, version: '2026.12.12', settings: { ...first.settingsValues, previousVersionName: '2026.12.12' } });
+	updated.news.start();
+	await updated.flush();
+	assert.ok(!updated.calls.opened.includes('extension-update'), 'gone once the viewer has that version');
+	assert.deepEqual(updated.calls.loads, []);
+});
+
+test('a check that finds no newer version opens no banner and remembers that version', async () => {
+	const { news, calls, settingsValues, flush } = await createNews({ version: '2026.12.12', settings: { latestExtensionVersion: '2026.12.12' }, remote: { version: '2026.12.12' } });
+	news.start();
+	await flush();
+	assert.ok(!calls.opened.includes('extension-update'));
+	assert.equal(settingsValues.latestExtensionVersion, '2026.12.12');
 });
