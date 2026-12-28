@@ -149,7 +149,7 @@ export const settings = (() => {
 		listName: 'preset-appearance',
 		eventName: 'settings-appearance-preset-changed'
 	} ];
-	const _persistentSettings = new Set([ 'settingsVersion', 'randomNumber', 'previousVersionName', 'lastExtensionUpdateCheck', 'latestExtensionVersion', 'isAutoRedirectDetected' ]);
+	const _persistentSettings = new Set([ 'settingsVersion', 'randomNumber', 'previousVersionName', 'lastExtensionUpdateCheck', 'isAutoRedirectDetected' ]);
 	const _noHighlightSetting = new Set();
 	class setting {
 		constructor(initialValue, enumeration, minimumNumber, maximumNumber, autoTuneName) {
@@ -199,7 +199,6 @@ export const settings = (() => {
 		randomNumber: setting.create(Math.random()),
 		previousVersionName: setting.create('2000.1.1'),
 		lastExtensionUpdateCheck: setting.create(0),
-		latestExtensionVersion: setting.create(''),
 		volume2: setting.createRange(maxVolume / 2, minVolume, maxAmplifiedVolume),
 		volumeBoostEnabled: setting.create(false),
 		isMuted: setting.create(false),

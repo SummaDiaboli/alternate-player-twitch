@@ -81,8 +81,7 @@ test('version-2 settings migrate to English storage keys without value loss', as
 });
 
 test('version-3 settings restore without rewriting storage', async () => {
-	// Settings added after version 2 are saved with the rest, so nothing is missing.
-	const values = { ...version2Values, latestExtensionVersion: '2026.12.28', settingsVersion: EXPECTED_SETTINGS_VERSION };
+	const values = { ...version2Values, settingsVersion: EXPECTED_SETTINGS_VERSION };
 	const { settings, calls } = await loadCommon({ storage: values });
 	await settings.restore();
 	settings.flushChanges();
