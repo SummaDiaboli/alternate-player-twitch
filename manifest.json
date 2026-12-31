@@ -8,7 +8,7 @@
 	"icons": {
 		"128": "manifest.png"
 	},
-	"author": "Alexander Choporov (CoolCmd)",
+	"author": "Alexander Choporov (CoolCmd), Salim Hussaini (SummaDiaboli)",
 	"default_locale": "en",
 	"incognito": "split",
 	"permissions": [
