@@ -47,6 +47,11 @@ The chat dropdown selects which stream’s chat is shown. Selecting a tile chang
 
 Drag the divider between streams to change the column or row split, and drag the divider next to the chat panel to resize chat. Double-click a divider to reset it. The layout is saved for the next split view.
 
+## Credits
+
+- Original extension by Alexander Choporov (CoolCmd), 2016-2023.
+- Maintained and rebuilt for Manifest V3 by Salim Hussaini (SummaDiaboli), since 2025.
+
 ## Installation (developer mode)
 
 1. Clone or download this repository
