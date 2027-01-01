@@ -12,7 +12,7 @@ test('ad-time backup playlist races player types instead of stopping on ads (#20
 	const types = /const BACKUP_PLAYER_TYPES = \[([^\]]*)\]/.exec(read('src/player/twitch/backupTypes.js'));
 	assert.ok(types, 'BACKUP_PLAYER_TYPES is defined');
 	assert.deepEqual([...types[1].matchAll(/'([^']+)'/g)].map(match => match[1]),
-		['autoplay', 'picture-by-picture', 'popout', 'frontpage']);
+		['popout', 'frontpage', 'autoplay', 'picture-by-picture']);
 	assert.match(twitch, /const playerType = isAdFree \? backupType \|\| getBackupPlayerType\(\) : 'site';/);
 	assert.doesNotMatch(variants, /throw 'Ad found'/);
 	assert.match(variants, /_raceSessions\(promiseCancellation\)/);
