@@ -20,6 +20,8 @@ const BACKUP_TYPES = [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ]
 //   canPlay?(type) -> whether the browser can play a 'video/mp4;codecs="…"' type (default: all)
 //   adBreak?: { type, startMs, clipCount, clipMs }: that type's ad tags carry real times, one tag per
 //     clip, and every segment has a time tag
+//   backupTypes?: the backup player types in the order the player tries them (default BACKUP_TYPES)
+//   savedVariant?: { name, bitrate }: the quality the viewer picked (default the source)
 // }
 const HEIGHTS = { site: [ 1080, 720, 360, 160 ], autoplay: [ 360, 160 ], 'picture-by-picture': [ 360, 160 ], popout: [ 1080, 720, 360, 160 ], frontpage: [ 1080, 720, 360, 160 ] };
 async function createPlayer(scenario) {
@@ -37,6 +39,9 @@ async function createPlayer(scenario) {
 	// callbacks do nothing more.
 	let isWorkFinished = false;
 	let backupIndex = 0;
+	const backupTypes = scenario.backupTypes || BACKUP_TYPES;
+	const savedSettings = { variantName: 'chunked', variantBitrate: 1e9, bufferSize: 4 };
+	if (scenario.savedVariant) Object.assign(savedSettings, { variantName: scenario.savedVariant.name, variantBitrate: scenario.savedVariant.bitrate });
 	let isBackupUsingLogin = false;
 
 	// Same contract as the real one: a single abort handler, and none may be set once cancelled.
@@ -167,7 +172,7 @@ async function createPlayer(scenario) {
 			}
 		},
 		globalQueue: { add: segment => { segment.queuedAt = now; queue.push(segment); return segment; } },
-		settings: { get: name => ({ variantName: 'chunked', variantBitrate: 1e9, bufferSize: 4 })[name], set() {} },
+		settings: { get: name => savedSettings[name], set: (name, value) => { savedSettings[name] = value; } },
 		debug: { saveVariantList() {}, saveSegmentList() {}, finishAndShowMessage: (...message) => { shownMessages.push(message); isWorkFinished = true; throw void 0; } },
 		MediaSource: { isTypeSupported: type => scenario.canPlay ? scenario.canPlay(type) : true },
 		stats: { segmentsQueued() {}, segmentListParsed() {}, segmentsSkipped() {} },
@@ -217,7 +222,7 @@ async function createPlayer(scenario) {
 			getChannelUrl: shouldNotRedirect => `https://www.twitch.tv/somechannel${shouldNotRedirect ? '?twitch5=0' : ''}`,
 			sendAdTrackingData() {},
 			getAbsoluteOptionListUrl(promiseCancellation, isHttpsDisabled, isAdFree, backupType, isBatched) {
-				const type = isAdFree ? backupType || BACKUP_TYPES[backupIndex] : 'site';
+				const type = isAdFree ? backupType || backupTypes[backupIndex] : 'site';
 				const session = tokens.length;
 				const isAnonymous = isAdFree && !isBackupUsingLogin;
 				if (isAnonymous) anonymousSessions.add(String(session));
@@ -228,8 +233,8 @@ async function createPlayer(scenario) {
 				tokenRequests.push(type);
 				return Promise.resolve(url);
 			},
-			getBackupPlayerType: () => BACKUP_TYPES[backupIndex],
-			getBackupPlayerTypes: () => [ BACKUP_TYPES[backupIndex], ...BACKUP_TYPES.filter((type, index) => index !== backupIndex) ],
+			getBackupPlayerType: () => backupTypes[backupIndex],
+			getBackupPlayerTypes: () => [ backupTypes[backupIndex], ...backupTypes.filter((type, index) => index !== backupIndex) ],
 			getBackupOptionListUrls(promiseCancellation, types) {
 				const urls = new Map();
 				for (const type of types) {
@@ -238,7 +243,7 @@ async function createPlayer(scenario) {
 				tokenRequests.push(types.join(','));
 				return Promise.resolve(urls);
 			},
-			setBackupPlayerType(type) { backupIndex = BACKUP_TYPES.indexOf(type); },
+			setBackupPlayerType(type) { backupIndex = backupTypes.indexOf(type); },
 			useLoginForBackup() { isBackupUsingLogin = true; },
 			sortVariantList: optionList => optionList
 		}
@@ -271,7 +276,7 @@ async function createPlayer(scenario) {
 	const mastersFetched = () => requests.filter(url => url.includes('/master/')).map(url => /\/master\/([^/]+)\//.exec(url)[1]);
 	const adFreeReports = () => sentEvents.filter(event => event.name === 'list-ad-free-unavailable').map(({ value, at }) => [ value, at ]);
 	const adRemainingReports = () => sentEvents.filter(event => event.name === 'list-ad-remaining').map(({ value, at }) => [ value, at ]);
-	return { adRemainingReports, shownMessages, initLoads, adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => BACKUP_TYPES[backupIndex] };
+	return { adRemainingReports, shownMessages, initLoads, adFreeReports, variants, advanceTo, tokens, tokenRequests, mastersFetched, media, typeOf, heightOf, backupType: () => backupTypes[backupIndex] };
 }
 
 test('a preroll on page load plays the next backup type when the preferred one has its own ad, at 360p', async () => {
@@ -622,5 +627,57 @@ test('an ad break without times sends no countdown', async () => {
 	player.variants.start();
 	await player.advanceTo(170e3);
 	assert.ok(player.adRemainingReports().every(([ seconds ]) => Number.isNaN(seconds)), JSON.stringify(player.adRemainingReports()));
+	player.variants.stop();
+});
+
+// The order the player really uses: the full-quality types first (see backupTypes.js).
+const REAL_ORDER = [ 'popout', 'frontpage', 'autoplay', 'picture-by-picture' ];
+const midroll = at => at >= 10e3 && at < 40e3;
+
+test('during an ad the backup plays at the viewer\'s quality, not 360p', async () => {
+	const player = await createPlayer({ backupTypes: REAL_ORDER, isFmp4: () => false, isAd: (type, openedAt, at) => type === 'site' && midroll(at) });
+	player.variants.start();
+	await player.advanceTo(30e3);
+	const backup = player.media().filter(segment => player.typeOf(segment) !== 'site');
+	assert.ok(backup.length > 0, 'backup video is queued during the ad');
+	assert.ok(backup.every(segment => player.typeOf(segment) === 'popout'));
+	assert.ok(backup.every(segment => player.heightOf(segment) === 1080), 'the source quality, like the main stream');
+	player.variants.stop();
+});
+
+test('when the full-quality types have an ad too, the backup falls back to 360p', async () => {
+	const player = await createPlayer({ backupTypes: REAL_ORDER, isFmp4: () => false, isAd: (type, openedAt, at) => [ 'site', 'popout', 'frontpage' ].includes(type) && midroll(at) });
+	player.variants.start();
+	await player.advanceTo(30e3);
+	const backup = player.media().filter(segment => player.typeOf(segment) !== 'site');
+	assert.ok(backup.length > 0, 'backup video is queued during the ad');
+	assert.ok(backup.every(segment => player.typeOf(segment) === 'autoplay' && player.heightOf(segment) === 360), backup.map(segment => segment.dataValue).join());
+	player.variants.stop();
+});
+
+test('the backup uses the quality the viewer picked', async () => {
+	const player = await createPlayer({ backupTypes: REAL_ORDER, savedVariant: { name: '720p', bitrate: 5040000 }, isFmp4: () => false, isAd: (type, openedAt, at) => type === 'site' && midroll(at) });
+	player.variants.start();
+	await player.advanceTo(30e3);
+	const queued = player.media();
+	assert.ok(queued.some(segment => player.typeOf(segment) === 'site' && player.heightOf(segment) === 720), 'the main stream at 720p');
+	const backup = queued.filter(segment => player.typeOf(segment) !== 'site');
+	assert.ok(backup.length > 0 && backup.every(segment => player.heightOf(segment) === 720), 'and the backup too');
+	player.variants.stop();
+});
+
+test('changing quality during an ad switches the backup to it, with a gap', async () => {
+	const player = await createPlayer({ backupTypes: REAL_ORDER, isFmp4: () => false, isAd: (type, openedAt, at) => type === 'site' && at >= 10e3 && at < 60e3 });
+	player.variants.start();
+	await player.advanceTo(25e3);
+	assert.ok(player.media().some(segment => player.typeOf(segment) === 'popout' && player.heightOf(segment) === 1080), 'the backup plays at 1080p first');
+	const before = player.media().length;
+	// The main stream's qualities: 1080p, 720p, 360p, 160p, audio only.
+	player.variants.setStreamVariant(1);
+	await player.advanceTo(45e3);
+	const after = player.media().slice(before).filter(segment => player.typeOf(segment) === 'popout');
+	assert.ok(after.length > 0, 'the backup keeps playing');
+	assert.ok(after.every(segment => player.heightOf(segment) === 720), after.map(segment => segment.dataValue).join());
+	assert.equal(after[0].isGap, true, 'the new quality starts a new buffer');
 	player.variants.stop();
 });

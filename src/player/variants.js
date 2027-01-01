@@ -14,7 +14,6 @@ export function createVariants() {
 	// apart), and its preroll runs out without polling, so background polls can be sparse.
 	const backupWarmInterval = 30e3;
 	const backupSessionMaxAge = 10 * 60e3;
-	const backupMaxHeight = 360;
 	// How long a backup player type gets to answer before the next one is tried as well.
 	const backupStaggerDelay = 700;
 	const minListsUpdateInterval = 500;
@@ -273,7 +272,8 @@ export function createVariants() {
 	//   its preroll is over by the time it is needed, and it is reused for every ad break.
 	// - When a session is needed during an ad (page load, or the warm one is still in its
 	//   preroll), all backup player types are asked at once and the first without an ad wins.
-	// - It plays at most 360p: smaller segments, and the backup is only seen during ads.
+	// - It plays at the quality the viewer picked, or the closest below it (see selectStreamVariant).
+	//   Some player types serve at most 360p, so the full-quality ones are tried first.
 	class updateListsWithoutAds extends listsUpdate {
 		constructor() {
 			super(true);
@@ -324,6 +324,14 @@ export function createVariants() {
 				this._restart(backupWarmInterval);
 			}
 		}
+		// The viewer picked another quality: pick again. A poll in flight would store the old choice,
+		// so polling restarts; the new quality starts with a gap (see enqueueSegments).
+		changeVariant() {
+			this.selectedOption = null;
+			if (this.isRunning()) {
+				this._restart(this._isActive ? -Infinity : backupWarmInterval);
+			}
+		}
 		stopInternal() {
 			super.stopInternal();
 			this._isActive = false;
@@ -331,20 +339,6 @@ export function createVariants() {
 			this._fallbackSession = null;
 			setAdFreeUnavailable(false);
 			this.clearAll();
-		}
-		selectStreamVariant(options) {
-			const videoOptions = options.filter(option => option.identifier !== 'audio_only' && option.height > 0);
-			const cappedOptions = videoOptions.filter(option => option.height <= backupMaxHeight);
-			let selectedOption;
-			if (cappedOptions.length !== 0) {
-				selectedOption = cappedOptions.reduce((best, option) => option.height > best.height || option.height === best.height && option.bitrateKbps > best.bitrateKbps ? option : best);
-			} else if (videoOptions.length !== 0) {
-				selectedOption = videoOptions.reduce((best, option) => option.bitrateKbps < best.bitrateKbps ? option : best);
-			} else {
-				selectedOption = options[0];
-			}
-			log.logInfo(`[List] For list 1, selected stream variant ${selectedOption.identifier}/${selectedOption.bitrateKbps}`);
-			return selectedOption;
 		}
 		_openSession(promiseCancellation) {
 			if (this._isActive) {
@@ -758,6 +752,7 @@ export function createVariants() {
 			_listsWithAds.saveStreamVariant(_listsWithAds.optionList.options[selectedVariant]);
 			_listsWithAds.selectedOption = null;
 			if (_state === streamStartState) {
+				_adFreeListsObj.changeVariant();
 				_listsWithAds.stopInternal();
 				_listsWithAds.startInternal();
 				if (!_isAdPlaying) {
