@@ -17,22 +17,32 @@ async function loadBackupTypes(stored = null) {
 	return { backupTypes: await loadModule(context, 'src/player/twitch/backupTypes.js'), written };
 }
 
-test('backup player types are tried in a fixed order at first', async () => {
+test('backup player types are tried in a fixed order at first, the 1080p ones first', async () => {
 	const { backupTypes } = await loadBackupTypes();
-	assert.deepEqual([ ...backupTypes.BACKUP_PLAYER_TYPES ], [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ]);
-	assert.equal(backupTypes.getBackupPlayerType(), 'autoplay');
-	assert.deepEqual([ ...backupTypes.getBackupPlayerTypes() ], [ 'autoplay', 'picture-by-picture', 'popout', 'frontpage' ]);
+	// autoplay and picture-by-picture serve at most 360p, popout and frontpage the full ladder.
+	assert.deepEqual([ ...backupTypes.BACKUP_PLAYER_TYPES ], [ 'popout', 'frontpage', 'autoplay', 'picture-by-picture' ]);
+	assert.equal(backupTypes.getBackupPlayerType(), 'popout');
+	assert.deepEqual([ ...backupTypes.getBackupPlayerTypes() ], [ 'popout', 'frontpage', 'autoplay', 'picture-by-picture' ]);
 });
 
 test('the last winning backup type is tried first, and remembered across page loads', async () => {
 	const { backupTypes, written } = await loadBackupTypes();
-	backupTypes.setBackupPlayerType('popout');
-	assert.deepEqual([ ...backupTypes.getBackupPlayerTypes() ], [ 'popout', 'autoplay', 'picture-by-picture', 'frontpage' ]);
-	assert.deepEqual(written, [ [ 'tw5~backupPlayerType', 'popout' ] ]);
-	const { backupTypes: reloaded } = await loadBackupTypes('popout');
-	assert.equal(reloaded.getBackupPlayerType(), 'popout');
+	backupTypes.setBackupPlayerType('frontpage');
+	assert.deepEqual([ ...backupTypes.getBackupPlayerTypes() ], [ 'frontpage', 'popout', 'autoplay', 'picture-by-picture' ]);
+	assert.equal(backupTypes.getBackupPlayerType(), 'frontpage');
+	assert.deepEqual(written, [ [ 'tw5~backupPlayerType', 'frontpage' ] ]);
+	const { backupTypes: reloaded } = await loadBackupTypes('frontpage');
+	assert.equal(reloaded.getBackupPlayerType(), 'frontpage');
 	const { backupTypes: unknown } = await loadBackupTypes('removed-type');
-	assert.equal(unknown.getBackupPlayerType(), 'autoplay', 'a stored type Twitch no longer has is ignored');
+	assert.equal(unknown.getBackupPlayerType(), 'popout', 'a stored type Twitch no longer has is ignored');
+});
+
+test('a 360p type that won never goes ahead of the full-quality types', async () => {
+	const { backupTypes: reloaded } = await loadBackupTypes('autoplay');
+	assert.deepEqual([ ...reloaded.getBackupPlayerTypes() ], [ 'popout', 'frontpage', 'autoplay', 'picture-by-picture' ], 'a winner stored before this change');
+	assert.equal(reloaded.getBackupPlayerType(), 'popout', 'background sessions use a full-quality type too');
+	reloaded.setBackupPlayerType('picture-by-picture');
+	assert.deepEqual([ ...reloaded.getBackupPlayerTypes() ], [ 'popout', 'frontpage', 'picture-by-picture', 'autoplay' ], 'it leads the 360p types only');
 });
 
 async function loadCookies() {

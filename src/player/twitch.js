@@ -408,8 +408,9 @@ export function createTwitch() {
 		});
 	}
 	// Player types for the backup playlist that plays during ads. A new backup session tries the
-	// last winner first and the others in this order (see variants.js). The 360p types come
-	// first. autoplay leads because picture-by-picture opens every new session with its own preroll.
+	// full-quality types (popout, frontpage) first, the last winner first among them, then the
+	// 360p ones (see backupTypes.js and variants.js). autoplay goes before picture-by-picture,
+	// which opens every new session with its own preroll.
 	// For a logged-in viewer, Twitch serves the viewer's current ad break in every player type
 	// (same ad token in all of them), so the backup token is requested anonymously, with a
 	// throwaway device ID. Subscriber-only streams refuse anonymous viewers: after repeated

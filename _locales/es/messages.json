@@ -1242,5 +1242,8 @@
 	},
 	"F1661": {
 		"message": "<ul><li>El aviso de actualización ahora muestra las novedades.</ul>"
+	},
+	"F1662": {
+		"message": "<ul><li>Durante las pausas publicitarias el stream mantiene la calidad elegida, hasta 1080p. Ya no baja a 360p.</ul>"
 	}
 }

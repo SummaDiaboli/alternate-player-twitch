@@ -1283,5 +1283,9 @@
 	"F1661": {
 		"message": "<ul><li>The update notice now shows what's new in the update.</ul>",
 		"description": "News item. Plain words about what viewers notice, no technical terms."
+	},
+	"F1662": {
+		"message": "<ul><li>During ad breaks the stream keeps your chosen quality, up to 1080p. It no longer drops to 360p.</ul>",
+		"description": "News item. Plain words about what viewers notice, no technical terms."
 	}
 }

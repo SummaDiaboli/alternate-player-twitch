@@ -1242,5 +1242,8 @@
 	},
 	"F1661": {
 		"message": "<ul><li>Der Update-Hinweis zeigt jetzt, was im Update neu ist.</ul>"
+	},
+	"F1662": {
+		"message": "<ul><li>In Werbepausen bleibt der Stream in deiner gewählten Qualität, bis 1080p. Er fällt nicht mehr auf 360p.</ul>"
 	}
 }
